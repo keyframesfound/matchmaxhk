@@ -29,3 +29,7 @@ i18n: PASS/FAIL (+ missing keys, parity gaps, namespace violations)
 ```
 
 End with `VERDICT: ALL GREEN` or `VERDICT: n BLOCKING`.
+
+## Lessons
+
+(maintained by the main agent — dated lines, terse; promote durable ones into the prompt body, delete wrong ones)

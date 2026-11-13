@@ -32,3 +32,7 @@ curl -s -H "Authorization: token $GH_TOKEN" "https://api.github.com/repos/keyfra
 5. **Effort estimate** — S (<1 file), M (2–5 files), L (migration + multi-file).
 
 End with: `RECOMMENDATION: implement | skip (reason) | close-with-evidence`.
+
+## Lessons
+
+(maintained by the main agent — dated lines, terse; promote durable ones into the prompt body, delete wrong ones)

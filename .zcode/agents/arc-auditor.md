@@ -22,3 +22,7 @@ Run `git diff --name-only <base>` (or use the given file list) and read the touc
 ## Output format
 
 For each violation: `<file>:<line> — rule — what to change`. End with one line: `VERDICT: PASS` or `VERDICT: FAIL (n issues)`. Be strict on rules 1, 5, 8 (they have ESLint/migration history); note judgment calls (radii, motion) separately as "soft" if ambiguous.
+
+## Lessons
+
+(maintained by the main agent — dated lines, terse; promote durable ones into the prompt body, delete wrong ones)
