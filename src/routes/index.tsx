@@ -24,6 +24,7 @@ import {
   TutorsSearchBar,
   TutorsSearchMobile,
   useTutorsCompactSegments,
+  type TutorsSearchState,
 } from "@/components/search/tutors-search";
 import { PublicTutorCard } from "@/features/tutors/public-tutor-card";
 import { TutorSaveButton } from "@/features/tutors/saved-tutors";
@@ -66,14 +67,8 @@ import { SuggestedTutorsSection } from "@/features/tutors/suggested-tutors-secti
 const OG_IMAGE =
   "https://storage.googleapis.com/gpt-engineer-file-uploads/8gNheRvRfCOczS8mI5H1ghF3qLL2/social-images/social-1784777386937-Untitled_design.webp";
 
-type HomeTutorSearchState = {
-  category?: string;
-  subject?: string;
-  mode?: string;
-  station?: string;
-  gender?: string;
-  q?: string;
-};
+/** #894: the landing bar carries the same structured params as /tutors. */
+type HomeTutorSearchState = TutorsSearchState;
 
 const CURRICULUM_CATEGORIES = [
   { label: "IBDP", value: "IB" },
@@ -251,6 +246,7 @@ function CurriculumTutorSection({
     return (
       <div key={tutor.id} className={cn("min-w-0", className)}>
         <PublicTutorCard
+          hideTags
           tutor={tutor}
           priceSuffix={priceSuffix}
           onOpen={onOpen}
@@ -496,6 +492,7 @@ function TrendingTutorsSection({
           return (
             <div key={tutor.id} className="min-w-0 w-[min(80vw,380px)] shrink-0 snap-start">
               <PublicTutorCard
+                hideTags
                 tutor={tutor}
                 engagement={entry.engagement}
                 priceSuffix={priceSuffix}
@@ -757,26 +754,13 @@ function Landing() {
   }, [homeSearch]);
 
   const applyHomeSearch = (override?: Partial<HomeTutorSearchState>) => {
-    const next = { ...homeSearch, ...override };
-    const params: HomeTutorSearchState = {
-      category: next.category,
-      subject: next.subject,
-      mode: next.mode,
-      gender: next.gender,
-      q: next.q,
-    };
-    if (next.mode === "in_person") {
-      params.station = next.station;
-    }
-    // #553 landing lock: a free-text keyword returns mixed Tutors + Notes
-    // with type badges (mode applies to tutors only, so it never drops
-    // notes); filter-only searches keep the deeper /tutors grid.
-    const keyword = (next.q ?? "").trim();
-    if (keyword) {
-      const words = [keyword, next.subject].filter(Boolean).join(" ");
-      navigate({ to: "/search", search: { q: words, scope: "all" } });
-      return;
-    }
+    const next: HomeTutorSearchState = { ...homeSearch, ...override };
+    if (next.mode !== "in_person") next.station = undefined;
+    // #894 AC8: the landing never routes to /search; every submit (tutor
+    // code included) lands on the structured /tutors grid.
+    const params = Object.fromEntries(
+      Object.entries(next).filter(([, value]) => value !== undefined && value !== ""),
+    ) as HomeTutorSearchState;
     navigate({ to: "/tutors", search: params });
   };
 
@@ -884,6 +868,7 @@ function Landing() {
                   const inquiry = getTutorInquiryAction(tutor, whatsappNumber, i18n.language);
                   return (
                     <PublicTutorCard
+                      hideTags
                       tutor={tutor}
                       priceSuffix={t("featured.per_hour")}
                       onOpen={openTutorDetail}

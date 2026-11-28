@@ -1,3 +1,13 @@
+import {
+  experienceFit,
+  matchesGradeBand,
+  matchesTeachingLanguages,
+  matchesTutorCode,
+  parseExperienceParam,
+  parseLanguagesParam,
+  parseTutorCodeQuery,
+  priceFit,
+} from "@/features/tutors/explore-filters";
 import { rememberSimilarContext, similarFiltersFromSearch } from "@/features/tutors/similar-tutors";
 import { cn } from "@/lib/utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -151,6 +161,14 @@ const searchSchema = z.object({
   status: z.preprocess(parseStatusParam, z.string().optional()),
   statuses_extra: z.preprocess(parseStatusListParam, z.string().optional()),
   tag: z.string().optional(), // issue #217: profile-tag search (?tag=ia review)
+  // Issue #894: Box 1 grade pick (band match only), teaching language
+  // ("||"-joined, OR) and tutoring-experience band (1 | 3 | 5).
+  grade: z.preprocess(
+    (value) => (typeof value === "string" || typeof value === "number" ? String(value) : undefined),
+    z.string().optional(),
+  ),
+  languages: z.string().optional(),
+  exp_min: z.preprocess(parseExperienceParam, z.number().optional()),
   verified: z.preprocess(
     (value) =>
       value === 1 || value === "1" || value === "true" || value === true ? true : undefined,
@@ -185,6 +203,9 @@ const searchSchema = z.object({
   view: z.enum(["tutors", "materials"]).optional(), // #131 directory tab
 });
 type SearchState = z.infer<typeof searchSchema>;
+
+/** #894 AC9: Explore tag UX is parked (unpark only on demand data). */
+const SHOW_EXPLORE_TAGS = false;
 
 async function fetchWhatsappNumber(): Promise<string> {
   const { data, error } = await supabase
@@ -375,6 +396,10 @@ function TutorsDirectory() {
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean);
   const subjectMatchAll = draft.subject_match === "and";
+  // Issue #894: grade band, teaching language and experience band.
+  const gradeFilter = draft.grade ?? "";
+  const languageFilters = useMemo(() => parseLanguagesParam(draft.languages), [draft.languages]);
+  const experienceMin = parseExperienceParam(draft.exp_min);
   const availPick = useMemo(
     () => ({
       days: parseAvailDays(draft.avail_days),
@@ -486,6 +511,8 @@ function TutorsDirectory() {
     // keyword field advertises "#tag"), so "#bio" matches the bio tag instead
     // of dead-ending on a literal hash. Everything else is a plain keyword.
     const rawQuery = (draft.q ?? "").trim();
+    // #894: a tutor code typed in the Subject box filters to that tutor.
+    const tutorCodeDigits = parseTutorCodeQuery(rawQuery);
     const hashtagQuery = rawQuery.startsWith("#") ? normalizeProfileTag(rawQuery) : "";
     const query = (hashtagQuery || rawQuery).toLowerCase();
     const sort = draft.sort ?? "";
@@ -519,7 +546,12 @@ function TutorsDirectory() {
       )
         return false;
       if (draft.min_price !== undefined && getTutorBaseRate(tut) < draft.min_price) return false;
-      if (draft.max_price !== undefined && getTutorBaseRate(tut) > draft.max_price) return false;
+      // #894 AC5: SOP flex, up to HK$50/hr above the cap still lists (after).
+      if (priceFit(getTutorBaseRate(tut), draft.max_price) === "out") return false;
+      if (gradeFilter && !matchesGradeBand(gradeFilter, tut.target_students)) return false;
+      if (!matchesTeachingLanguages(languageFilters, tut.languages)) return false;
+      // Blank experience is never a fail; it lists last below.
+      if (experienceFit(tut.experience_years, experienceMin) === "out") return false;
       if (!matchesLessonModeFilter(modeFilter, tut.lesson_mode)) return false;
       if (!matchesStationFilter(effectiveStationFilter, tut.stations)) return false;
       if (genderFilter) {
@@ -574,7 +606,9 @@ function TutorsDirectory() {
         })
       )
         return false;
-      if (
+      if (tutorCodeDigits !== null) {
+        if (!matchesTutorCode(tut.tutor_code, tutorCodeDigits)) return false;
+      } else if (
         query &&
         !(
           tut.tutor_code.toLowerCase().includes(query) ||
@@ -602,6 +636,16 @@ function TutorsDirectory() {
     });
 
     return [...list].sort((a, b) => {
+      // #894 AC5: in-budget tutors first, then the +HK$50 flex band.
+      const priceDelta =
+        Number(priceFit(getTutorBaseRate(a), draft.max_price) === "flex") -
+        Number(priceFit(getTutorBaseRate(b), draft.max_price) === "flex");
+      if (priceDelta !== 0) return priceDelta;
+      // #894 AC7: with an experience band set, blank years list last.
+      const expDelta =
+        Number(experienceFit(a.experience_years, experienceMin) === "unknown") -
+        Number(experienceFit(b.experience_years, experienceMin) === "unknown");
+      if (expDelta !== 0) return expDelta;
       // #659: the default sort is Schedule Fit Score, best first.
       if (fitWindows && sort !== "price_asc" && sort !== "price_desc") {
         const fitDelta = compareFit(fitScores.get(a.id) ?? null, fitScores.get(b.id) ?? null);
@@ -677,11 +721,20 @@ function TutorsDirectory() {
     fieldFilter,
     kindergartenToggles,
     tagFilter,
+    gradeFilter,
+    languageFilters,
+    experienceMin,
     draft.q,
     draft.min_price,
     draft.max_price,
     draft.sort,
   ]);
+
+  // #894: the first tutor above the stated budget (within the HK$50 flex).
+  const firstFlexPrice =
+    draft.max_price !== undefined
+      ? filtered.findIndex((tut) => priceFit(getTutorBaseRate(tut), draft.max_price) === "flex")
+      : -1;
 
   // #659: partial and unscored tutors sit under a divider, never hidden.
   const firstPartialFit =
@@ -945,7 +998,9 @@ function TutorsDirectory() {
                       </span>
                     </button>
                   ) : null}
-                  {popularTags.length > 0 ? (
+                  {/* #894 AC9: tag UX is parked on Explore; the popular-tag
+                    row stays off (data and ?tag= back-compat are kept). */}
+                  {SHOW_EXPLORE_TAGS && popularTags.length > 0 ? (
                     <div className="ml-auto flex flex-wrap items-center gap-1.5">
                       <span className="text-xs text-muted-foreground">
                         {t("directory.popular_tags")}
@@ -1117,6 +1172,13 @@ function TutorsDirectory() {
                       });
                       return (
                         <Fragment key={tut.id}>
+                          {index === firstFlexPrice ? (
+                            <div className="col-span-full flex items-center gap-3 text-xs font-semibold text-muted-foreground">
+                              <span className="h-px flex-1 bg-border" aria-hidden />
+                              {t("explore_search.price_flex_divider")}
+                              <span className="h-px flex-1 bg-border" aria-hidden />
+                            </div>
+                          ) : null}
                           {index === firstPartialFit ? (
                             <div className="col-span-full flex items-center gap-3 text-xs font-semibold text-muted-foreground">
                               <span className="h-px flex-1 bg-border" aria-hidden />
@@ -1138,10 +1200,8 @@ function TutorsDirectory() {
                             onCompareToggle={() => toggleCompare(tut)}
                             scheduleFit={fitScores.get(tut.id)}
                             compareSelected={compareIds.includes(tut.id)}
-                            tagQuery={(tag) => {
-                              setDraftParam({ tag });
-                              applySearch({ tag });
-                            }}
+                            // #894 AC9: grey # chips are hidden on Explore cards.
+                            hideTags
                             // Issue #397: the parent tour spotlights the first card.
                             tourId={index === 0 ? "parent-card" : undefined}
                             footerAction={

@@ -18,6 +18,8 @@ export function MobileSearchTrigger({
   subtitle,
   badgeCount,
   onClick,
+  onFiltersClick,
+  filtersLabel,
   className,
 }: {
   label: string;
@@ -26,6 +28,9 @@ export function MobileSearchTrigger({
   /** #605: active filter count on the right-hand filter badge. */
   badgeCount?: number;
   onClick: () => void;
+  /** #894: separate tap zone, the sliders icon opens the Filters sheet. */
+  onFiltersClick?: () => void;
+  filtersLabel?: string;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -79,29 +84,49 @@ export function MobileSearchTrigger({
 
   return (
     <div className={cn("-mx-4 px-3 md:-mx-6 lg:hidden", className)}>
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-          "pill-elevate-lg flex w-full items-center justify-center gap-2.5 rounded-full border border-transparent bg-card px-4 text-base font-medium text-[color:var(--ink)] hover:bg-[color:var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-border",
-          subtitle ? "py-2" : "py-3.5",
-        )}
-      >
-        <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
-        {subtitle ? (
-          <span className="min-w-0 flex-1 text-left leading-tight">
-            <span className="block truncate text-[15px] font-semibold">{label}</span>
-            <span className="block truncate text-xs font-normal text-muted-foreground">
-              {subtitle}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={onClick}
+          className={cn(
+            "pill-elevate-lg flex w-full items-center justify-center gap-2.5 rounded-full border border-transparent bg-card px-4 text-base font-medium text-[color:var(--ink)] hover:bg-[color:var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-border",
+            subtitle ? "py-2" : "py-3.5",
+            onFiltersClick && "pr-14",
+          )}
+        >
+          <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {subtitle ? (
+            <span className="min-w-0 flex-1 text-left leading-tight">
+              <span className="block truncate text-[15px] font-semibold">{label}</span>
+              <span className="block truncate text-xs font-normal text-muted-foreground">
+                {subtitle}
+              </span>
             </span>
-          </span>
-        ) : (
-          <span className="truncate">{label}</span>
-        )}
-        {subtitle !== undefined ? (
-          <span
-            aria-label={badgeCount ? String(badgeCount) : undefined}
-            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border"
+          ) : (
+            <span className="truncate">{label}</span>
+          )}
+          {subtitle !== undefined && !onFiltersClick ? (
+            <span
+              aria-label={badgeCount ? String(badgeCount) : undefined}
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              {badgeCount ? (
+                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[color:var(--ink)] px-1 text-[10px] font-bold text-[color:var(--background)]">
+                  {badgeCount}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
+        </button>
+        {onFiltersClick ? (
+          <button
+            type="button"
+            onClick={onFiltersClick}
+            aria-label={
+              badgeCount ? `${filtersLabel ?? ""} (${badgeCount})` : (filtersLabel ?? undefined)
+            }
+            className="absolute inset-y-0 right-2 my-auto flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             {badgeCount ? (
@@ -109,9 +134,9 @@ export function MobileSearchTrigger({
                 {badgeCount}
               </span>
             ) : null}
-          </span>
+          </button>
         ) : null}
-      </button>
+      </div>
       <nav
         aria-label={t("nav_mobile.quick_links")}
         className="-mx-3 mt-3 flex items-stretch gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [scroll-padding-left:12px] [&::-webkit-scrollbar]:hidden"

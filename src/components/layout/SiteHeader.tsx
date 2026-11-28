@@ -8,7 +8,6 @@ import {
   Menu,
   Moon,
   Repeat,
-  Search,
   Settings,
   ShieldCheck,
   Sun,
@@ -75,10 +74,6 @@ function MenuIcon({ children }: { children: React.ReactNode }) {
 function MenuDivider() {
   return <DropdownMenuSeparator className="mx-0 my-0 bg-[color:var(--ink)]/10" />;
 }
-
-/** Round icon trigger for the header popovers (avatar / burger). */
-const headerCircleClassName =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[color:var(--foreground)]/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Centered category tab for the lg+ nav row, Airbnb-style icon + label with an active underline. */
 function DesktopTab({
@@ -281,19 +276,8 @@ export function SiteHeader({
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            {/* #553: global search entry; the full bar, #tag typeahead and
-                grouped results live on /search. #669: pages with their own
-                search pill skip it so the top bar never shows two searches. */}
-            {hasCenterPill ? null : (
-              <Link
-                to="/search"
-                aria-label={t("global_search.open")}
-                title={t("global_search.open")}
-                className={headerCircleClassName}
-              >
-                <Search className="h-5 w-5 text-[color:var(--ink)]" aria-hidden />
-              </Link>
-            )}
+            {/* #894 AC8: the global /search icon is gone site-wide; /search
+                stays reachable by direct URL only. */}
             {/* #459 §B: once Teaching is activated the Become a Tutor link
                 becomes the Learning/Teaching mode switcher. */}
             {isTutor ? (

@@ -140,6 +140,8 @@ type PublicTutorCardProps = {
   shareable?: boolean;
   /** Issue #217: clicking a profile-tag chip searches /tutors?tag=<tag>. */
   tagQuery?: (tag: string) => void;
+  /** #894 AC9: Explore hides the grey # chips (stored tags are kept). */
+  hideTags?: boolean;
   /** data-tour anchor for the coach-mark tours (issue #397). */
   tourId?: string;
   /** Issues #102/#151: engagement summary from get_tutor_engagement. When
@@ -163,6 +165,7 @@ export function PublicTutorCard({
   onCompareToggle,
   shareable = true,
   tagQuery,
+  hideTags = false,
   tourId,
   engagement,
   scheduleFit,
@@ -746,7 +749,7 @@ export function PublicTutorCard({
 
           {/* Issue #217: profile tags, click one to search it. Kept out of
               the compare flow via stopPropagation, like the other buttons. */}
-          {tutor.profile_tags.length > 0 ? (
+          {!hideTags && tutor.profile_tags.length > 0 ? (
             <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-border pt-2.5 md:mt-3">
               {tutor.profile_tags.map((tag) => (
                 <button
