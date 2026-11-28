@@ -50,6 +50,7 @@ type NavDestination =
   | "/join"
   | "/pricing"
   | "/tutor-requests"
+  | "/case-request"
   | "/calendar"
   | "/help";
 
@@ -251,9 +252,11 @@ export function SiteHeader({
               >
                 {t("nav.find")}
               </DesktopTab>
+              {/* #897: guests land on the public request form (Google sign-in
+                  only at submit); signed-in users keep the case board. */}
               <DesktopTab
-                to="/tutor-requests"
-                active={isActive("/tutor-requests")}
+                to={user ? "/tutor-requests" : "/case-request"}
+                active={isActive("/tutor-requests") || isActive("/case-request")}
                 icon="/nav-case-board.png"
               >
                 {t("nav.tab_cases")}

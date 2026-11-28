@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -142,6 +142,17 @@ function JoinPage() {
         meta={t("join.new_to_market")}
       />
       <PageContainer className="py-5 sm:py-6" width="wide">
+        {/* #897: Join is supply-side; parents get a one-tap escape. */}
+        {!tutorPath ? (
+          <p className="mb-4 rounded-2xl border border-border bg-[color:var(--surface-subtle)] px-4 py-3 text-sm font-medium text-[color:var(--ink)]">
+            <Link
+              to="/case-request"
+              className="font-semibold text-[color:var(--brand-link)] underline-offset-4 hover:underline"
+            >
+              {t("join_flow.parent_escape")}
+            </Link>
+          </p>
+        ) : null}
         {tutorPath ? (
           <ApplicationForm completePending={completePending === true} />
         ) : (

@@ -183,21 +183,27 @@ function ActivityPage() {
         <h1 className="text-2xl font-bold">{t("activity.title")}</h1>
         {!hasAnything && !calendar.isLoading ? (
           <section className="rounded-[var(--radius-panel)] border border-border bg-card p-5">
-            <p className="text-sm text-muted-foreground">{t("activity.empty_all")}</p>
+            {/* #897: one role-specific primary job, never a menu of options. */}
+            <p className="text-sm text-muted-foreground">
+              {t(isTutor ? "activity.empty_tutor" : "activity.empty_parent")}
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Link
-                to="/dashboard"
-                hash="my-tutor"
-                className="rounded-full border border-border px-4 py-1.5 text-sm font-semibold hover:border-[color:var(--brand-link)]"
-              >
-                {t("activity.empty_nba_profile")}
-              </Link>
-              <Link
-                to="/case-request"
-                className="rounded-full border border-border px-4 py-1.5 text-sm font-semibold hover:border-[color:var(--brand-link)]"
-              >
-                {t("activity.empty_nba_case")}
-              </Link>
+              {isTutor ? (
+                <Link
+                  to="/dashboard"
+                  hash="my-tutor"
+                  className="rounded-full bg-[color:var(--ink)] px-4 py-1.5 text-sm font-semibold text-[color:var(--surface)]"
+                >
+                  {t("activity.empty_nba_profile")}
+                </Link>
+              ) : (
+                <Link
+                  to="/case-request"
+                  className="rounded-full bg-[color:var(--ink)] px-4 py-1.5 text-sm font-semibold text-[color:var(--surface)]"
+                >
+                  {t("activity.empty_nba_case")}
+                </Link>
+              )}
             </div>
           </section>
         ) : null}

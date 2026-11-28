@@ -359,6 +359,24 @@ function AccountPage() {
         {/* #141: post-signup checklist, first block, dismissible, hidden once done */}
         <SignupChecklistCard />
 
+        {/* #897: one prominent signed-in entry to My MatchMax (/activity). */}
+        <Link
+          to="/activity"
+          className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4 transition-colors hover:border-[color:var(--brand-link)]"
+        >
+          <span>
+            <span className="block text-base font-bold text-[color:var(--ink)]">
+              {t("activity.title")}
+            </span>
+            <span className="block text-sm text-muted-foreground">
+              {t("account.activity_entry_desc")}
+            </span>
+          </span>
+          <span aria-hidden className="text-lg text-muted-foreground">
+            →
+          </span>
+        </Link>
+
         {/* P6: identity + rating, the store header */}
         <section className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-5">
           {tutor?.photo_url ? (
