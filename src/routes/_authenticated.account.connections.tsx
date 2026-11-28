@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { localeHref } from "@/features/i18n/routing";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -141,7 +142,7 @@ function ConnectionsHubPage() {
               {t("connections.gate_body")}
             </p>
             <Button variant="outline" asChild className="mt-5 font-semibold">
-              <a href="/dashboard#my-tutor">{t("connections.gate_cta")}</a>
+              <a href={`${localeHref("/dashboard")}#my-tutor`}>{t("connections.gate_cta")}</a>
             </Button>
           </div>
         </main>

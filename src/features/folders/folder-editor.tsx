@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { localeHref } from "@/features/i18n/routing";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { moveItem } from "@/features/materials/bulk-notes";
@@ -139,7 +140,7 @@ export function FolderEditorForm({ folderId }: { folderId?: string }) {
     selectedIds.length < FOLDER_MIN_CHILDREN || selectedIds.length > FOLDER_MAX_CHILDREN;
 
   const done = () => {
-    window.location.assign("/account");
+    window.location.assign(localeHref("/account"));
   };
 
   const buildPayload = () => ({

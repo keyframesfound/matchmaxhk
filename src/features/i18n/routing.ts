@@ -67,6 +67,15 @@ export function buildLocalePath(segment: LocaleSegment, pathname: string): strin
   return `/${segment}${base}`;
 }
 
+/**
+ * #898: an href for code paths that bypass the router (window.location,
+ * raw <a>), kept inside the active locale segment so /zh never falls back to
+ * the cookie-driven / → /en gate.
+ */
+export function localeHref(pathname: string): string {
+  return buildLocalePath(segmentOfLocale(getActiveUrlLocale()), pathname);
+}
+
 /** The locale of the current URL, read straight from window (client boot, pre-router). */
 export function urlLocaleFromWindow(): SeoLocale | null {
   if (typeof window === "undefined") return null;

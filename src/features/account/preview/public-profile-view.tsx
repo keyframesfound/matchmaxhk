@@ -551,7 +551,7 @@ export function PublicProfileView({ tutor, isOwn }: { tutor: Tutor; isOwn: boole
                   disabled
                   className="mt-3 w-full font-bold sm:w-auto"
                 >
-                  <MessageCircle className="mr-2 h-4 w-4" /> Request via our team
+                  <MessageCircle className="mr-2 h-4 w-4" /> {translate("profile.request_via_team")}
                 </Button>
               ) : (
                 <Button
@@ -561,7 +561,8 @@ export function PublicProfileView({ tutor, isOwn }: { tutor: Tutor; isOwn: boole
                   className="mt-3 w-full font-bold sm:w-auto"
                 >
                   <Link to="/tutor-requests" search={{ post: true }}>
-                    <MessageCircle className="mr-2 h-4 w-4" /> Request via our team
+                    <MessageCircle className="mr-2 h-4 w-4" />{" "}
+                    {translate("profile.request_via_team")}
                   </Link>
                 </Button>
               )}

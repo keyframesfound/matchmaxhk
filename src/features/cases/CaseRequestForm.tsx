@@ -131,10 +131,25 @@ const invalidInputClassName =
   "border-destructive hover:border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30";
 
 function RequiredFlag() {
-  return <span className="ml-2 align-middle text-xs font-medium text-destructive">Required</span>;
+  const { t } = useTranslation();
+  return (
+    <span className="ml-2 align-middle text-xs font-medium text-destructive">
+      {t("case_form.required")}
+    </span>
+  );
 }
 
 type ValidationIssue = { path?: unknown[]; message: string };
+
+/** #898: stable i18n key segment for an option value. */
+function optionKey(value: string | number): string {
+  return (
+    String(value)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "") || "blank"
+  );
+}
 
 function parseValidationIssues(message: string): ValidationIssue[] | null {
   if (!message.startsWith("[")) return null;
@@ -241,12 +256,9 @@ type FormState = {
 };
 
 const SUBJECT_KEYS = ["subject1", "subject2", "subject3", "subject4"] as const;
-const SUBJECT_PLACEHOLDERS = [
-  "e.g. Math AA HL",
-  "e.g. Chemistry",
-  "e.g. Physics",
-  "e.g. Economics",
-];
+// #898: subject names stay English (the stored vocabulary); the "e.g."
+// wrapper is translated via case_form.subject_placeholder.
+const SUBJECT_PLACEHOLDERS = ["Math AA HL", "Chemistry", "Physics", "Economics"];
 const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const DAY_PERIODS = ["morning", "afternoon", "evening"] as const;
 const LESSON_LENGTHS = ["45", "60", "90", "120", "150", "180"];
@@ -385,6 +397,15 @@ export function CaseRequestForm({
   referredByOrgSlug = null,
 }: CaseRequestFormProps) {
   const { t } = useTranslation();
+  // #898: option lists render in the active locale; stored values stay English.
+  const loc = <O extends { value: string | number; label: string }>(
+    list: readonly O[],
+    ns: string,
+  ): O[] =>
+    list.map((option) => ({
+      ...option,
+      label: t(`case_form.opt.${ns}.${optionKey(option.value)}`, { defaultValue: option.label }),
+    }));
   const senCategoryLabels = useSenCategoryLabels();
   // #759 Part 1: guests fill the whole form; Google OAuth runs on Submit.
   const { user, loading: authLoading } = useAuth();
@@ -974,7 +995,7 @@ export function CaseRequestForm({
       if (!form.contactPhone.trim()) {
         nextErrors.contactPhone = "Required";
       } else if (!PHONE_REGEX.test(form.contactPhone.trim())) {
-        nextErrors.contactPhone = "Please enter a valid WhatsApp number (e.g. +852 9123 4567).";
+        nextErrors.contactPhone = t("case_form.invalid_phone");
       }
       if (!form.supportType) nextErrors.supportType = "Required";
     }
@@ -1010,7 +1031,7 @@ export function CaseRequestForm({
       const nextErrors = validateStep(step);
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length > 0) {
-        toast.error("Please fill in the highlighted fields.");
+        toast.error(t("case_form.fill_highlighted"));
         return;
       }
     }
@@ -1164,7 +1185,7 @@ export function CaseRequestForm({
           const fieldStep = fieldStepOf(field);
           if (fieldStep < step) setStep(fieldStep);
         }
-        toast.error(first?.message ?? "Please check the highlighted fields.");
+        toast.error(first?.message ?? t("case_form.check_highlighted"));
         return;
       }
       // #529: OTP gate codes map to locked copy.
@@ -1203,7 +1224,7 @@ export function CaseRequestForm({
     const nextErrors = validateStep(3);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please fill in the highlighted fields.");
+      toast.error(t("case_form.fill_highlighted"));
       return;
     }
     if (submitMutation.isPending) return;
@@ -1240,9 +1261,11 @@ export function CaseRequestForm({
           className="mx-auto h-12 w-12 text-[color:var(--muted-foreground)]"
           aria-hidden="true"
         />
-        <h2 className="mt-4 text-3xl font-bold text-[color:var(--ink)]">Case request received</h2>
+        <h2 className="mt-4 text-3xl font-bold text-[color:var(--ink)]">
+          {t("case_form.received_title")}
+        </h2>
         <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Keep this reference for your records.
+          {t("case_form.keep_reference")}
         </p>
         <p className="mt-4 font-mono text-2xl font-bold tracking-tight text-[color:var(--ink)]">
           {result.caseCode}
@@ -1269,7 +1292,7 @@ export function CaseRequestForm({
               className="h-11 rounded-sm bg-[#25D366] px-6 font-bold text-white hover:bg-[#1ebe5b]"
             >
               <a href={whatsappHref} target="_blank" rel="noreferrer">
-                Continue on WhatsApp
+                {t("case_form.continue_whatsapp")}
               </a>
             </Button>
             <Button
@@ -1277,7 +1300,7 @@ export function CaseRequestForm({
               className="h-11 rounded-sm px-6 font-bold"
               onClick={resetForm}
             >
-              Submit another request
+              {t("case_form.submit_another")}
             </Button>
           </div>
         ) : (
@@ -1287,7 +1310,7 @@ export function CaseRequestForm({
               className="h-11 rounded-sm px-6 font-bold"
               onClick={resetForm}
             >
-              Submit another request
+              {t("case_form.submit_another")}
             </Button>
           </div>
         )}
@@ -1344,7 +1367,10 @@ export function CaseRequestForm({
         </div>
       ) : null}
       {/* Progress header */}
-      <ol className="mb-8 flex items-center gap-2 sm:gap-3" aria-label="Form progress">
+      <ol
+        className="mb-8 flex items-center gap-2 sm:gap-3"
+        aria-label={t("case_form.form_progress")}
+      >
         {stepLabels.map((label, index) => {
           const stepNumber = index + 1;
           const isComplete = stepNumber < step;
@@ -1606,14 +1632,15 @@ export function CaseRequestForm({
             ) : null}
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-requester-type`}>
-                I am a{errors.requesterType === "Required" ? <RequiredFlag /> : null}
+                {t("case_form.i_am_a")}
+                {errors.requesterType === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.requesterType}
                 onChange={(v) => update({ requesterType: v })}
-                options={REQUESTER_TYPE_OPTIONS}
-                placeholder="Select user type"
-                searchPlaceholder="Search user type..."
+                options={loc(REQUESTER_TYPE_OPTIONS, "requester")}
+                placeholder={t("case_form.select_user_type")}
+                searchPlaceholder={t("case_form.search_user_type")}
                 className={controlClassName}
                 invalid={Boolean(errors.requesterType)}
               />
@@ -1626,7 +1653,7 @@ export function CaseRequestForm({
                 the student (there are no account demographics). */}
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-who-for`}>
-                Who is this for?
+                {t("case_form.who_for")}
                 {errors.whoFor === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
@@ -1634,9 +1661,9 @@ export function CaseRequestForm({
                 onChange={(v) =>
                   update(v === "my_child" ? { whoFor: v } : { whoFor: v, studentId: "" })
                 }
-                options={WHO_FOR_OPTIONS}
-                placeholder="Who is this for?"
-                searchPlaceholder="Search..."
+                options={loc(WHO_FOR_OPTIONS, "who_for")}
+                placeholder={t("case_form.who_for")}
+                searchPlaceholder={t("case_form.search_generic")}
                 className={controlClassName}
                 invalid={Boolean(errors.whoFor)}
               />
@@ -1676,15 +1703,15 @@ export function CaseRequestForm({
             ) : null}
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-support-type`}>
-                Type of support
+                {t("case_form.support_type")}
                 {errors.supportType === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.supportType}
                 onChange={handleSupportTypeChange}
-                options={SUPPORT_TYPE_OPTIONS}
-                placeholder="Select support type"
-                searchPlaceholder="Search support type..."
+                options={loc(SUPPORT_TYPE_OPTIONS, "support")}
+                placeholder={t("case_form.select_support_type")}
+                searchPlaceholder={t("case_form.search_support_type")}
                 className={controlClassName}
                 invalid={Boolean(errors.supportType)}
               />
@@ -1694,14 +1721,14 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-name`}>
-                Full name
+                {t("case_form.full_name")}
                 {errors.parentName === "Required" ? <RequiredFlag /> : null}
               </label>
               <Input
                 id={`${idPrefix}-name`}
                 className={cn(controlClassName, errors.parentName && invalidInputClassName)}
                 aria-invalid={errors.parentName ? true : undefined}
-                placeholder="e.g. Mrs. Chan"
+                placeholder={t("case_form.name_placeholder")}
                 value={form.parentName}
                 onChange={(e) => update({ parentName: e.target.value })}
               />
@@ -1711,14 +1738,14 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-phone`}>
-                WhatsApp number
+                {t("case_form.whatsapp_number")}
                 {errors.contactPhone === "Required" ? <RequiredFlag /> : null}
               </label>
               <Input
                 id={`${idPrefix}-phone`}
                 className={cn(controlClassName, errors.contactPhone && invalidInputClassName)}
                 aria-invalid={errors.contactPhone ? true : undefined}
-                placeholder="e.g. +852 9123 4567"
+                placeholder={t("case_form.phone_placeholder")}
                 inputMode="tel"
                 value={form.contactPhone}
                 onChange={(e) => update({ contactPhone: e.target.value })}
@@ -1734,15 +1761,15 @@ export function CaseRequestForm({
           <>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-curriculum`}>
-                Curriculum
+                {t("case_form.curriculum")}
                 {errors.curriculum === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.curriculum}
                 onChange={handleCurriculumChange}
-                options={curriculumOptions}
-                placeholder="Select curriculum"
-                searchPlaceholder="Search curriculum..."
+                options={loc(curriculumOptions, "curriculum")}
+                placeholder={t("case_form.select_curriculum")}
+                searchPlaceholder={t("case_form.search_curriculum")}
                 className={controlClassName}
                 invalid={Boolean(errors.curriculum)}
               />
@@ -1752,15 +1779,17 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-component`}>
-                Specific component (Optional)
+                {t("case_form.component_optional")}
               </label>
               <SearchableSelect
                 value={form.specificComponent}
                 onChange={(v) => update({ specificComponent: v })}
                 options={componentOptions}
                 disabled={!form.curriculum}
-                placeholder={form.curriculum ? "Optional" : "Select a curriculum first"}
-                searchPlaceholder="Search component..."
+                placeholder={
+                  form.curriculum ? t("case_form.optional") : t("case_form.select_curriculum_first")
+                }
+                searchPlaceholder={t("case_form.search_component")}
                 className={controlClassName}
               />
             </div>
@@ -1768,7 +1797,7 @@ export function CaseRequestForm({
                 slots move up), and a + adds the next slot, up to four. */}
             <div className="space-y-3 sm:col-span-2">
               <label className={labelClassName} htmlFor={`${idPrefix}-subject1`}>
-                Subject(s) needed
+                {t("case_form.subjects_needed")}
                 {errors.subject1 === "Required" ? <RequiredFlag /> : null}
               </label>
               {SUBJECT_KEYS.slice(0, visibleSubjectSlots).map((key, index) => (
@@ -1780,10 +1809,14 @@ export function CaseRequestForm({
                     allowCustom
                     disabled={!form.curriculum}
                     placeholder={
-                      form.curriculum ? SUBJECT_PLACEHOLDERS[index] : "Select a curriculum first"
+                      form.curriculum
+                        ? t("case_form.subject_placeholder", {
+                            example: SUBJECT_PLACEHOLDERS[index],
+                          })
+                        : t("case_form.select_curriculum_first")
                     }
-                    searchPlaceholder="Search subject..."
-                    emptyText="No matches, type to enter a custom subject."
+                    searchPlaceholder={t("case_form.search_subject")}
+                    emptyText={t("case_form.subject_custom")}
                     className={cn(controlClassName, "min-w-0 flex-1")}
                     invalid={index === 0 && Boolean(errors.subject1)}
                   />
@@ -1819,7 +1852,7 @@ export function CaseRequestForm({
             </div>
             <div className="sm:col-span-2">
               <label className={labelClassName} htmlFor={`${idPrefix}-language`}>
-                Instruction language
+                {t("case_form.instruction_language")}
                 {errors.instructionLanguage === "Required" ? <RequiredFlag /> : null}
               </label>
               <ToggleGroup
@@ -1828,9 +1861,9 @@ export function CaseRequestForm({
                 className="flex-wrap justify-start gap-2"
                 value={form.instructionLanguage}
                 onValueChange={handleLanguageToggle}
-                aria-label="Instruction language"
+                aria-label={t("case_form.instruction_language")}
               >
-                {INSTRUCTION_LANGUAGE_OPTIONS.map((option) => (
+                {loc(INSTRUCTION_LANGUAGE_OPTIONS, "instruction_language").map((option) => (
                   <ToggleGroupItem
                     key={option.value}
                     value={option.value}
@@ -1843,27 +1876,31 @@ export function CaseRequestForm({
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-              <p className="mt-1.5 text-xs text-muted-foreground">You can select more than one.</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {t("case_form.select_multiple")}
+              </p>
               {errors.instructionLanguage && errors.instructionLanguage !== "Required" ? (
                 <p className="mt-1 text-xs font-semibold text-destructive">
                   {errors.instructionLanguage}
                 </p>
               ) : null}
             </div>
-            <p className="text-xs font-medium text-muted-foreground sm:col-span-2">Student info</p>
+            <p className="text-xs font-medium text-muted-foreground sm:col-span-2">
+              {t("case_form.student_info")}
+            </p>
             {/* Issue #437: case-level student gender (both tutoring and
                 admissions paths), never an account field. */}
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-student-gender`}>
-                Student gender
+                {t("case_form.student_gender")}
                 {errors.studentGender === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.studentGender}
                 onChange={(v) => update({ studentGender: v })}
-                options={STUDENT_GENDER_OPTIONS}
-                placeholder="Select gender"
-                searchPlaceholder="Search gender..."
+                options={loc(STUDENT_GENDER_OPTIONS, "student_gender")}
+                placeholder={t("case_form.select_gender")}
+                searchPlaceholder={t("case_form.search_gender")}
                 className={controlClassName}
                 invalid={Boolean(errors.studentGender)}
               />
@@ -1873,38 +1910,38 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-year`}>
-                Year (Optional)
+                {t("case_form.year_optional")}
               </label>
               <SearchableSelect
                 value={form.year}
                 onChange={(v) => update({ year: v })}
-                options={LEVEL_OPTIONS}
-                placeholder="Select year"
-                searchPlaceholder="Search year..."
+                options={loc(LEVEL_OPTIONS, "level")}
+                placeholder={t("case_form.select_year")}
+                searchPlaceholder={t("case_form.search_year")}
                 className={controlClassName}
               />
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-school-type`}>
-                School type (Optional)
+                {t("case_form.school_type_optional")}
               </label>
               <SearchableSelect
                 value={form.schoolType}
                 onChange={(v) => update({ schoolType: v })}
-                options={SCHOOL_TYPE_OPTIONS}
-                placeholder="Optional"
-                searchPlaceholder="Search school type..."
+                options={loc(SCHOOL_TYPE_OPTIONS, "school_type")}
+                placeholder={t("case_form.optional")}
+                searchPlaceholder={t("case_form.search_school_type")}
                 className={controlClassName}
               />
             </div>
             <div className="sm:col-span-2">
               <label className={labelClassName} htmlFor={`${idPrefix}-school-name`}>
-                School name (Optional)
+                {t("case_form.school_name_optional")}
               </label>
               <Input
                 id={`${idPrefix}-school-name`}
                 className={controlClassName}
-                placeholder="e.g. Island School"
+                placeholder={t("case_form.school_placeholder")}
                 value={form.schoolName}
                 onChange={(e) => update({ schoolName: e.target.value })}
               />
@@ -1916,7 +1953,7 @@ export function CaseRequestForm({
           <>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-admissions-curriculum`}>
-                Curriculum
+                {t("case_form.curriculum")}
               </label>
               <SearchableSelect
                 value={form.curriculum || ADMISSIONS_CURRICULUM}
@@ -1929,23 +1966,23 @@ export function CaseRequestForm({
                 ]}
                 disabled
                 placeholder={ADMISSIONS_CURRICULUM_LABEL}
-                searchPlaceholder="Search curriculum..."
+                searchPlaceholder={t("case_form.search_curriculum")}
                 className={controlClassName}
               />
               <p className="mt-1 text-xs font-medium text-muted-foreground">
-                Locked for university admissions & standardized test requests.
+                {t("case_form.admissions_locked")}
               </p>
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-admissions-category`}>
-                Category (Optional)
+                {t("case_form.category_optional")}
               </label>
               <SearchableSelect
                 value={form.admissionsCategory}
                 onChange={handleAdmissionsCategoryChange}
-                options={ADMISSIONS_CATEGORY_OPTIONS}
-                placeholder="All admissions subjects"
-                searchPlaceholder="Search category..."
+                options={loc(ADMISSIONS_CATEGORY_OPTIONS, "admissions_category")}
+                placeholder={t("case_form.all_admissions")}
+                searchPlaceholder={t("case_form.search_category")}
                 className={controlClassName}
               />
               <p className="mt-1 text-xs font-medium text-muted-foreground">
@@ -1955,7 +1992,7 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-admissions-subject1`}>
-                Subject(s) needed
+                {t("case_form.subjects_needed")}
                 {errors.subject1 === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
@@ -1963,9 +2000,9 @@ export function CaseRequestForm({
                 onChange={(v) => update({ subject1: v })}
                 options={admissionsSubjectOptions}
                 allowCustom
-                placeholder="e.g. IELTS, SAT, Personal Statement"
-                searchPlaceholder="Search subject..."
-                emptyText="No matches, type to enter a custom subject."
+                placeholder={t("case_form.admissions_subject_placeholder")}
+                searchPlaceholder={t("case_form.search_subject")}
+                emptyText={t("case_form.subject_custom")}
                 className={controlClassName}
                 invalid={Boolean(errors.subject1)}
               />
@@ -1975,16 +2012,16 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-admissions-subject2`}>
-                Second subject (Optional)
+                {t("case_form.second_subject_optional")}
               </label>
               <SearchableSelect
                 value={form.subject2}
                 onChange={(v) => update({ subject2: v })}
                 options={admissionsSubjectOptions}
                 allowCustom
-                placeholder="e.g. UCAT"
-                searchPlaceholder="Search subject..."
-                emptyText="No matches, type to enter a custom subject."
+                placeholder={t("case_form.eg_ucat")}
+                searchPlaceholder={t("case_form.search_subject")}
+                emptyText={t("case_form.subject_custom")}
                 className={controlClassName}
               />
             </div>
@@ -1992,16 +2029,16 @@ export function CaseRequestForm({
             {form.subject2 ? (
               <div>
                 <label className={labelClassName} htmlFor={`${idPrefix}-admissions-subject3`}>
-                  Third subject (Optional)
+                  {t("case_form.third_subject_optional")}
                 </label>
                 <SearchableSelect
                   value={form.subject3}
                   onChange={(v) => update({ subject3: v })}
                   options={admissionsSubjectOptions}
                   allowCustom
-                  placeholder="e.g. SAT"
-                  searchPlaceholder="Search subject..."
-                  emptyText="No matches, type to enter a custom subject."
+                  placeholder={t("case_form.eg_sat")}
+                  searchPlaceholder={t("case_form.search_subject")}
+                  emptyText={t("case_form.subject_custom")}
                   className={controlClassName}
                 />
               </div>
@@ -2009,31 +2046,31 @@ export function CaseRequestForm({
             {form.subject3 ? (
               <div>
                 <label className={labelClassName} htmlFor={`${idPrefix}-admissions-subject4`}>
-                  Fourth subject (Optional)
+                  {t("case_form.fourth_subject_optional")}
                 </label>
                 <SearchableSelect
                   value={form.subject4}
                   onChange={(v) => update({ subject4: v })}
                   options={admissionsSubjectOptions}
                   allowCustom
-                  placeholder="e.g. IELTS"
-                  searchPlaceholder="Search subject..."
-                  emptyText="No matches, type to enter a custom subject."
+                  placeholder={t("case_form.eg_ielts")}
+                  searchPlaceholder={t("case_form.search_subject")}
+                  emptyText={t("case_form.subject_custom")}
                   className={controlClassName}
                 />
               </div>
             ) : null}
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-pathway`}>
-                Target pathway
+                {t("case_form.target_pathway")}
                 {errors.targetPathway === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.targetPathway}
                 onChange={(v) => update({ targetPathway: v })}
-                options={TARGET_PATHWAY_OPTIONS}
-                placeholder="Select pathway"
-                searchPlaceholder="Search pathway..."
+                options={loc(TARGET_PATHWAY_OPTIONS, "pathway")}
+                placeholder={t("case_form.select_pathway")}
+                searchPlaceholder={t("case_form.search_pathway")}
                 className={controlClassName}
                 invalid={Boolean(errors.targetPathway)}
               />
@@ -2043,15 +2080,15 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-test`}>
-                Interview / Test
+                {t("case_form.interview_test")}
                 {errors.interviewTest === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.interviewTest}
                 onChange={(v) => update({ interviewTest: v })}
                 options={INTERVIEW_TEST_OPTIONS}
-                placeholder="Select interview or test"
-                searchPlaceholder="Search test..."
+                placeholder={t("case_form.select_interview_test")}
+                searchPlaceholder={t("case_form.search_test")}
                 className={controlClassName}
                 invalid={Boolean(errors.interviewTest)}
               />
@@ -2061,33 +2098,35 @@ export function CaseRequestForm({
             </div>
             <div className="sm:col-span-2">
               <label className={labelClassName} htmlFor={`${idPrefix}-target-school`}>
-                Target school (Optional)
+                {t("case_form.target_school_optional")}
               </label>
               <SearchableSelect
                 value={form.targetSchool}
                 onChange={(v) => update({ targetSchool: v })}
                 options={TARGET_SCHOOL_OPTIONS}
                 allowCustom
-                placeholder="Search target university or school"
-                searchPlaceholder="Search school..."
-                emptyText="No matches, type to enter a custom school."
+                placeholder={t("case_form.search_target_school")}
+                searchPlaceholder={t("case_form.search_school")}
+                emptyText={t("case_form.school_custom")}
                 className={controlClassName}
               />
             </div>
-            <p className="text-xs font-medium text-muted-foreground sm:col-span-2">Student info</p>
+            <p className="text-xs font-medium text-muted-foreground sm:col-span-2">
+              {t("case_form.student_info")}
+            </p>
             {/* Issue #437: case-level student gender (both tutoring and
                 admissions paths), never an account field. */}
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-student-gender`}>
-                Student gender
+                {t("case_form.student_gender")}
                 {errors.studentGender === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.studentGender}
                 onChange={(v) => update({ studentGender: v })}
-                options={STUDENT_GENDER_OPTIONS}
-                placeholder="Select gender"
-                searchPlaceholder="Search gender..."
+                options={loc(STUDENT_GENDER_OPTIONS, "student_gender")}
+                placeholder={t("case_form.select_gender")}
+                searchPlaceholder={t("case_form.search_gender")}
                 className={controlClassName}
                 invalid={Boolean(errors.studentGender)}
               />
@@ -2097,25 +2136,25 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-year`}>
-                Year (Optional)
+                {t("case_form.year_optional")}
               </label>
               <SearchableSelect
                 value={form.year}
                 onChange={(v) => update({ year: v })}
-                options={LEVEL_OPTIONS}
-                placeholder="Select year"
-                searchPlaceholder="Search year..."
+                options={loc(LEVEL_OPTIONS, "level")}
+                placeholder={t("case_form.select_year")}
+                searchPlaceholder={t("case_form.search_year")}
                 className={controlClassName}
               />
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-school-name`}>
-                Current school name (Optional)
+                {t("case_form.current_school_optional")}
               </label>
               <Input
                 id={`${idPrefix}-school-name`}
                 className={controlClassName}
-                placeholder="e.g. St. Paul's Co-educational College"
+                placeholder={t("case_form.current_school_placeholder")}
                 value={form.schoolName}
                 onChange={(e) => update({ schoolName: e.target.value })}
               />
@@ -2127,15 +2166,15 @@ export function CaseRequestForm({
           <>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-delivery-mode`}>
-                Delivery mode
+                {t("case_form.delivery_mode")}
                 {errors.deliveryMode === "Required" ? <RequiredFlag /> : null}
               </label>
               <SearchableSelect
                 value={form.deliveryMode}
                 onChange={handleDeliveryModeChange}
-                options={DELIVERY_MODE_OPTIONS}
-                placeholder="Select delivery mode"
-                searchPlaceholder="Search mode..."
+                options={loc(DELIVERY_MODE_OPTIONS, "delivery")}
+                placeholder={t("case_form.select_delivery_mode")}
+                searchPlaceholder={t("case_form.search_mode")}
                 className={controlClassName}
                 invalid={Boolean(errors.deliveryMode)}
               />
@@ -2146,13 +2185,13 @@ export function CaseRequestForm({
             {showMtr ? (
               <div>
                 <label className={labelClassName} htmlFor={`${idPrefix}-district`}>
-                  Nearest MTR station
+                  {t("case_form.nearest_mtr")}
                   {errors.district === "Required" ? <RequiredFlag /> : null}
                 </label>
                 <MtrStationSelect
                   value={form.district}
                   onChange={(v) => update({ district: v })}
-                  placeholder="Select station"
+                  placeholder={t("case_form.select_station")}
                   className={controlClassName}
                   invalid={Boolean(errors.district)}
                 />
@@ -2331,7 +2370,7 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-budget-max`}>
-                Hourly budget
+                {t("case_form.hourly_budget")}
                 {errors.budgetMax === "Required" ? <RequiredFlag /> : null}
               </label>
               <div className="flex items-center gap-2">
@@ -2344,7 +2383,10 @@ export function CaseRequestForm({
                     update({ budgetCurrency: v });
                   }}
                 >
-                  <SelectTrigger aria-label="Budget currency" className="w-24 shrink-0 px-3">
+                  <SelectTrigger
+                    aria-label={t("case_form.budget_currency")}
+                    className="w-24 shrink-0 px-3"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -2359,7 +2401,7 @@ export function CaseRequestForm({
                   id={`${idPrefix}-budget-min`}
                   aria-label={`Minimum hourly budget in ${form.budgetCurrency}`}
                   className={controlClassName}
-                  placeholder="Min (optional)"
+                  placeholder={t("case_form.min_optional")}
                   inputMode="numeric"
                   value={form.budgetMin}
                   onChange={(e) => update({ budgetMin: e.target.value.replace(/[^\d]/g, "") })}
@@ -2369,7 +2411,7 @@ export function CaseRequestForm({
                   id={`${idPrefix}-budget-max`}
                   className={cn(controlClassName, errors.budgetMax && invalidInputClassName)}
                   aria-invalid={errors.budgetMax ? true : undefined}
-                  placeholder="Max"
+                  placeholder={t("case_form.max")}
                   inputMode="numeric"
                   value={form.budgetMax}
                   onChange={(e) => update({ budgetMax: e.target.value.replace(/[^\d]/g, "") })}
@@ -2396,7 +2438,7 @@ export function CaseRequestForm({
               <SearchableSelect
                 value={form.packageType}
                 onChange={(v) => update({ packageType: v || "ongoing_1_5" })}
-                options={PACKAGE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                options={loc(PACKAGE_TYPE_OPTIONS, "package")}
                 placeholder={t("case_board.form_package_type")}
                 searchPlaceholder={t("case_board.form_package_type")}
                 className={controlClassName}
@@ -2455,7 +2497,7 @@ export function CaseRequestForm({
               <SearchableSelect
                 value={form.studentCount}
                 onChange={(v) => update({ studentCount: v || "1" })}
-                options={STUDENT_COUNT_OPTIONS}
+                options={loc(STUDENT_COUNT_OPTIONS, "student_count")}
                 placeholder={t("case_board.form_student_count")}
                 searchPlaceholder={t("case_board.form_student_count")}
                 className={controlClassName}
@@ -2468,7 +2510,7 @@ export function CaseRequestForm({
               <SearchableSelect
                 value={form.rateUnit}
                 onChange={(v) => update({ rateUnit: v || "hr" })}
-                options={RATE_UNIT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                options={loc(RATE_UNIT_OPTIONS, "rate_unit")}
                 placeholder={t("case_board.form_rate_unit")}
                 searchPlaceholder={t("case_board.form_rate_unit")}
                 className={controlClassName}
@@ -2483,7 +2525,7 @@ export function CaseRequestForm({
               <SearchableSelect
                 value={form.classFormat}
                 onChange={(v) => update({ classFormat: v || "either" })}
-                options={CLASS_FORMAT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                options={loc(CLASS_FORMAT_OPTIONS, "class_format")}
                 placeholder={t("case_board.form_class_format")}
                 searchPlaceholder={t("case_board.form_class_format")}
                 className={controlClassName}
@@ -2491,14 +2533,14 @@ export function CaseRequestForm({
             </div>
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-tutor-background`}>
-                Tutor background (Optional)
+                {t("case_form.tutor_background_optional")}
               </label>
               <SearchableSelect
                 value={form.tutorBackground}
                 onChange={(v) => update({ tutorBackground: v || "any" })}
-                options={TUTOR_BACKGROUND_OPTIONS}
-                placeholder="No preference"
-                searchPlaceholder="Search background..."
+                options={loc(TUTOR_BACKGROUND_OPTIONS, "tutor_background")}
+                placeholder={t("case_form.no_preference")}
+                searchPlaceholder={t("case_form.search_background")}
                 className={controlClassName}
               />
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -2510,14 +2552,14 @@ export function CaseRequestForm({
                 preference, the case board dims Apply on a mismatch. */}
             <div>
               <label className={labelClassName} htmlFor={`${idPrefix}-tutor-gender`}>
-                Tutor gender preference
+                {t("case_form.tutor_gender_pref")}
               </label>
               <SearchableSelect
                 value={form.tutorGenderPreference}
                 onChange={(v) => update({ tutorGenderPreference: v || "any" })}
-                options={TUTOR_GENDER_OPTIONS}
-                placeholder="No preference"
-                searchPlaceholder="Search preference..."
+                options={loc(TUTOR_GENDER_OPTIONS, "tutor_gender")}
+                placeholder={t("case_form.no_preference")}
+                searchPlaceholder={t("case_form.search_preference")}
                 className={controlClassName}
               />
             </div>
@@ -2555,7 +2597,7 @@ export function CaseRequestForm({
               <SearchableSelect
                 value={form.engager}
                 onChange={(v) => update({ engager: v || "" })}
-                options={PARENT_ENGAGER_OPTIONS}
+                options={loc(PARENT_ENGAGER_OPTIONS, "engager")}
                 placeholder={t("case_request.triage_engager_label")}
                 searchPlaceholder={t("case_request.triage_engager_label")}
                 className={controlClassName}
@@ -2572,7 +2614,7 @@ export function CaseRequestForm({
               <SearchableSelect
                 value={form.nonTutoringDuties}
                 onChange={(v) => update({ nonTutoringDuties: v || "no" })}
-                options={PARENT_DUTIES_OPTIONS}
+                options={loc(PARENT_DUTIES_OPTIONS, "duties")}
                 placeholder={t("case_request.triage_duties_label")}
                 searchPlaceholder={t("case_request.triage_duties_label")}
                 className={controlClassName}
@@ -2663,7 +2705,7 @@ export function CaseRequestForm({
             </div>
             <div className="sm:col-span-2">
               <label className={labelClassName} htmlFor={`${idPrefix}-notes`}>
-                Additional needs (Optional)
+                {t("case_form.additional_needs_optional")}
               </label>
               <Textarea
                 id={`${idPrefix}-notes`}
@@ -2684,7 +2726,7 @@ export function CaseRequestForm({
                 tags (mergeCaseTags keeps those in full). Tutors search this
                 vocabulary on /tutors. */}
             <div className="sm:col-span-2">
-              <span className={labelClassName}>Tags (Optional)</span>
+              <span className={labelClassName}>{t("case_form.tags_optional")}</span>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {CASE_TAG_OPTIONS.map((tag) => {
                   const active = form.tags.includes(tag);
@@ -2717,7 +2759,7 @@ export function CaseRequestForm({
               </div>
               {form.tags.length >= MAX_PROFILE_TAGS ? (
                 <p className="mt-1.5 text-xs font-medium text-muted-foreground">
-                  Maximum of {MAX_PROFILE_TAGS} tags.
+                  {t("case_form.max_tags", { count: MAX_PROFILE_TAGS })}
                 </p>
               ) : (
                 <div className="mt-2 flex items-center gap-1.5">
@@ -2820,13 +2862,13 @@ export function CaseRequestForm({
               className={errors.termsAgreed ? "border-destructive" : undefined}
             />{" "}
             <span>
-              I agree to the MatchMax{" "}
+              {t("case_form.agree_prefix")}{" "}
               <Link
                 className="font-semibold text-[color:var(--brand-link)] underline underline-offset-4"
                 to="/tos"
                 target="_blank"
               >
-                Terms and Conditions
+                {t("case_form.terms")}
               </Link>{" "}
               and confirm the details above are accurate.
               {errors.termsAgreed ? (
@@ -2874,7 +2916,7 @@ export function CaseRequestForm({
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
-            <ArrowLeft className="mr-2 h-5 w-5" /> Back
+            <ArrowLeft className="mr-2 h-5 w-5" /> {t("case_form.back")}
           </Button>
           <Button
             type="submit"
@@ -2886,14 +2928,14 @@ export function CaseRequestForm({
             {autoSubmitStage === "fire" ? (
               t("pending_submit.hydrating")
             ) : submitMutation.isPending ? (
-              "Submitting…"
+              t("case_form.submitting")
             ) : step < 3 ? (
               <>
-                Next <ArrowRight className="ml-2 h-5 w-5" />
+                {t("case_form.next")} <ArrowRight className="ml-2 h-5 w-5" />
               </>
             ) : user ? (
               <>
-                <Send className="mr-2 h-5 w-5" /> Submit case
+                <Send className="mr-2 h-5 w-5" /> {t("case_form.submit")}
               </>
             ) : (
               <>
@@ -2904,7 +2946,7 @@ export function CaseRequestForm({
           </Button>
         </div>
         <p className="text-center text-xs text-muted-foreground sm:text-sm">
-          Free for parents, our team will contact you on WhatsApp within one business day.
+          {t("case_form.free_note")}
         </p>
       </div>
     </form>
