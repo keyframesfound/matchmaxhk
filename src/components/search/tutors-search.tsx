@@ -15,14 +15,21 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WhatsAppIcon } from "@/components/layout/WhatsAppFloatButton";
-import { PanelLabel, Segmented, type OptionRow } from "./search-controls";
-import { tutorStatusLabelKey, TutorStatusFilterChips } from "./tutor-status-chips";
-import { GuidedCard, MoreFiltersAccordion } from "./guided-card";
-import { ExploreKeywordInput, type ExploreKeywordPicks } from "./keyword-typeahead";
+import { OptionRowsList, PanelLabel, Segmented, type OptionRow } from "./search-controls";
+import { TutorStatusFilterChips } from "./tutor-status-chips";
+import {
+  CurriculumGradeContent,
+  ExperienceFilter,
+  LadderBox,
+  PriceBoxContent,
+  TeachingLanguageFilter,
+  priceSummary,
+} from "./explore-boxes";
+import { parseLanguagesParam, parseTutorCodeQuery } from "@/features/tutors/explore-filters";
 import {
   AvailabilityFilterContent,
   SubjectMatchToggle,
@@ -114,8 +121,14 @@ export type TutorsSearchState = {
   avail_mode?: "specific" | "flexible";
   avail_date_from?: string;
   avail_date_to?: string;
-  /** Issue #217 / #771 §2.3: profile tag applied from the keyword typeahead. */
+  /** Issue #217 / #771 §2.3: profile tag (legacy ?tag= back-compat). */
   tag?: string;
+  /** #894: Box 1 year/grade pick (matched to the target_students band). */
+  grade?: string;
+  /** #894: teaching languages, "||"-joined, OR. */
+  languages?: string;
+  /** #894: tutoring-experience band (1 | 3 | 5). */
+  exp_min?: number;
 };
 
 const PRICE_MIN = 100;
@@ -210,16 +223,6 @@ const tutorsCategoryOptions = (t: (key: string) => string): OptionRow[] => [
     indent: true,
   },
 ];
-
-const tutorsModeDisplay = (draft: TutorsSearchState, t: (key: string) => string) => {
-  if (draft.mode === "in_person") {
-    return draft.station
-      ? `${t("search_panel.mode_in_person")} · ${draft.station}`
-      : t("search_panel.mode_in_person");
-  }
-  if (draft.mode === "online") return t("search_panel.mode_online");
-  return t("search_ui.any_value");
-};
 
 // --- Issue #190: academic-tier toggle (Kindergarten | Primary & Secondary | University) ---
 
@@ -406,59 +409,516 @@ export type TutorsSearchProps = {
   className?: string;
 };
 
-/** Segments for the compact nav pill, Airbnb "Anywhere | Anytime" style. */
-export function useTutorsCompactSegments(draft: TutorsSearchState): CompactSegment[] {
+/** Issue #894: one Explore box (desktop popover / phone ladder row). */
+type ExploreBox = {
+  id: string;
+  label: string;
+  summary: string;
+  filled: boolean;
+  grow?: string;
+  content: ReactNode;
+};
+
+/** Format a typed tutor code the way codes are stored (MM-T137). */
+const formatTutorCode = (digits: string) => `MM-T${digits.padStart(3, "0")}`;
+
+/** #894 Box 1 summary: "IB · DP 1" / "Any curriculum". */
+const curriculumGradeSummary = (draft: TutorsSearchState, t: (key: string) => string) => {
+  const parts = [draft.category ? tutorsCategoryLabel(draft.category, t) : "", draft.grade ?? ""];
+  const filled = parts.filter(Boolean);
+  return filled.length > 0 ? filled.join(" · ") : t("explore_search.any_curriculum");
+};
+
+const subjectSummary = (draft: TutorsSearchState, t: (key: string) => string) => {
+  const selected = getSelectedSubjects(draft);
+  const code = draft.q?.trim();
+  const parts = [...(code ? [code] : []), ...selected];
+  return parts.length > 0 ? parts.join(" + ") : t("explore_search.any_subject");
+};
+
+const modeSummary = (draft: TutorsSearchState, t: (key: string) => string) => {
+  if (draft.mode === "in_person") {
+    return draft.station
+      ? `${t("search_ui.mode_in_person")} (${draft.station})`
+      : t("search_ui.mode_in_person");
+  }
+  if (draft.mode === "online") return t("search_ui.mode_online");
+  return t("explore_search.any_mode");
+};
+
+const budgetSummary = (draft: TutorsSearchState, t: (key: string) => string) =>
+  draft.min_price === undefined && draft.max_price === undefined
+    ? t("explore_search.price_any")
+    : priceSummary(draft.min_price, draft.max_price, t);
+
+/**
+ * Issue #894: the four major boxes (Curriculum & Grade · Subject · Lesson
+ * mode · Price). The kindergarten / university tabs keep their own first
+ * box in place of Curriculum & Grade + Subject (#190). Never Keyword,
+ * Status, Experience or When.
+ */
+function useExploreBoxes({
+  draft,
+  onDraftChange,
+  onApply,
+  tier,
+  allPrices,
+  onDone,
+}: {
+  draft: TutorsSearchState;
+  onDraftChange: (patch: Partial<TutorsSearchState>) => void;
+  onApply: (override?: Partial<TutorsSearchState>) => void;
+  tier: AcademicTier;
+  allPrices?: number[];
+  onDone: () => void;
+}): ExploreBox[] {
   const { t } = useTranslation();
   const selectedSubjects = getSelectedSubjects(draft);
-  // Issue #190: show the tab on the compact pill when it isn't the default.
-  const tierSegment: CompactSegment[] =
-    draft.tier && draft.tier !== "primary_secondary"
-      ? [{ id: "tier", text: tierLabel(draft.tier, t) }]
-      : [];
-  // #771 §2.1: the collapsed pill carries the status pick only when one is
-  // applied, so the 36rem pill never crowds with a sixth idle segment.
-  const selectedStatuses = getSelectedTutorStatuses(draft);
-  const statusSegment: CompactSegment[] =
-    selectedStatuses.length > 0
-      ? [
-          {
-            id: "status",
-            text:
-              selectedStatuses.length === 1
-                ? t(tutorStatusLabelKey(selectedStatuses[0]))
-                : t("search_ui.status_selected", { n: selectedStatuses.length }),
-          },
-        ]
-      : [];
+  const subjectOptions = getSubjectOptionsForCategory(draft.category);
+  const selectedKToggles = getSelectedKindergartenToggles(draft);
+
+  const priceValue = useMemo(
+    () => [draft.min_price ?? PRICE_MIN, draft.max_price ?? PRICE_MAX] as [number, number],
+    [draft.min_price, draft.max_price],
+  );
+  const priceHistogram = useMemo(
+    () => buildPriceHistogram(allPrices, priceValue),
+    [allPrices, priceValue],
+  );
+
+  const handleCategorySelect = (category: string) => {
+    const nextSubjects = getSubjectOptionsForCategory(category);
+    const nextSelected = selectedSubjects.filter((subject) => nextSubjects.includes(subject));
+    onDraftChange({
+      category: category || undefined,
+      ...(selectedSubjects.length > 0 ? setSelectedSubjects(draft, nextSelected) : {}),
+    });
+  };
+
+  const toggleSubject = (subject: string) => {
+    const next = selectedSubjects.includes(subject)
+      ? selectedSubjects.filter((value) => value !== subject)
+      : [...selectedSubjects, subject];
+    onDraftChange(setSelectedSubjects(draft, next));
+  };
+
+  const toggleKindergartenToggle = (key: KindergartenFilterKey) => {
+    const next = selectedKToggles.includes(key)
+      ? selectedKToggles.filter((value) => value !== key)
+      : [...selectedKToggles, key];
+    onDraftChange(kindergartenParamPatch(next));
+  };
+
+  // #894 AC3: a typed tutor code filters /tutors to that tutor (stays in
+  // Explore, never opens the profile). Never a #tag or school suggestion.
+  const tutorCodeAction = (query: string) => {
+    const digits = parseTutorCodeQuery(query);
+    if (digits === null) return null;
+    const code = formatTutorCode(digits);
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          onDraftChange({ q: code });
+          onApply({ q: code });
+          onDone();
+        }}
+        className="mb-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--foreground)]/[0.05]"
+      >
+        <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {t("explore_search.tutor_code_show", { code })}
+      </button>
+    );
+  };
+
+  const modeBox: ExploreBox = {
+    id: "mode",
+    label: t("search_ui.segment_mode"),
+    summary: modeSummary(draft, t),
+    filled: Boolean(draft.mode),
+    content: (
+      <ModePanelContent
+        mode={draft.mode ?? ""}
+        station={draft.station}
+        onChange={(next) =>
+          onDraftChange({
+            mode: next.mode || undefined,
+            station: next.mode === "in_person" ? next.station : undefined,
+          })
+        }
+      />
+    ),
+  };
+
+  const priceBox: ExploreBox = {
+    id: "price",
+    label: t("explore_search.box_price"),
+    summary: budgetSummary(draft, t),
+    filled: draft.min_price !== undefined || draft.max_price !== undefined,
+    content: (
+      <PriceBoxContent
+        minPrice={draft.min_price}
+        maxPrice={draft.max_price}
+        onChange={(patch) => onDraftChange(patch)}
+      >
+        <PriceFields
+          priceValue={priceValue}
+          histogram={priceHistogram}
+          onDraftChange={onDraftChange}
+        />
+      </PriceBoxContent>
+    ),
+  };
+
+  if (tier === "kindergarten") {
+    return [
+      {
+        id: "k_toggle",
+        label: t("tutors.k_filter_title"),
+        summary:
+          selectedKToggles.length > 0
+            ? selectedKToggles.map((key) => kindergartenToggleLabel(key, t)).join(" + ")
+            : t("search_ui.any_value"),
+        filled: selectedKToggles.length > 0,
+        content: (
+          <SubjectMultiSelect
+            options={KINDERGARTEN_TOGGLE_KEYS}
+            labelFor={(key: string) => kindergartenToggleLabel(key as KindergartenFilterKey, t)}
+            selected={selectedKToggles}
+            onToggle={(key) => toggleKindergartenToggle(key as KindergartenFilterKey)}
+            onClear={() => onDraftChange(kindergartenParamPatch([]))}
+            clearLabel={t("tutors.k_filter_clear")}
+            searchPlaceholder={t("tutors.k_filter_search")}
+            emptyText={t("search_panel.no_matches")}
+          />
+        ),
+      },
+      modeBox,
+      priceBox,
+    ];
+  }
+
+  if (tier === "university") {
+    return [
+      {
+        id: "field",
+        label: t("tutors.field_of_study"),
+        summary: draft.field ? draft.field : t("search_ui.any_value"),
+        filled: Boolean(draft.field),
+        content: (
+          <OptionRowsList
+            options={[
+              { value: "", label: t("search_ui.field_any") },
+              ...FIELDS_OF_STUDY.map((field) => ({ value: field, label: field })),
+            ]}
+            value={draft.field ?? ""}
+            onSelect={(value) => onDraftChange({ field: value || undefined })}
+            className="max-h-72 overflow-y-auto"
+          />
+        ),
+      },
+      modeBox,
+      priceBox,
+    ];
+  }
+
   return [
-    ...tierSegment,
     {
-      id: "keyword",
-      text: draft.q?.trim() || t("search_ui.compact_any_keyword"),
-    },
-    {
-      id: "category",
-      text: draft.category
-        ? tutorsCategoryLabel(draft.category, t)
-        : t("search_ui.compact_any_curriculum"),
+      id: "curriculum",
+      label: t("explore_search.box_curriculum_grade"),
+      summary: curriculumGradeSummary(draft, t),
+      filled: Boolean(draft.category || draft.grade),
+      grow: "flex-[1.2]",
+      content: (
+        <CurriculumGradeContent
+          category={draft.category}
+          grade={draft.grade}
+          categoryOptions={tutorsCategoryOptions(t)}
+          onCategorySelect={handleCategorySelect}
+          onGradeChange={(grade) => onDraftChange({ grade })}
+        />
+      ),
     },
     {
       id: "subject",
-      // Issue #187: show every selected subject, not just the primary.
-      text: selectedSubjects.join(" + ") || t("search_ui.compact_any_subject"),
+      label: t("search_ui.segment_subject"),
+      summary: subjectSummary(draft, t),
+      filled: selectedSubjects.length > 0 || Boolean(draft.q?.trim()),
+      content: (
+        <SubjectMultiSelect
+          options={subjectOptions}
+          selected={selectedSubjects}
+          onToggle={toggleSubject}
+          onClear={() =>
+            onDraftChange({ subject: undefined, subjects_extra: undefined, q: undefined })
+          }
+          clearLabel={t("search_ui.clear_subjects")}
+          searchPlaceholder={t("explore_search.subject_search_placeholder")}
+          emptyText={t("search_panel.no_matches")}
+          renderQueryAction={tutorCodeAction}
+        />
+      ),
     },
-    ...statusSegment,
-    {
-      id: "mode",
-      text: draft.mode ? tutorsModeDisplay(draft, t) : t("search_ui.compact_any_mode"),
-    },
+    modeBox,
+    priceBox,
   ];
 }
 
+/** Segments for the compact nav pill: the four box summaries only (#894). */
+export function useTutorsCompactSegments(draft: TutorsSearchState): CompactSegment[] {
+  const { t } = useTranslation();
+  const tier: AcademicTier = draft.tier ?? "primary_secondary";
+  const tierSegment: CompactSegment[] =
+    tier !== "primary_secondary" ? [{ id: "tier", text: tierLabel(tier, t) }] : [];
+  const firstBoxes: CompactSegment[] =
+    tier === "kindergarten"
+      ? []
+      : tier === "university"
+        ? [{ id: "field", text: draft.field || t("search_ui.any_value") }]
+        : [
+            { id: "category", text: curriculumGradeSummary(draft, t) },
+            { id: "subject", text: subjectSummary(draft, t) },
+          ];
+  return [
+    ...tierSegment,
+    ...firstBoxes,
+    { id: "mode", text: modeSummary(draft, t) },
+    { id: "price", text: budgetSummary(draft, t) },
+  ];
+}
+
+/** #894 Filters (n): secondary filters only; the 4 bar boxes never count. */
+function secondaryFilterCount(draft: TutorsSearchState): number {
+  return [
+    getSelectedTutorStatuses(draft).length > 0 ? "status" : "",
+    draft.exp_min !== undefined ? "exp" : "",
+    ...parseLanguagesParam(draft.languages),
+    draft.gender,
+    draft.verified === true ? "verified" : "",
+    draft.sen === true ? "sen" : "",
+    draft.university,
+    draft.high_school,
+    draft.major,
+    draft.sort,
+    availabilityFilterCount(draft) > 0 ? "availability" : "",
+    draft.subject_match === "and" ? "subject_match" : "",
+  ].filter(Boolean).length;
+}
+
+type SectionComponent = (props: {
+  id: string;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) => ReactNode;
+
+/** Phone Filters sheet section (desktop uses FiltersSection). */
+function SheetSection({
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <PanelLabel>{title}</PanelLabel>
+      {hint ? <p className="-mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+      {children}
+    </div>
+  );
+}
+
 /**
- * Desktop Airbnb-style pill row (segment bar + filters). On directory pages
- * this is hosted by StickySearchBar so it pins under the nav and retracts on
- * scroll; on the homepage it renders in the hero as before.
+ * Issue #894 secondary Filters, shared by the desktop modal and the phone
+ * Filters sheet, in the ticket's order: Quick filters, Tutor status,
+ * Tutoring experience, Teaching language, Gender, Price, Availability,
+ * Verification & SEN, Subject AND, Education, Who is learning?, Sort.
+ */
+function TutorsSecondaryFilters({
+  draft,
+  onDraftChange,
+  tier,
+  educationValues,
+  allPrices,
+  Section,
+}: {
+  draft: TutorsSearchState;
+  onDraftChange: (patch: Partial<TutorsSearchState>) => void;
+  tier: AcademicTier;
+  educationValues?: EducationValueSets;
+  allPrices?: number[];
+  Section: SectionComponent;
+}) {
+  const { t } = useTranslation();
+  const isKindergartenTier = tier === "kindergarten";
+  const isUniversityTier = tier === "university";
+  const selectedStatuses = getSelectedTutorStatuses(draft);
+  const toggleStatus = (code: TutorStatusCode) => onDraftChange(toggleTutorStatusPick(draft, code));
+  const priceValue = useMemo(
+    () => [draft.min_price ?? PRICE_MIN, draft.max_price ?? PRICE_MAX] as [number, number],
+    [draft.min_price, draft.max_price],
+  );
+  const priceHistogram = useMemo(
+    () => buildPriceHistogram(allPrices, priceValue),
+    [allPrices, priceValue],
+  );
+  const sortOptions = [
+    { value: "", label: t("search_panel.sort_recommended") },
+    { value: "price_asc", label: t("search_panel.sort_price_asc") },
+    { value: "price_desc", label: t("search_panel.sort_price_desc") },
+  ];
+  const genderOptions = [
+    { value: "", label: t("search_ui.gender_any") },
+    { value: "female", label: t("search_panel.gender_female") },
+    { value: "male", label: t("search_panel.gender_male") },
+  ];
+  const universityOptions = [
+    { value: "", label: t("search_ui.university_any") },
+    ...(educationValues?.universities ?? []).map((value) => ({ value, label: value })),
+  ];
+  const highSchoolOptions = [
+    { value: "", label: t("search_ui.high_school_any") },
+    ...(educationValues?.highSchools ?? []).map((value) => ({ value, label: value })),
+  ];
+
+  return (
+    <>
+      <Section id="recommended" title={t("search_ui.quick_title")}>
+        <FilterQuickPicks options={tutorsQuickPicks(draft, onDraftChange, t)} />
+      </Section>
+      <Section id="status" title={t("search_ui.status_title")}>
+        <TutorStatusFilterChips
+          selected={selectedStatuses}
+          onToggle={toggleStatus}
+          onClear={() => onDraftChange({ status: undefined, statuses_extra: undefined })}
+        />
+      </Section>
+      <Section id="experience" title={t("explore_search.exp_title")}>
+        <ExperienceFilter value={draft.exp_min} onChange={(patch) => onDraftChange(patch)} />
+      </Section>
+      <Section id="language" title={t("explore_search.lang_title")}>
+        <TeachingLanguageFilter
+          value={draft.languages}
+          onChange={(patch) => onDraftChange(patch)}
+        />
+      </Section>
+      <Section id="gender" title={t("search_ui.gender_title")}>
+        <Segmented
+          ariaLabel={t("search_panel.any_gender")}
+          value={draft.gender ?? ""}
+          onChange={(gender) => onDraftChange({ gender: gender || undefined })}
+          options={genderOptions}
+          className="max-w-xs"
+        />
+      </Section>
+      <Section id="price" title={t("search_panel.price_range")} hint={t("search_ui.price_hint")}>
+        <PriceBoxContent
+          minPrice={draft.min_price}
+          maxPrice={draft.max_price}
+          onChange={(patch) => onDraftChange(patch)}
+        >
+          <PriceFields
+            priceValue={priceValue}
+            histogram={priceHistogram}
+            onDraftChange={onDraftChange}
+          />
+        </PriceBoxContent>
+      </Section>
+      <Section id="availability" title={t("explore_search.avail_title")}>
+        <AvailabilityFilterContent draft={draft} onDraftChange={onDraftChange} />
+      </Section>
+      <Section id="verified" title={t("search_ui.verified_title")}>
+        <label className="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium text-[color:var(--ink)]">
+          <Checkbox
+            checked={draft.verified === true}
+            onCheckedChange={(checked) =>
+              onDraftChange({ verified: checked === true ? true : undefined })
+            }
+          />
+          {t("search_ui.verified_only")}
+        </label>
+      </Section>
+      {/* Issue #199: SEN support, toggle plus match-all categories. */}
+      <Section id="sen" title={t("sen.filter_title")}>
+        <SenFilterContent draft={draft} onDraftChange={onDraftChange} />
+      </Section>
+      {!isKindergartenTier && !isUniversityTier ? (
+        <Section id="subject_match" title={t("explore_search.subject_match_title")}>
+          <SubjectMatchToggle
+            value={draft.subject_match}
+            onChange={(subject_match) => onDraftChange({ subject_match })}
+          />
+        </Section>
+      ) : null}
+      {/* Issue #190: education pedigree doesn't apply on the kindergarten tab. */}
+      {!isKindergartenTier ? (
+        <>
+          <Section id="university" title={t("search_ui.university_title")}>
+            <SearchableSelect
+              value={draft.university ?? ""}
+              onChange={(value) => onDraftChange({ university: value || undefined })}
+              options={universityOptions}
+              placeholder={t("search_ui.university_any")}
+              className="h-11 rounded-xl"
+            />
+          </Section>
+          <Section id="high_school" title={t("search_ui.high_school_title")}>
+            <SearchableSelect
+              value={draft.high_school ?? ""}
+              onChange={(value) => onDraftChange({ high_school: value || undefined })}
+              options={highSchoolOptions}
+              placeholder={t("search_ui.high_school_any")}
+              className="h-11 rounded-xl"
+            />
+          </Section>
+          <Section id="major" title={t("search_ui.major_title")}>
+            {/* Issue #23: open list, search or add any major (exact match). */}
+            <SearchableSelect
+              value={draft.major ?? ""}
+              onChange={(value) => onDraftChange({ major: value || undefined })}
+              options={[
+                { value: "", label: t("search_ui.major_any") },
+                ...(educationValues?.majors ?? []).map((major) => ({
+                  value: major,
+                  label: major,
+                })),
+              ]}
+              placeholder={t("search_ui.major_any")}
+              searchPlaceholder={t("search_ui.major_search_placeholder")}
+              emptyText={t("search_ui.major_empty")}
+              allowCustom
+              className="h-11 rounded-xl"
+            />
+          </Section>
+        </>
+      ) : null}
+      {/* #698: who the search is for (soft re-rank, never a URL filter). */}
+      <Section id="who" title={t("learner.who_title")}>
+        <WhoPicker />
+      </Section>
+      <Section id="sort" title={t("search_ui.sort_title")}>
+        <SearchableSelect
+          value={draft.sort ?? ""}
+          onChange={(value) => onDraftChange({ sort: value || undefined })}
+          options={sortOptions}
+          placeholder={t("search_panel.sort_recommended")}
+          searchPlaceholder={t("search_panel.search_sorting")}
+          className="h-11 rounded-xl"
+        />
+      </Section>
+    </>
+  );
+}
+
+/**
+ * Desktop Airbnb-style pill row: the 4 boxes + submit, and a separate
+ * Filters button for the secondary filters (#894). On directory pages this
+ * is hosted by StickySearchBar so it pins under the nav and retracts on
+ * scroll; on the homepage it renders in the hero.
  */
 export function TutorsSearchBar({
   draft,
@@ -479,288 +939,33 @@ export function TutorsSearchBar({
   useOpenSearchEvent(true, () => setFiltersOpen(true));
   const [pillOpenId, setPillOpenId] = useState<string | null>(null);
 
-  // Issue #190: effective tier, the route passes it explicitly; homepage
-  // callers (no onTierChange) stay on the default tab.
+  // Issue #190: effective tier; homepage callers stay on the default tab.
   const tier: AcademicTier = tierProp ?? draft.tier ?? "primary_secondary";
-  const isKindergartenTier = tier === "kindergarten";
-  const isUniversityTier = tier === "university";
-  const selectedKToggles = getSelectedKindergartenToggles(draft);
 
-  const subjectOptions = getSubjectOptionsForCategory(draft.category);
-  const selectedSubjects = getSelectedSubjects(draft);
+  const boxes = useExploreBoxes({
+    draft,
+    onDraftChange,
+    onApply,
+    tier,
+    allPrices,
+    onDone: () => setPillOpenId(null),
+  });
 
-  const handleCategorySelect = (category: string) => {
-    const nextSubjects = getSubjectOptionsForCategory(category);
-    const nextSelected = selectedSubjects.filter((subject) => nextSubjects.includes(subject));
-    onDraftChange({
-      category: category || undefined,
-      ...(selectedSubjects.length > 0 ? setSelectedSubjects(draft, nextSelected) : {}),
-    });
-  };
+  const segments: PillSegment[] = boxes.map((box) => ({
+    id: box.id,
+    label: box.label,
+    display: box.summary,
+    filled: box.filled,
+    grow: box.grow,
+    content: box.content,
+  }));
 
-  const toggleSubject = (subject: string) => {
-    const next = selectedSubjects.includes(subject)
-      ? selectedSubjects.filter((value) => value !== subject)
-      : [...selectedSubjects, subject];
-    onDraftChange(setSelectedSubjects(draft, next));
-  };
-
-  const handleModeChange = (next: { mode: string; station?: string }) => {
-    onDraftChange({
-      mode: next.mode || undefined,
-      station: next.mode === "in_person" ? next.station : undefined,
-    });
-  };
-
-  const priceValue = useMemo(
-    () => [draft.min_price ?? PRICE_MIN, draft.max_price ?? PRICE_MAX] as [number, number],
-    [draft.min_price, draft.max_price],
-  );
-
-  const priceHistogram = useMemo(
-    // priceValue is derived from draft; histogram re-tints when the range moves.
-    () => buildPriceHistogram(allPrices, priceValue),
-    [allPrices, priceValue],
-  );
-
-  const filterCount = [
-    draft.gender,
-    // Issue #658 / #771 §2.1: the status pick now has its own first-screen
-    // pill, so the Filters (n) badge counts only overflow filters.
-    draft.verified === true ? "verified" : "",
-    // Issue #199: the SEN toggle (with or without category picks) is one filter.
-    draft.sen === true ? "sen" : "",
-    draft.university,
-    draft.high_school,
-    draft.major,
-    draft.field,
-    // Issue #190: each active kindergarten toggle counts as a filter.
-    ...selectedKToggles.map(() => "k_toggle"),
-    draft.min_price !== undefined ? "price" : "",
-    draft.max_price !== undefined ? "price" : "",
-    draft.sort,
-    // Issue #187: every selected subject beyond the first counts as a filter.
-    ...selectedSubjects.slice(1).map(() => "subject"),
-    // #605: availability picks and the AND-subjects switch.
-    availabilityFilterCount(draft) > 0 ? "availability" : "",
-    draft.subject_match === "and" ? "subject_match" : "",
-  ].filter(Boolean).length;
-
-  const categoryOptions: OptionRow[] = tutorsCategoryOptions(t);
-
-  const selectedStatuses = getSelectedTutorStatuses(draft);
-  const toggleStatus = (code: TutorStatusCode) => onDraftChange(toggleTutorStatusPick(draft, code));
-
-  const sortOptions = [
-    { value: "", label: t("search_panel.sort_recommended") },
-    { value: "price_asc", label: t("search_panel.sort_price_asc") },
-    { value: "price_desc", label: t("search_panel.sort_price_desc") },
-  ];
-
-  const genderOptions = [
-    { value: "", label: t("search_ui.gender_any") },
-    { value: "female", label: t("search_panel.gender_female") },
-    { value: "male", label: t("search_panel.gender_male") },
-  ];
-
-  const universityOptions = [
-    { value: "", label: t("search_ui.university_any") },
-    ...(educationValues?.universities ?? []).map((value) => ({ value, label: value })),
-  ];
-
-  const highSchoolOptions = [
-    { value: "", label: t("search_ui.high_school_any") },
-    ...(educationValues?.highSchools ?? []).map((value) => ({ value, label: value })),
-  ];
-
-  const modeDisplay = tutorsModeDisplay(draft, t);
+  const filterCount = secondaryFilterCount(draft);
 
   const applyLabel =
     resultCount === undefined
       ? t("search_ui.search_tutors")
       : t("search_ui.show_tutors", { count: resultCount });
-
-  const quickPicks = tutorsQuickPicks(draft, onDraftChange, t);
-
-  // Issue #190: per-tier vertical segments, the kindergarten/university tabs
-  // replace the standard curriculum + subject dropdowns with their own states.
-  const toggleKindergartenToggle = (key: KindergartenFilterKey) => {
-    const next = selectedKToggles.includes(key)
-      ? selectedKToggles.filter((value) => value !== key)
-      : [...selectedKToggles, key];
-    onDraftChange(kindergartenParamPatch(next));
-  };
-
-  const verticalSegments: PillSegment[] =
-    tier === "kindergarten"
-      ? [
-          {
-            id: "k_toggle",
-            label: t("tutors.k_filter_title"),
-            display:
-              selectedKToggles.length > 0
-                ? selectedKToggles.map((key) => kindergartenToggleLabel(key, t)).join(" + ")
-                : t("search_ui.any_value"),
-            filled: selectedKToggles.length > 0,
-            content: (
-              <SubjectMultiSelect
-                options={KINDERGARTEN_TOGGLE_KEYS}
-                labelFor={(key: string) => kindergartenToggleLabel(key as KindergartenFilterKey, t)}
-                selected={selectedKToggles}
-                onToggle={(subject) => toggleKindergartenToggle(subject as KindergartenFilterKey)}
-                onClear={() => onDraftChange(kindergartenParamPatch([]))}
-                clearLabel={t("tutors.k_filter_clear")}
-                searchPlaceholder={t("tutors.k_filter_search")}
-                emptyText={t("search_panel.no_matches")}
-              />
-            ),
-          },
-        ]
-      : tier === "university"
-        ? [
-            {
-              id: "field",
-              label: t("tutors.field_of_study"),
-              display: draft.field ? draft.field : t("search_ui.any_value"),
-              filled: Boolean(draft.field),
-              options: FIELDS_OF_STUDY.map((field) => ({ value: field, label: field })),
-              currentValue: draft.field,
-              searchPlaceholder: t("tutors.field_search_placeholder"),
-              emptyText: t("search_panel.no_matches"),
-              onSelect: (value) => onDraftChange({ field: value || undefined }),
-            },
-          ]
-        : [
-            {
-              id: "category",
-              label: t("search_ui.segment_curriculum"),
-              display: draft.category
-                ? tutorsCategoryLabel(draft.category, t)
-                : t("search_ui.any_value"),
-              filled: Boolean(draft.category),
-              options: categoryOptions,
-              currentValue: draft.category,
-              searchPlaceholder: t("search_panel.search_category"),
-              emptyText: t("search_panel.no_matches"),
-              onSelect: handleCategorySelect,
-            },
-            {
-              id: "subject",
-              label: t("search_ui.segment_subject"),
-              display:
-                selectedSubjects.length > 0
-                  ? selectedSubjects.join(" + ")
-                  : t("search_ui.any_value"),
-              filled: selectedSubjects.length > 0,
-              content: (
-                <SubjectMultiSelect
-                  options={subjectOptions}
-                  selected={selectedSubjects}
-                  onToggle={toggleSubject}
-                  onClear={() => onDraftChange({ subject: undefined, subjects_extra: undefined })}
-                  clearLabel={t("search_ui.clear_subjects")}
-                  searchPlaceholder={t("search_panel.search_subject")}
-                  emptyText={t("search_panel.no_matches")}
-                />
-              ),
-            },
-          ];
-
-  // #771 §2.3: one hybrid typeahead for every Explore keyword field. Picking
-  // a tag applies it as the grid's tag constraint and closes the panel; tutor
-  // and school hits fill the keyword; a subject joins the multi-select.
-  const keywordPicks = (onDone: () => void): ExploreKeywordPicks => ({
-    onPickTag: (tag) => {
-      onDraftChange({ q: undefined, tag });
-      onApply({ q: undefined, tag });
-      onDone();
-    },
-    onPickSubject: (subject) => {
-      if (!selectedSubjects.includes(subject)) {
-        onDraftChange(setSelectedSubjects(draft, [...selectedSubjects, subject]));
-      }
-    },
-    onPickTutor: (code) => {
-      onDraftChange({ q: code });
-      onApply({ q: code });
-      onDone();
-    },
-    onPickSchool: (school) => {
-      onDraftChange({ q: school });
-      onApply({ q: school });
-      onDone();
-    },
-  });
-
-  const statusDisplay = () => {
-    if (selectedStatuses.length === 0) return t("search_ui.any_value");
-    if (selectedStatuses.length === 1) return t(tutorStatusLabelKey(selectedStatuses[0]));
-    // Two or more codes never fit a pill segment; count them instead.
-    return t("search_ui.status_selected", { n: selectedStatuses.length });
-  };
-
-  // #771 §2.1 (AC5): Tutor Status is a first-screen hybrid-bar segment on
-  // Mac, not Filters-only. Same #658 chips (6 primaries + More, OR, legacy
-  // FT/PT backfill untouched); Filters (n) keeps the overflow filters.
-  const statusSegment: PillSegment = {
-    id: "status",
-    label: t("search_ui.segment_status"),
-    title: t("explore_search.card_status"),
-    display: statusDisplay(),
-    filled: selectedStatuses.length > 0,
-    grow: "flex-[0.9]",
-    content: (
-      <TutorStatusFilterChips
-        selected={selectedStatuses}
-        onToggle={toggleStatus}
-        onClear={() => onDraftChange({ status: undefined, statuses_extra: undefined })}
-      />
-    ),
-  };
-
-  const segments: PillSegment[] = [
-    {
-      id: "keyword",
-      label: t("search_ui.segment_keyword"),
-      title: t("search_ui.panel_keyword_title"),
-      // #484: rest on the short compact-pill value, not the 36-char panel
-      // placeholder. The long string overflowed its pill segment (colliding
-      // with the Curriculum value) wherever ellipsis truncation was defeated;
-      // the instructive placeholder stays on the panel input below.
-      display: draft.q?.trim() ? draft.q : t("search_ui.compact_any_keyword"),
-      filled: Boolean(draft.q?.trim()),
-      grow: "flex-[1.3]",
-      content: (
-        <ExploreKeywordInput
-          autoFocus
-          value={draft.q ?? ""}
-          onValueChange={(q) => onDraftChange({ q: q || undefined })}
-          onEnter={() => {
-            onApply();
-            setPillOpenId(null);
-          }}
-          placeholder={t("search_panel.keyword_placeholder")}
-          ariaLabel={t("search_panel.keyword_aria")}
-          picks={keywordPicks(() => setPillOpenId(null))}
-        />
-      ),
-    },
-    ...verticalSegments,
-    statusSegment,
-    {
-      id: "mode",
-      label: t("search_ui.segment_mode"),
-      display: modeDisplay,
-      filled: Boolean(draft.mode),
-      content: (
-        <ModePanelContent
-          mode={draft.mode ?? ""}
-          station={draft.station}
-          onChange={handleModeChange}
-        />
-      ),
-    },
-  ];
 
   return (
     <div className={className}>
@@ -815,144 +1020,23 @@ export function TutorsSearchBar({
           ) : undefined
         }
       >
-        <FiltersSection id="who" title={t("learner.who_title")}>
-          <WhoPicker />
-        </FiltersSection>
-        <FiltersSection id="recommended" title={t("search_ui.quick_title")}>
-          <FilterQuickPicks options={quickPicks} />
-        </FiltersSection>
-        <FiltersSection
-          id="price"
-          title={t("search_panel.price_range")}
-          hint={t("search_ui.price_hint")}
-        >
-          <PriceFields
-            priceValue={priceValue}
-            histogram={priceHistogram}
-            onDraftChange={onDraftChange}
-          />
-        </FiltersSection>
-        <FiltersSection id="gender" title={t("search_ui.gender_title")}>
-          <Segmented
-            aria-label={t("search_panel.any_gender")}
-            value={draft.gender ?? ""}
-            onChange={(gender) => onDraftChange({ gender: gender || undefined })}
-            options={genderOptions}
-            className="max-w-xs"
-          />
-        </FiltersSection>
-        <FiltersSection id="status" title={t("search_ui.status_title")}>
-          <TutorStatusFilterChips
-            selected={selectedStatuses}
-            onToggle={toggleStatus}
-            onClear={() => onDraftChange({ status: undefined, statuses_extra: undefined })}
-          />
-        </FiltersSection>
-        <FiltersSection id="availability" title={t("explore_search.avail_title")}>
-          <AvailabilityFilterContent draft={draft} onDraftChange={onDraftChange} />
-        </FiltersSection>
-        {!isKindergartenTier && !isUniversityTier ? (
-          <FiltersSection id="subject_match" title={t("explore_search.subject_match_title")}>
-            <SubjectMatchToggle
-              value={draft.subject_match}
-              onChange={(subject_match) => onDraftChange({ subject_match })}
-            />
-          </FiltersSection>
-        ) : null}
-        <FiltersSection id="verified" title={t("search_ui.verified_title")}>
-          <label className="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium text-[color:var(--ink)]">
-            <Checkbox
-              checked={draft.verified === true}
-              onCheckedChange={(checked) =>
-                onDraftChange({ verified: checked === true ? true : undefined })
-              }
-            />
-            {t("search_ui.verified_only")}
-          </label>
-        </FiltersSection>
-        {/* Issue #199: SEN support filter, toggle plus a match-all category
-            multi-select (a tutor must carry every picked category). */}
-        <FiltersSection id="sen" title={t("sen.filter_title")}>
-          <SenFilterContent draft={draft} onDraftChange={onDraftChange} />
-        </FiltersSection>
-        {/* Issue #190: education pedigree dropdowns don't apply on the
-            kindergarten tab (it has its own toggle state). */}
-        {!isKindergartenTier ? (
-          <>
-            <FiltersSection id="university" title={t("search_ui.university_title")}>
-              <SearchableSelect
-                value={draft.university ?? ""}
-                onChange={(value) => onDraftChange({ university: value || undefined })}
-                options={universityOptions}
-                placeholder={t("search_ui.university_any")}
-                className="h-11 rounded-xl"
-              />
-            </FiltersSection>
-            <FiltersSection id="high_school" title={t("search_ui.high_school_title")}>
-              <SearchableSelect
-                value={draft.high_school ?? ""}
-                onChange={(value) => onDraftChange({ high_school: value || undefined })}
-                options={highSchoolOptions}
-                placeholder={t("search_ui.high_school_any")}
-                className="h-11 rounded-xl"
-              />
-            </FiltersSection>
-            <FiltersSection id="major" title={t("search_ui.major_title")}>
-              {/* Issue #23: open list, search or add any major (exact match). */}
-              <SearchableSelect
-                value={draft.major ?? ""}
-                onChange={(value) => onDraftChange({ major: value || undefined })}
-                options={[
-                  { value: "", label: t("search_ui.major_any") },
-                  ...(educationValues?.majors ?? []).map((major) => ({
-                    value: major,
-                    label: major,
-                  })),
-                ]}
-                placeholder={t("search_ui.major_any")}
-                searchPlaceholder={t("search_ui.major_search_placeholder")}
-                emptyText={t("search_ui.major_empty")}
-                allowCustom
-                className="h-11 rounded-xl"
-              />
-            </FiltersSection>
-          </>
-        ) : null}
-        {/* Issue #190: university tab, field of study over FIELDS_OF_STUDY. */}
-        {isUniversityTier ? (
-          <FiltersSection id="field" title={t("tutors.field_of_study")}>
-            <SearchableSelect
-              value={draft.field ?? ""}
-              onChange={(value) => onDraftChange({ field: value || undefined })}
-              options={[
-                { value: "", label: t("search_ui.field_any") },
-                ...FIELDS_OF_STUDY.map((field) => ({ value: field, label: field })),
-              ]}
-              placeholder={t("search_ui.field_any")}
-              searchPlaceholder={t("tutors.field_search_placeholder")}
-              className="h-11 rounded-xl"
-            />
-          </FiltersSection>
-        ) : null}
-        <FiltersSection id="sort" title={t("search_ui.sort_title")}>
-          <SearchableSelect
-            value={draft.sort ?? ""}
-            onChange={(value) => onDraftChange({ sort: value || undefined })}
-            options={sortOptions}
-            placeholder={t("search_panel.sort_recommended")}
-            searchPlaceholder={t("search_panel.search_sorting")}
-            className="h-11 rounded-xl"
-          />
-        </FiltersSection>
+        <TutorsSecondaryFilters
+          draft={draft}
+          onDraftChange={onDraftChange}
+          tier={tier}
+          educationValues={educationValues}
+          allPrices={allPrices}
+          Section={FiltersSection}
+        />
       </FiltersDialog>
     </div>
   );
 }
 
 /**
- * Mobile search entry: "Start your search" trigger + quick-nav pills and the
- * full-screen overlay. Rendered inside the hero section, untouched by the
- * desktop sticky search group.
+ * Mobile search entry (#894): compact "Start your search" pill with two tap
+ * zones. The body opens a short ladder sheet with the 4 boxes (one expanded
+ * at a time); the sliders icon opens the secondary Filters sheet.
  */
 export function TutorsSearchMobile({
   draft,
@@ -970,150 +1054,47 @@ export function TutorsSearchMobile({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [overlayOpen, setOverlayOpen] = useState(Boolean(defaultOverlayOpen));
-  // #698: "Switch student" on the results banner reopens the phone sheet.
-  useOpenSearchEvent(false, () => setOverlayOpen(true));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // #698: "Switch student" on the results banner opens the Filters sheet,
+  // where Who is learning? now lives.
+  useOpenSearchEvent(false, () => setFiltersOpen(true));
 
-  // Issue #190: effective tier, the route passes it explicitly; homepage
-  // callers (no onTierChange) stay on the default tab.
   const tier: AcademicTier = tierProp ?? draft.tier ?? "primary_secondary";
-  const isKindergartenTier = tier === "kindergarten";
-  const isUniversityTier = tier === "university";
-  const selectedKToggles = getSelectedKindergartenToggles(draft);
 
-  const toggleKindergartenToggle = (key: string) => {
-    const next = selectedKToggles.includes(key as KindergartenFilterKey)
-      ? selectedKToggles.filter((value) => value !== key)
-      : [...selectedKToggles, key as KindergartenFilterKey];
-    onDraftChange(kindergartenParamPatch(next as KindergartenFilterKey[]));
-  };
-
-  const subjectOptions = getSubjectOptionsForCategory(draft.category);
-  const selectedSubjects = getSelectedSubjects(draft);
-
-  const handleCategorySelect = (category: string) => {
-    const nextSubjects = getSubjectOptionsForCategory(category);
-    const nextSelected = selectedSubjects.filter((subject) => nextSubjects.includes(subject));
-    onDraftChange({
-      category: category || undefined,
-      ...(selectedSubjects.length > 0 ? setSelectedSubjects(draft, nextSelected) : {}),
-    });
-  };
-
-  const toggleSubject = (subject: string) => {
-    const next = selectedSubjects.includes(subject)
-      ? selectedSubjects.filter((value) => value !== subject)
-      : [...selectedSubjects, subject];
-    onDraftChange(setSelectedSubjects(draft, next));
-  };
-
-  const handleModeChange = (next: { mode: string; station?: string }) => {
-    onDraftChange({
-      mode: next.mode || undefined,
-      station: next.mode === "in_person" ? next.station : undefined,
-    });
-  };
-
-  const priceValue = useMemo(
-    () => [draft.min_price ?? PRICE_MIN, draft.max_price ?? PRICE_MAX] as [number, number],
-    [draft.min_price, draft.max_price],
-  );
-
-  const quickPicks = tutorsQuickPicks(draft, onDraftChange, t);
-
-  const priceHistogram = useMemo(
-    () => buildPriceHistogram(allPrices, priceValue),
-    [allPrices, priceValue],
-  );
-
-  const categoryOptions: OptionRow[] = tutorsCategoryOptions(t);
-
-  const selectedStatuses = getSelectedTutorStatuses(draft);
-  const toggleStatus = (code: TutorStatusCode) => onDraftChange(toggleTutorStatusPick(draft, code));
-
-  const sortOptions = [
-    { value: "", label: t("search_panel.sort_recommended") },
-    { value: "price_asc", label: t("search_panel.sort_price_asc") },
-    { value: "price_desc", label: t("search_panel.sort_price_desc") },
-  ];
-
-  const genderOptions = [
-    { value: "", label: t("search_ui.gender_any") },
-    { value: "female", label: t("search_panel.gender_female") },
-    { value: "male", label: t("search_panel.gender_male") },
-  ];
-
-  const universityOptions = [
-    { value: "", label: t("search_ui.university_any") },
-    ...(educationValues?.universities ?? []).map((value) => ({ value, label: value })),
-  ];
-
-  const highSchoolOptions = [
-    { value: "", label: t("search_ui.high_school_any") },
-    ...(educationValues?.highSchools ?? []).map((value) => ({ value, label: value })),
-  ];
+  const boxes = useExploreBoxes({
+    draft,
+    onDraftChange,
+    onApply,
+    tier,
+    allPrices,
+    onDone: () => setOverlayOpen(false),
+  });
+  const [expandedId, setExpandedId] = useState<string>(boxes[0]?.id ?? "curriculum");
+  const activeExpanded = boxes.some((box) => box.id === expandedId)
+    ? expandedId
+    : (boxes[0]?.id ?? "");
 
   const applyLabel =
     resultCount === undefined
       ? t("search_ui.search_tutors")
       : t("search_ui.show_tutors", { count: resultCount });
 
-  // #605: More Filters badge, and the trigger pill's total badge.
-  const moreCount = [
-    draft.gender,
-    draft.verified === true ? "verified" : "",
-    draft.sen === true ? "sen" : "",
-    draft.university,
-    draft.high_school,
-    draft.major,
-    draft.min_price !== undefined || draft.max_price !== undefined ? "price" : "",
-    draft.sort,
-    availabilityFilterCount(draft) > 0 ? "availability" : "",
-    draft.subject_match === "and" ? "subject_match" : "",
-  ].filter(Boolean).length;
-  const activeCount =
-    moreCount +
-    [
-      draft.q,
-      draft.category,
-      draft.field,
-      selectedStatuses.length > 0 ? "status" : "",
-      draft.mode,
-    ].filter(Boolean).length +
-    selectedSubjects.length +
-    selectedKToggles.length;
-  const triggerSubtitle = [
-    draft.category || draft.field || t("explore_search.any_curriculum"),
-    selectedSubjects.length > 0 ? selectedSubjects.join(", ") : t("explore_search.any_subject"),
-    draft.station ||
-      (draft.mode === "online"
-        ? t("search_ui.mode_online")
-        : draft.mode === "in_person"
-          ? t("search_ui.mode_in_person")
-          : t("explore_search.any_district")),
-  ].join(" · ");
-
-  const mobileKeywordPicks = (onDone: () => void): ExploreKeywordPicks => ({
-    onPickTag: (tag) => {
-      onDraftChange({ q: undefined, tag });
-      onApply({ q: undefined, tag });
-      onDone();
-    },
-    onPickSubject: (subject) => {
-      if (!selectedSubjects.includes(subject)) {
-        onDraftChange(setSelectedSubjects(draft, [...selectedSubjects, subject]));
-      }
-    },
-    onPickTutor: (code) => {
-      onDraftChange({ q: code });
-      onApply({ q: code });
-      onDone();
-    },
-    onPickSchool: (school) => {
-      onDraftChange({ q: school });
-      onApply({ q: school });
-      onDone();
-    },
-  });
+  // Empty pill: "Start your search" + the 4-box "Any …" family. Filled: the
+  // values replace the title and subtitle (Airbnb's filled-pill pattern).
+  const anyFilled = boxes.some((box) => box.filled);
+  const [firstBox, ...restBoxes] = boxes;
+  const triggerTitle = anyFilled
+    ? boxes
+        .slice(0, Math.max(1, boxes.length - 2))
+        .map((box) => box.summary)
+        .join(" · ")
+    : t("search_ui.start_search");
+  const triggerSubtitle = anyFilled
+    ? boxes
+        .slice(Math.max(1, boxes.length - 2))
+        .map((box) => box.summary)
+        .join(" · ")
+    : [firstBox, ...restBoxes].map((box) => box?.summary).join(" · ");
 
   const overlayTabs: MobileSearchTab[] = [
     {
@@ -1134,7 +1115,7 @@ export function TutorsSearchMobile({
               setSearchSlideDirection("next");
               void navigate({
                 to: "/courses",
-                search: { q: draft.q, subject: draft.subject, mode: draft.mode, open: true },
+                search: { subject: draft.subject, mode: draft.mode, open: true },
               });
             },
           },
@@ -1147,7 +1128,7 @@ export function TutorsSearchMobile({
       active: false,
       onSelect: () => {
         setSearchSlideDirection("next");
-        void navigate({ to: "/tutor-requests", search: { q: draft.q, open: true } });
+        void navigate({ to: "/tutor-requests", search: { open: true } });
       },
     },
     {
@@ -1169,10 +1150,12 @@ export function TutorsSearchMobile({
         <TierToggleRow tier={tier} onChange={onTierChange} className="mb-4 lg:hidden" />
       ) : null}
       <MobileSearchTrigger
-        label={t("explore_search.pill_title")}
+        label={triggerTitle}
         subtitle={triggerSubtitle}
-        badgeCount={activeCount}
+        badgeCount={secondaryFilterCount(draft)}
         onClick={() => setOverlayOpen(true)}
+        onFiltersClick={() => setFiltersOpen(true)}
+        filtersLabel={t("search_ui.filters")}
       />
 
       <MobileSearchOverlay
@@ -1187,240 +1170,50 @@ export function TutorsSearchMobile({
           setOverlayOpen(false);
         }}
       >
-        <div className="space-y-4">
-          <div>
-            {/* #771 §2.3: the sheet keyword field shares the #553 hybrid
-                typeahead; the Popular chips below keep the cold start. */}
-            <ExploreKeywordInput
-              value={draft.q ?? ""}
-              onValueChange={(q) => onDraftChange({ q: q || undefined })}
-              onEnter={() => onApply()}
-              placeholder={t("explore_search.placeholder_tutors")}
-              ariaLabel={t("search_panel.keyword_aria")}
-              picks={mobileKeywordPicks(() => setOverlayOpen(false))}
-            />
-            <div className="mt-3 space-y-2">
-              <PanelLabel>{t("explore_search.popular_title")}</PanelLabel>
-              <FilterQuickPicks options={quickPicks} />
-            </div>
-          </div>
+        {/* #894 AC6: strictly the 4 boxes, one expanded at a time. */}
+        <div className="space-y-3">
+          {boxes.map((box) => (
+            <LadderBox
+              key={box.id}
+              label={box.label}
+              summary={box.summary}
+              expanded={box.id === activeExpanded}
+              onExpand={() => setExpandedId(box.id)}
+            >
+              {box.content}
+            </LadderBox>
+          ))}
+        </div>
+      </MobileSearchOverlay>
 
-          {/* #605 §3.3: three guided cards, then More Filters. */}
-          {/* #698: who the search is for (soft re-rank, never a filter). */}
+      <MobileSearchOverlay
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        clearLabel={t("search_ui.clear_all")}
+        submitLabel={applyLabel}
+        onClear={onClear}
+        onSubmit={() => {
+          onApply();
+          setFiltersOpen(false);
+        }}
+      >
+        <div className="space-y-6">
           {/* #725: saved searches (applying one closes the sheet). */}
           <SavedSearchStrip
             scope="tutors"
             onApply={(params) => {
-              setOverlayOpen(false);
+              setFiltersOpen(false);
               void navigate({ to: "/tutors", search: params });
             }}
           />
-
-          <GuidedCard title={t("learner.who_title")}>
-            <WhoPicker />
-          </GuidedCard>
-
-          <GuidedCard title={t("explore_search.card_subject")}>
-            {/* Issue #190: per-tier vertical filter sections, the
-                  kindergarten/university tabs replace the standard curriculum +
-                  subject dropdowns. */}
-            {isKindergartenTier ? (
-              <div className="space-y-1.5">
-                <PanelLabel>{t("tutors.k_filter_title")}</PanelLabel>
-                <SubjectMultiSelect
-                  options={KINDERGARTEN_TOGGLE_KEYS}
-                  labelFor={(key: string) =>
-                    kindergartenToggleLabel(key as KindergartenFilterKey, t)
-                  }
-                  selected={selectedKToggles}
-                  onToggle={(subject) => toggleKindergartenToggle(subject as KindergartenFilterKey)}
-                  onClear={() => onDraftChange(kindergartenParamPatch([]))}
-                  clearLabel={t("tutors.k_filter_clear")}
-                  searchPlaceholder={t("tutors.k_filter_search")}
-                  emptyText={t("search_panel.no_matches")}
-                />
-              </div>
-            ) : isUniversityTier ? (
-              <div className="space-y-1.5">
-                <PanelLabel>{t("tutors.field_of_study")}</PanelLabel>
-                <SearchableSelect
-                  value={draft.field ?? ""}
-                  onChange={(value) => onDraftChange({ field: value || undefined })}
-                  options={[
-                    { value: "", label: t("search_ui.field_any") },
-                    ...FIELDS_OF_STUDY.map((field) => ({ value: field, label: field })),
-                  ]}
-                  placeholder={t("search_ui.field_any")}
-                  searchPlaceholder={t("tutors.field_search_placeholder")}
-                  className="h-12 rounded-2xl"
-                />
-              </div>
-            ) : (
-              <>
-                <div className="space-y-1.5">
-                  <PanelLabel>{t("search_ui.segment_curriculum")}</PanelLabel>
-                  <SearchableSelect
-                    value={draft.category ?? ""}
-                    onChange={handleCategorySelect}
-                    options={[
-                      { value: "", label: t("search_panel.any_category") },
-                      ...categoryOptions,
-                    ]}
-                    placeholder={t("search_panel.any_category")}
-                    searchPlaceholder={t("search_panel.search_category")}
-                    className="h-12 rounded-2xl"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <PanelLabel>{t("search_ui.segment_subject")}</PanelLabel>
-                  <SubjectMultiSelect
-                    options={subjectOptions}
-                    selected={selectedSubjects}
-                    onToggle={toggleSubject}
-                    onClear={() => onDraftChange({ subject: undefined, subjects_extra: undefined })}
-                    clearLabel={t("search_ui.clear_subjects")}
-                    searchPlaceholder={t("search_panel.search_subject")}
-                    emptyText={t("search_panel.no_matches")}
-                  />
-                </div>
-              </>
-            )}
-          </GuidedCard>
-
-          <GuidedCard title={t("explore_search.card_status")}>
-            <TutorStatusFilterChips
-              selected={selectedStatuses}
-              onToggle={toggleStatus}
-              onClear={() => onDraftChange({ status: undefined, statuses_extra: undefined })}
-            />
-          </GuidedCard>
-
-          <GuidedCard title={t("explore_search.card_mode")}>
-            <ModePanelContent
-              mode={draft.mode ?? ""}
-              station={draft.station}
-              onChange={handleModeChange}
-            />
-          </GuidedCard>
-
-          <MoreFiltersAccordion title={t("explore_search.more_filters")} count={moreCount}>
-            <div className="space-y-2">
-              <PanelLabel>{t("explore_search.avail_title")}</PanelLabel>
-              <AvailabilityFilterContent draft={draft} onDraftChange={onDraftChange} />
-            </div>
-            {!isKindergartenTier && !isUniversityTier ? (
-              <div className="space-y-2">
-                <PanelLabel>{t("explore_search.subject_match_title")}</PanelLabel>
-                <SubjectMatchToggle
-                  value={draft.subject_match}
-                  onChange={(subject_match) => onDraftChange({ subject_match })}
-                />
-              </div>
-            ) : null}
-            <div className="space-y-2">
-              <PanelLabel>{t("search_ui.gender_title")}</PanelLabel>
-              <Segmented
-                aria-label={t("search_panel.any_gender")}
-                value={draft.gender ?? ""}
-                onChange={(gender) => onDraftChange({ gender: gender || undefined })}
-                options={genderOptions}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <PanelLabel>{t("search_ui.verified_title")}</PanelLabel>
-              <label className="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium text-[color:var(--ink)]">
-                <Checkbox
-                  checked={draft.verified === true}
-                  onCheckedChange={(checked) =>
-                    onDraftChange({ verified: checked === true ? true : undefined })
-                  }
-                />
-                {t("search_ui.verified_only")}
-              </label>
-            </div>
-
-            {/* Issue #199: SEN support filter (same control as the desktop
-                filters dialog). */}
-            <div className="space-y-2">
-              <PanelLabel>{t("sen.filter_title")}</PanelLabel>
-              <SenFilterContent draft={draft} onDraftChange={onDraftChange} />
-            </div>
-
-            {/* Issue #190: education pedigree dropdowns don't apply on the
-                kindergarten tab. */}
-            {!isKindergartenTier ? (
-              <>
-                <div className="space-y-2">
-                  <PanelLabel>{t("search_ui.university_title")}</PanelLabel>
-                  <SearchableSelect
-                    value={draft.university ?? ""}
-                    onChange={(value) => onDraftChange({ university: value || undefined })}
-                    options={universityOptions}
-                    placeholder={t("search_ui.university_any")}
-                    className="h-12 rounded-2xl"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <PanelLabel>{t("search_ui.high_school_title")}</PanelLabel>
-                  <SearchableSelect
-                    value={draft.high_school ?? ""}
-                    onChange={(value) => onDraftChange({ high_school: value || undefined })}
-                    options={highSchoolOptions}
-                    placeholder={t("search_ui.high_school_any")}
-                    className="h-12 rounded-2xl"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <PanelLabel>{t("search_ui.major_title")}</PanelLabel>
-                  {/* Issue #23: open list, search or add any major (exact match). */}
-                  <SearchableSelect
-                    value={draft.major ?? ""}
-                    onChange={(value) => onDraftChange({ major: value || undefined })}
-                    options={[
-                      { value: "", label: t("search_ui.major_any") },
-                      ...(educationValues?.majors ?? []).map((major) => ({
-                        value: major,
-                        label: major,
-                      })),
-                    ]}
-                    placeholder={t("search_ui.major_any")}
-                    searchPlaceholder={t("search_ui.major_search_placeholder")}
-                    emptyText={t("search_ui.major_empty")}
-                    allowCustom
-                    className="h-12 rounded-2xl"
-                  />
-                </div>
-              </>
-            ) : null}
-
-            <div className="space-y-2.5">
-              <PanelLabel className="tabular-nums">
-                {t("search_panel.price_from")} {formatPrice(priceValue[0])}{" "}
-                {t("search_panel.price_to")} {formatPrice(priceValue[1])}
-              </PanelLabel>
-              <PriceFields
-                priceValue={priceValue}
-                histogram={priceHistogram}
-                onDraftChange={onDraftChange}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <PanelLabel>{t("search_ui.sort_title")}</PanelLabel>
-              <SearchableSelect
-                value={draft.sort ?? ""}
-                onChange={(value) => onDraftChange({ sort: value || undefined })}
-                options={sortOptions}
-                placeholder={t("search_panel.sort_recommended")}
-                searchPlaceholder={t("search_panel.search_sorting")}
-                className="h-12 rounded-2xl"
-              />
-            </div>
-          </MoreFiltersAccordion>
+          <TutorsSecondaryFilters
+            draft={draft}
+            onDraftChange={onDraftChange}
+            tier={tier}
+            educationValues={educationValues}
+            allPrices={allPrices}
+            Section={SheetSection}
+          />
         </div>
       </MobileSearchOverlay>
     </div>

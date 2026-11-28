@@ -39,6 +39,10 @@ export type AppliedTutorSearch = {
   avail_mode?: "specific" | "flexible";
   avail_date_from?: string;
   avail_date_to?: string;
+  /** #894: grade pick, teaching languages ("||"), experience band. */
+  grade?: string;
+  languages?: string;
+  exp_min?: number;
 };
 
 export type ActiveFilterChip = {
@@ -70,6 +74,8 @@ export function buildActiveFilterChips(
 
   const category = search.category?.trim();
   if (category) chips.push({ key: "category", label: category, patch: { category: undefined } });
+  const grade = search.grade?.trim();
+  if (grade) chips.push({ key: "grade", label: grade, patch: { grade: undefined } });
   if (search.field?.trim())
     chips.push({ key: "field", label: search.field.trim(), patch: { field: undefined } });
 
@@ -120,6 +126,21 @@ export function buildActiveFilterChips(
       key: "gender",
       label: t(`search_panel.gender_${search.gender}`),
       patch: { gender: undefined },
+    });
+  const languages = splitList(search.languages);
+  for (const language of languages) {
+    const rest = languages.filter((value) => value !== language);
+    chips.push({
+      key: `language:${language}`,
+      label: t(`explore_search.lang_${language.toLowerCase()}`),
+      patch: { languages: joinOrUndefined(rest) },
+    });
+  }
+  if (search.exp_min === 1 || search.exp_min === 3 || search.exp_min === 5)
+    chips.push({
+      key: "exp_min",
+      label: t(`explore_search.exp_${search.exp_min}`),
+      patch: { exp_min: undefined },
     });
   if (search.verified === true)
     chips.push({

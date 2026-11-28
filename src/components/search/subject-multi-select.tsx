@@ -1,5 +1,5 @@
 import { Check, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ export function SubjectMultiSelect({
   searchPlaceholder,
   emptyText,
   className,
+  renderQueryAction,
 }: {
   options: string[];
   /** Issue #199: optional display-label mapping (stored value -> label);
@@ -31,6 +32,8 @@ export function SubjectMultiSelect({
   searchPlaceholder?: string;
   emptyText?: string;
   className?: string;
+  /** #894: optional row above the list for the typed query (tutor-code hit). */
+  renderQueryAction?: (query: string) => ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const labelOf = labelFor ?? ((value: string) => value);
@@ -63,8 +66,9 @@ export function SubjectMultiSelect({
           className="h-11 w-full rounded-2xl border border-[color:var(--ink)]/15 bg-[color:var(--surface-subtle)] pl-10 pr-3 text-sm font-medium text-[color:var(--ink)] placeholder:font-normal placeholder:text-muted-foreground transition-[border-color,background-color] focus:border-ring focus:bg-[color:var(--surface)] focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
+      {renderQueryAction?.(query)}
       <div className="max-h-64 overflow-y-auto">
-        {filtered.length === 0 ? (
+        {filtered.length === 0 && !renderQueryAction?.(query) ? (
           <div className="py-4 text-center text-xs text-muted-foreground">
             {emptyText ?? "No matches found."}
           </div>
