@@ -62,6 +62,8 @@ export type CoachTourTexts = {
 
 /** The one tour currently on screen, so a re-launch replaces it cleanly. */
 let activeDriver: Driver | null = null;
+/** #899: drivers closed by a guard (not the user), so they don't mark seen. */
+const abortedDrivers = new WeakSet<Driver>();
 
 /**
  * Run a tour over pre-resolved steps. Finishing, skipping (close button) or
@@ -71,13 +73,13 @@ export function runCoachTour(
   steps: DriveStep[],
   texts: CoachTourTexts,
   onDismissed: () => void,
-): void {
+): Driver | null {
   // Re-launch (e.g. header-menu replay) while a tour is open: replace it —
   // destroy() fires onDestroyed, which clears the pointer and marks seen.
   activeDriver?.destroy();
   if (steps.length === 0) {
     onDismissed();
-    return;
+    return null;
   }
 
   // Issue #567: driver.js repositions only on window scroll/resize — a layout
@@ -116,11 +118,24 @@ export function runCoachTour(
     onDestroyed: () => {
       unwatchAnchor();
       if (activeDriver === driverObj) activeDriver = null;
+      if (abortedDrivers.has(driverObj)) return;
       onDismissed();
     },
   });
   activeDriver = driverObj;
   driverObj.drive();
+  return driverObj;
+}
+
+/**
+ * #899: close a running tour because the page can no longer support it
+ * (e.g. the search went empty). Unlike a user skip, the tour is NOT marked
+ * seen, so it can run once results are back.
+ */
+export function abortCoachTour(driverObj: Driver | null): void {
+  if (!driverObj || !driverObj.isActive()) return;
+  abortedDrivers.add(driverObj);
+  driverObj.destroy();
 }
 
 /** Build one popover step; steps whose target never became visible are skipped. */

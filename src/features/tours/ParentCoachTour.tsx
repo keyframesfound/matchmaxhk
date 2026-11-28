@@ -3,8 +3,10 @@ import { useTranslation } from "react-i18next";
 
 import { useGateOverlayPending } from "@/features/auth/gate-overlay";
 import "driver.js/dist/driver.css";
+import type { Driver } from "driver.js";
 import {
   TOUR_STORAGE_KEYS,
+  abortCoachTour,
   hasSeenTour,
   markTourSeen,
   runCoachTour,
@@ -24,10 +26,21 @@ export function ParentCoachTour({ ready }: { ready: boolean }) {
   const { t } = useTranslation();
   const gatePending = useGateOverlayPending();
   const startedRef = useRef(false);
+  const driverRef = useRef<Driver | null>(null);
 
   useEffect(() => {
-    if (!ready || gatePending || startedRef.current || hasSeenTour(TOUR_STORAGE_KEYS.parent))
+    // #899: never overlay an empty search. If results disappear (zero
+    // matches, empty state) close the tour without marking it seen, so it
+    // can still run once tutors are on screen again.
+    if (!ready) {
+      if (startedRef.current && !hasSeenTour(TOUR_STORAGE_KEYS.parent)) {
+        abortCoachTour(driverRef.current);
+        driverRef.current = null;
+        startedRef.current = false;
+      }
       return;
+    }
+    if (gatePending || startedRef.current || hasSeenTour(TOUR_STORAGE_KEYS.parent)) return;
     startedRef.current = true;
 
     const timer = window.setTimeout(() => {
@@ -42,7 +55,7 @@ export function ParentCoachTour({ ready }: { ready: boolean }) {
         tourStep(null, t("tour.parent.concierge_title"), t("tour.parent.concierge_body")),
       ].filter((step): step is NonNullable<typeof step> => step !== null);
 
-      runCoachTour(
+      driverRef.current = runCoachTour(
         steps,
         {
           next: t("tour.next"),
