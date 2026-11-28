@@ -1027,6 +1027,8 @@ export function CaseRequestForm({
         .slice(0, 4);
       return submitCaseRequest({
         data: {
+          // #891: carries the tutor card the parent came from, if any.
+          tutorCode: tutorCode ?? null,
           requesterType: form.requesterType as "parent" | "student",
           // Issue #437: demographics live on the case, not the account.
           whoFor: form.whoFor as "my_child" | "myself" | "someone_else",

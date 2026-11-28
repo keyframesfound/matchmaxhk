@@ -162,6 +162,14 @@ const CaseRequestInput = z
     feeTermsAck: z.literal(true),
     website: z.string().max(0).optional().nullable(),
     elapsedMs: z.number().int(),
+    // #891: the tutor card the parent came from (?tutor=MM-T###), so the
+    // funnel can record tutor_requested. Never shown to anyone else.
+    tutorCode: z
+      .string()
+      .trim()
+      .regex(/^MM-T\d{1,6}$/i)
+      .optional()
+      .nullable(),
   })
   .superRefine((data, ctx) => {
     if (!data.curriculum) {
@@ -949,6 +957,36 @@ export const submitCaseRequest = createServerFn({ method: "POST" })
         );
       }
       throw acceptanceError;
+    }
+
+    // #891: a request started from a tutor card is a tutor_requested
+    // milestone (request_source = parent_clicked_specific). Best-effort and
+    // PII-free: case id + tutor id only.
+    if (data.tutorCode) {
+      try {
+        const { data: tutorRow } = await supabaseAdmin
+          .from("tutors")
+          .select("id")
+          .eq("tutor_code", data.tutorCode.toUpperCase())
+          .eq("is_published", true)
+          .maybeSingle();
+        if (tutorRow?.id) {
+          const { logFunnelEvent } = await import("@/features/cases/funnel-events");
+          const { asAdminDb } = await import("@/features/materials/storage-helpers");
+          await logFunnelEvent(
+            asAdminDb(supabaseAdmin),
+            {
+              case_id: row.id as string,
+              tutor_id: tutorRow.id as string,
+              event_type: "tutor_requested",
+              request_source: "parent_clicked_specific",
+            },
+            context.userId,
+          );
+        }
+      } catch (funnelError) {
+        console.warn("[case-request] tutor_requested not recorded:", funnelError);
+      }
     }
 
     // Issues #535 / #529: blacklist match, serial-hopper history and the
