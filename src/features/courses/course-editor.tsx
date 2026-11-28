@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { localeHref } from "@/features/i18n/routing";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, FileText, Loader2, PlayCircle, X, Youtube } from "lucide-react";
@@ -152,7 +153,7 @@ export function CourseEditorForm({
     lessons.length < COURSE_MIN_LESSONS || lessons.length > COURSE_MAX_LESSONS;
 
   const done = () => {
-    window.location.assign("/account");
+    window.location.assign(localeHref("/account"));
   };
 
   const saveDraft = async () => {

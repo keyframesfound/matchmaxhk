@@ -2772,7 +2772,8 @@
     "availability_empty": "尚未設定時間表，請直接聯絡以安排時間.",
     "grid_timezone_note": "所有時間為香港時間 (HKT)",
     "grid_zone_tutor": "時段以導師時區顯示：{{zone}}。",
-    "grid_zone_both": "時段以導師時區顯示：{{tutorZone}}；你的時區：{{viewerZone}}。"
+    "grid_zone_both": "時段以導師時區顯示：{{tutorZone}}；你的時區：{{viewerZone}}。",
+    "request_via_team": "申請導師"
   },
   "report": {
     "button_aria": "舉報{{item}}",
@@ -6176,5 +6177,201 @@
     "share_title": "{{title}}，個案 {{code}} | MatchMax",
     "share_text": "睇下呢個 MatchMax 補習需求（個案 {{code}}）！",
     "match_count": "{{count}} 個配對"
+  },
+  "case_form": {
+    "required": "必填",
+    "received_title": "已收到你的配對申請",
+    "keep_reference": "請保留此參考編號以作記錄。",
+    "continue_whatsapp": "繼續在 WhatsApp 聯絡",
+    "submit_another": "提交另一個申請",
+    "i_am_a": "我是",
+    "who_for": "為誰申請？",
+    "support_type": "支援類型",
+    "full_name": "姓名",
+    "whatsapp_number": "WhatsApp 號碼",
+    "curriculum": "課程",
+    "component_optional": "具體範疇（選填）",
+    "subjects_needed": "所需科目",
+    "instruction_language": "授課語言",
+    "select_multiple": "可選多於一項。",
+    "student_info": "學生資料",
+    "student_gender": "學生性別",
+    "year_optional": "年級（選填）",
+    "school_type_optional": "學校類型（選填）",
+    "school_name_optional": "學校名稱（選填）",
+    "admissions_locked": "大學升學及標準化考試申請已鎖定此項。",
+    "category_optional": "類別（選填）",
+    "second_subject_optional": "第二科目（選填）",
+    "third_subject_optional": "第三科目（選填）",
+    "fourth_subject_optional": "第四科目（選填）",
+    "target_pathway": "目標升學途徑",
+    "interview_test": "面試／考試",
+    "target_school_optional": "目標學校（選填）",
+    "current_school_optional": "現讀學校名稱（選填）",
+    "delivery_mode": "上課模式",
+    "nearest_mtr": "最近港鐵站",
+    "hourly_budget": "每小時預算",
+    "tutor_background_optional": "導師背景（選填）",
+    "tutor_gender_pref": "導師性別偏好",
+    "additional_needs_optional": "其他需要（選填）",
+    "tags_optional": "標籤（選填）",
+    "terms": "條款及細則",
+    "back": "返回",
+    "next": "下一步",
+    "submit": "提交申請",
+    "free_note": "家長免費使用，我們的團隊會在一個工作天內透過 WhatsApp 聯絡你。",
+    "select_user_type": "選擇身份",
+    "search_user_type": "搜尋身份…",
+    "search_generic": "搜尋…",
+    "select_support_type": "選擇支援類型",
+    "search_support_type": "搜尋支援類型…",
+    "name_placeholder": "例如：陳太",
+    "phone_placeholder": "例如：+852 9123 4567",
+    "select_curriculum": "選擇課程",
+    "search_curriculum": "搜尋課程…",
+    "optional": "選填",
+    "select_curriculum_first": "請先選擇課程",
+    "search_component": "搜尋範疇…",
+    "search_subject": "搜尋科目…",
+    "subject_custom": "找不到相符項目，可直接輸入自訂科目。",
+    "select_gender": "選擇性別",
+    "search_gender": "搜尋性別…",
+    "select_year": "選擇年級",
+    "search_year": "搜尋年級…",
+    "search_school_type": "搜尋學校類型…",
+    "school_placeholder": "例如：港島中學",
+    "all_admissions": "所有升學科目",
+    "search_category": "搜尋類別…",
+    "admissions_subject_placeholder": "例如：IELTS、SAT、個人陳述",
+    "eg_ucat": "例如：UCAT",
+    "eg_sat": "例如：SAT",
+    "eg_ielts": "例如：IELTS",
+    "select_pathway": "選擇升學途徑",
+    "search_pathway": "搜尋升學途徑…",
+    "select_interview_test": "選擇面試或考試",
+    "search_test": "搜尋考試…",
+    "search_target_school": "搜尋目標大學或學校",
+    "search_school": "搜尋學校…",
+    "school_custom": "找不到相符項目，可直接輸入自訂學校。",
+    "current_school_placeholder": "例如：聖保羅男女中學",
+    "select_delivery_mode": "選擇上課模式",
+    "search_mode": "搜尋模式…",
+    "select_station": "選擇車站",
+    "budget_currency": "預算貨幣",
+    "min_optional": "最低（選填）",
+    "max": "最高",
+    "search_background": "搜尋背景…",
+    "search_preference": "搜尋偏好…",
+    "no_preference": "沒有偏好",
+    "form_progress": "填寫進度",
+    "invalid_phone": "請輸入有效的 WhatsApp 號碼（例如：+852 9123 4567）。",
+    "fill_highlighted": "請填寫已標示的欄位。",
+    "check_highlighted": "請檢查已標示的欄位。",
+    "submitting": "提交中…",
+    "max_tags": "最多 {{count}} 個標籤。",
+    "agree_prefix": "我同意 MatchMax 的",
+    "opt": {
+      "requester": {
+        "parent": "家長",
+        "student": "學生"
+      },
+      "who_for": {
+        "my_child": "我的子女",
+        "myself": "我自己",
+        "someone_else": "其他人"
+      },
+      "support": {
+        "subject_tutoring": "科目補習及校內考試",
+        "admissions": "大學升學及考試準備（SAT、IELTS、UCAT、ISAT）"
+      },
+      "student_gender": {
+        "female": "女",
+        "male": "男",
+        "prefer_not_to_say": "不便透露"
+      },
+      "level": {
+        "kindergarten": "幼稚園",
+        "primary": "小學",
+        "junior_secondary": "初中（Year 7–9／中一至中三）",
+        "senior_secondary": "高中（Year 10–13／中四至中六）",
+        "university": "大學",
+        "other": "其他"
+      },
+      "school_type": {
+        "international_school": "國際學校",
+        "local_school": "本地學校",
+        "dss_school": "直資學校",
+        "private_school": "私立學校",
+        "other": "其他"
+      },
+      "admissions_category": {
+        "blank": "所有升學科目"
+      },
+      "pathway": {
+        "ucas_uk": "UCAS／英國",
+        "us_admissions": "美國升學",
+        "hk_jupas": "香港 JUPAS",
+        "tests": "考試"
+      },
+      "delivery": {
+        "online": "網上",
+        "offline": "面授",
+        "no_pref": "沒有偏好"
+      },
+      "package": {
+        "ongoing_1_5": "長期（多於 5 堂）",
+        "short_20": "短期套票（5 堂或以下）",
+        "pro_bono": "義務／企業社會責任"
+      },
+      "student_count": {
+        "1": "1 位學生",
+        "2": "2 位學生",
+        "3": "3 位學生",
+        "4": "4 位學生",
+        "5": "5 位學生"
+      },
+      "rate_unit": {
+        "hr": "每小時",
+        "lesson": "每堂",
+        "month": "每月"
+      },
+      "class_format": {
+        "one_on_one_only": "只限一對一",
+        "open_to_group": "接受小組（較低收費）",
+        "either": "兩者皆可"
+      },
+      "tutor_background": {
+        "uni_student": "大學生",
+        "official_examiner": "官方考官",
+        "any": "沒有偏好"
+      },
+      "tutor_gender": {
+        "any": "沒有偏好",
+        "male": "男",
+        "female": "女"
+      },
+      "engager": {
+        "myself_child": "我自己／我的子女",
+        "organisation_third_party": "機構或第三方"
+      },
+      "duties": {
+        "no": "否",
+        "yes": "是"
+      },
+      "instruction_language": {
+        "english_only": "英語",
+        "cantonese": "廣東話",
+        "mandarin": "普通話",
+        "any": "沒有偏好"
+      },
+      "curriculum": {
+        "primary_school": "小學",
+        "junior_secondary": "初中",
+        "kindergarten": "幼稚園",
+        "university": "大學",
+        "not_sure_yet": "未確定"
+      }
+    },
+    "subject_placeholder": "例如：{{example}}"
   }
 }

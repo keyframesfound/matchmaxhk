@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { localeHref } from "@/features/i18n/routing";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Loader2, Lock } from "lucide-react";
@@ -105,7 +106,7 @@ export function GigEditorForm({
   }, [title, description, turnaroundNote]);
 
   const done = () => {
-    window.location.assign("/account");
+    window.location.assign(localeHref("/account"));
   };
 
   const payload = () => ({

@@ -2772,7 +2772,8 @@
     "availability_empty": "No availability set. Message to arrange a time.",
     "grid_timezone_note": "All times in HKT",
     "grid_zone_tutor": "Times are in the tutor's time zone: {{zone}}.",
-    "grid_zone_both": "Times are in the tutor's time zone: {{tutorZone}} · your time zone: {{viewerZone}}."
+    "grid_zone_both": "Times are in the tutor's time zone: {{tutorZone}} · your time zone: {{viewerZone}}.",
+    "request_via_team": "Request via our team"
   },
   "report": {
     "button_aria": "Report {{item}}",
@@ -6176,5 +6177,201 @@
     "share_title": "{{title}}, case {{code}} | MatchMax",
     "share_text": "Check out this tutoring request (case {{code}}) on MatchMax.",
     "match_count": "{{count}} matches"
+  },
+  "case_form": {
+    "required": "Required",
+    "received_title": "Case request received",
+    "keep_reference": "Keep this reference for your records.",
+    "continue_whatsapp": "Continue on WhatsApp",
+    "submit_another": "Submit another request",
+    "i_am_a": "I am a",
+    "who_for": "Who is this for?",
+    "support_type": "Type of support",
+    "full_name": "Full name",
+    "whatsapp_number": "WhatsApp number",
+    "curriculum": "Curriculum",
+    "component_optional": "Specific component (Optional)",
+    "subjects_needed": "Subject(s) needed",
+    "instruction_language": "Instruction language",
+    "select_multiple": "You can select more than one.",
+    "student_info": "Student info",
+    "student_gender": "Student gender",
+    "year_optional": "Year (Optional)",
+    "school_type_optional": "School type (Optional)",
+    "school_name_optional": "School name (Optional)",
+    "admissions_locked": "Locked for university admissions & standardized test requests.",
+    "category_optional": "Category (Optional)",
+    "second_subject_optional": "Second subject (Optional)",
+    "third_subject_optional": "Third subject (Optional)",
+    "fourth_subject_optional": "Fourth subject (Optional)",
+    "target_pathway": "Target pathway",
+    "interview_test": "Interview / Test",
+    "target_school_optional": "Target school (Optional)",
+    "current_school_optional": "Current school name (Optional)",
+    "delivery_mode": "Delivery mode",
+    "nearest_mtr": "Nearest MTR station",
+    "hourly_budget": "Hourly budget",
+    "tutor_background_optional": "Tutor background (Optional)",
+    "tutor_gender_pref": "Tutor gender preference",
+    "additional_needs_optional": "Additional needs (Optional)",
+    "tags_optional": "Tags (Optional)",
+    "terms": "Terms and Conditions",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit case",
+    "free_note": "Free for parents, our team will contact you on WhatsApp within one business day.",
+    "select_user_type": "Select user type",
+    "search_user_type": "Search user type...",
+    "search_generic": "Search...",
+    "select_support_type": "Select support type",
+    "search_support_type": "Search support type...",
+    "name_placeholder": "e.g. Mrs. Chan",
+    "phone_placeholder": "e.g. +852 9123 4567",
+    "select_curriculum": "Select curriculum",
+    "search_curriculum": "Search curriculum...",
+    "optional": "Optional",
+    "select_curriculum_first": "Select a curriculum first",
+    "search_component": "Search component...",
+    "search_subject": "Search subject...",
+    "subject_custom": "No matches, type to enter a custom subject.",
+    "select_gender": "Select gender",
+    "search_gender": "Search gender...",
+    "select_year": "Select year",
+    "search_year": "Search year...",
+    "search_school_type": "Search school type...",
+    "school_placeholder": "e.g. Island School",
+    "all_admissions": "All admissions subjects",
+    "search_category": "Search category...",
+    "admissions_subject_placeholder": "e.g. IELTS, SAT, Personal Statement",
+    "eg_ucat": "e.g. UCAT",
+    "eg_sat": "e.g. SAT",
+    "eg_ielts": "e.g. IELTS",
+    "select_pathway": "Select pathway",
+    "search_pathway": "Search pathway...",
+    "select_interview_test": "Select interview or test",
+    "search_test": "Search test...",
+    "search_target_school": "Search target university or school",
+    "search_school": "Search school...",
+    "school_custom": "No matches, type to enter a custom school.",
+    "current_school_placeholder": "e.g. St. Paul's Co-educational College",
+    "select_delivery_mode": "Select delivery mode",
+    "search_mode": "Search mode...",
+    "select_station": "Select station",
+    "budget_currency": "Budget currency",
+    "min_optional": "Min (optional)",
+    "max": "Max",
+    "search_background": "Search background...",
+    "search_preference": "Search preference...",
+    "no_preference": "No preference",
+    "form_progress": "Form progress",
+    "invalid_phone": "Please enter a valid WhatsApp number (e.g. +852 9123 4567).",
+    "fill_highlighted": "Please fill in the highlighted fields.",
+    "check_highlighted": "Please check the highlighted fields.",
+    "submitting": "Submitting…",
+    "max_tags": "Maximum of {{count}} tags.",
+    "agree_prefix": "I agree to the MatchMax",
+    "opt": {
+      "requester": {
+        "parent": "Parent",
+        "student": "Student"
+      },
+      "who_for": {
+        "my_child": "My child",
+        "myself": "Myself",
+        "someone_else": "Someone else"
+      },
+      "support": {
+        "subject_tutoring": "Subject Tutoring & School Exams",
+        "admissions": "University Admissions & Test Prep (SAT, IELTS, UCAT, ISAT)"
+      },
+      "student_gender": {
+        "female": "Female",
+        "male": "Male",
+        "prefer_not_to_say": "Prefer not to say"
+      },
+      "level": {
+        "kindergarten": "Kindergarten",
+        "primary": "Primary",
+        "junior_secondary": "Junior secondary (Year 7–9 / S1–S3)",
+        "senior_secondary": "Senior secondary (Year 10–13 / S4–S6)",
+        "university": "University",
+        "other": "Other"
+      },
+      "school_type": {
+        "international_school": "International school",
+        "local_school": "Local school",
+        "dss_school": "DSS school",
+        "private_school": "Private school",
+        "other": "Other"
+      },
+      "admissions_category": {
+        "blank": "All admissions subjects"
+      },
+      "pathway": {
+        "ucas_uk": "UCAS / UK",
+        "us_admissions": "US Admissions",
+        "hk_jupas": "HK JUPAS",
+        "tests": "Tests"
+      },
+      "delivery": {
+        "online": "Online",
+        "offline": "In Person",
+        "no_pref": "No preference"
+      },
+      "package": {
+        "ongoing_1_5": "Ongoing (>5 lessons)",
+        "short_20": "Short package (≤5 lessons)",
+        "pro_bono": "Pro-bono / CSR"
+      },
+      "student_count": {
+        "1": "1 student",
+        "2": "2 students",
+        "3": "3 students",
+        "4": "4 students",
+        "5": "5 students"
+      },
+      "rate_unit": {
+        "hr": "Per hour",
+        "lesson": "Per lesson",
+        "month": "Per month"
+      },
+      "class_format": {
+        "one_on_one_only": "1-on-1 only",
+        "open_to_group": "Open to small group (lower rate)",
+        "either": "Either"
+      },
+      "tutor_background": {
+        "uni_student": "University student",
+        "official_examiner": "Official examiner",
+        "any": "No preference"
+      },
+      "tutor_gender": {
+        "any": "No preference",
+        "male": "Male",
+        "female": "Female"
+      },
+      "engager": {
+        "myself_child": "Myself / my child",
+        "organisation_third_party": "An organisation or third party"
+      },
+      "duties": {
+        "no": "No",
+        "yes": "Yes"
+      },
+      "instruction_language": {
+        "english_only": "English",
+        "cantonese": "Cantonese",
+        "mandarin": "Mandarin",
+        "any": "No preference"
+      },
+      "curriculum": {
+        "primary_school": "Primary School",
+        "junior_secondary": "Junior Secondary",
+        "kindergarten": "Kindergarten",
+        "university": "University",
+        "not_sure_yet": "Not sure yet"
+      }
+    },
+    "subject_placeholder": "e.g. {{example}}"
   }
 }

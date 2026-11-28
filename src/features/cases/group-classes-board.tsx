@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { localeHref } from "@/features/i18n/routing";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -419,7 +420,7 @@ export function GroupClassesBoard() {
                   setBooking(cohort);
                 } else {
                   // Sign in first; the board is public, booking is not.
-                  window.location.href = "/auth?redirect=/group-classes";
+                  window.location.href = `${localeHref("/auth")}?redirect=/group-classes`;
                 }
               }}
             />

@@ -1126,7 +1126,8 @@ function TutorDetail() {
                     disabled
                     className="mt-3 w-full font-bold sm:w-auto"
                   >
-                    <MessageCircle className="mr-2 h-4 w-4" /> Request via our team
+                    <MessageCircle className="mr-2 h-4 w-4" />{" "}
+                    {translate("profile.request_via_team")}
                   </Button>
                 ) : (
                   <Button
@@ -1139,7 +1140,8 @@ function TutorDetail() {
                       to="/case-request"
                       search={{ tutor: t.tutor_code, req_mode: requestMode }}
                     >
-                      <MessageCircle className="mr-2 h-4 w-4" /> Request via our team
+                      <MessageCircle className="mr-2 h-4 w-4" />{" "}
+                      {translate("profile.request_via_team")}
                     </Link>
                   </Button>
                 )}
