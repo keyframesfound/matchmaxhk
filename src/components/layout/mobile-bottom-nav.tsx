@@ -100,14 +100,17 @@ export function MobileBottomNav() {
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-[color:var(--surface)]/98 backdrop-blur-sm lg:hidden"
     >
       <div className="mx-auto flex max-w-lg items-stretch pb-[env(safe-area-inset-bottom)]">
-        {MOBILE_NAV_SLOTS.map((slot) => {
-          const active = isMobileNavSlotActive(pathname, slot.to);
-          return slot.key === "post" ? (
-            <PostSlot key={slot.key} slot={slot} active={active} />
-          ) : (
-            <TabSlot key={slot.key} slot={slot} active={active} />
-          );
-        })}
+        {/* #897: no central Post on the tutor join page. */}
+        {MOBILE_NAV_SLOTS.filter((slot) => !(slot.key === "post" && pathname === "/join")).map(
+          (slot) => {
+            const active = isMobileNavSlotActive(pathname, slot.to);
+            return slot.key === "post" ? (
+              <PostSlot key={slot.key} slot={slot} active={active} />
+            ) : (
+              <TabSlot key={slot.key} slot={slot} active={active} />
+            );
+          },
+        )}
       </div>
     </nav>
   );

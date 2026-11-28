@@ -88,8 +88,10 @@
       "step_tutor_capacity": "Set your availability and student slots",
       "step_tutor_listing": "Add a study note",
       "step_parent_save": "Save tutors you like",
-      "step_parent_case": "Request a tutor or open a case",
-      "step_parent_bought": "Buy study notes"
+      "step_parent_case": "Request a tutor",
+      "step_parent_bought": "Buy study notes",
+      "optional_notes_parent": "Browse study materials (optional)",
+      "optional_notes_tutor": "Add a study note (optional)"
     },
     "suspended_banner_title": "Account suspended",
     "suspended_banner_body": "Your account is suspended. You can browse MatchMax but cannot request tutors, apply to cases, upload content, or message others.",
@@ -116,7 +118,8 @@
     "source_file_unavailable": "No source file attached.",
     "order_held": "Payment on hold",
     "order_released": "Hold released",
-    "notes_hold_note": "Payouts for sold notes clear 72 hours after the buyer’s payment. A dispute opened inside that window freezes the funds until it is resolved. Cleared balances join the weekly Monday FPS batch (Sunday 23:59 HKT cut-off, HK$50 minimum)."
+    "notes_hold_note": "Payouts for sold notes clear 72 hours after the buyer’s payment. A dispute opened inside that window freezes the funds until it is resolved. Cleared balances join the weekly Monday FPS batch (Sunday 23:59 HKT cut-off, HK$50 minimum).",
+    "activity_entry_desc": "Pending requests and upcoming lessons in one place."
   },
   "admin": {
     "ar_title": "Appoint Action",
@@ -582,7 +585,7 @@
     "your_role": "Your role",
     "parent": {
       "title": "Parent dashboard",
-      "post_case": "Post a new case",
+      "post_case": "Request a tutor",
       "post_case_desc": "Tell us what you need, we'll find matching tutors.",
       "my_cases": "My cases",
       "my_cases_desc": "Track your open and matched cases."
@@ -637,7 +640,7 @@
       "feedback_primary": "Leave platform feedback",
       "parent_case_headline": "Post your tuition request",
       "parent_case_desc": "Looking for a high-scoring tutor or official examiner? Detail your subject, budget, and location requirements so we can match you with the best educators in Hong Kong.",
-      "parent_case_primary": "Post a case request",
+      "parent_case_primary": "Request a tutor",
       "parent_case_secondary": "View case posting tips",
       "parent_browse_headline": "Explore our top-tier tutors",
       "parent_browse_desc": "Take the initiative and browse through our database of high-achievers and professional examiners to find the perfect academic fit for your goals.",
@@ -713,8 +716,8 @@
     "empty_title": "No tutors match these filters yet",
     "empty_desc": "Widen the price range or clear a filter to see more profiles, or let our team match one for you, free.",
     "empty_clear": "Clear all filters",
-    "empty_case": "Request a free match",
-    "empty_whatsapp": "Ask on WhatsApp",
+    "empty_case": "Request a tutor",
+    "empty_whatsapp": "WhatsApp us",
     "empty_edu_title": "No tutor from this exact background yet",
     "empty_edu_desc": "We don't have a tutor matching this school or university right now, but these top-rated scholars from similar institutions are a great place to start.",
     "empty_edu_clear": "Show all tutors",
@@ -890,7 +893,7 @@
     "support": "Support",
     "find_tutors": "Find tutors",
     "how": "Guide",
-    "request_tutor": "Request a Tutor",
+    "request_tutor": "Request a tutor",
     "saved_posts": "Saved",
     "join_as_tutor": "Join as tutor",
     "faq": "FAQ",
@@ -1377,7 +1380,7 @@
     "no_results_body": "Try a different keyword, or get in touch and we'll point you in the right direction.",
     "contact_title": "Need to get in touch?",
     "contact_body": "Our team is available 7 days a week to support tutors and parents.",
-    "contact_cta": "Contact Coordinator via WhatsApp",
+    "contact_cta": "WhatsApp us",
     "feedback_link": "Give platform feedback",
     "toc_title": "On this page",
     "breadcrumb_home": "Help Centre",
@@ -2140,7 +2143,7 @@
     "courses": "Courses",
     "for_business": "For Business",
     "saved_posts": "Saved",
-    "become_tutor": "Join MatchMax",
+    "become_tutor": "For tutors",
     "request_tutor": "Cases",
     "my_business": "My Business",
     "settings": "Settings",
@@ -2163,7 +2166,7 @@
     "tab_cases": "Case",
     "site_menu": "Main menu",
     "become_tutor_subtitle": "Tutor, sell notes or partner as a centre.",
-    "post_case": "Post a case",
+    "post_case": "Request a tutor",
     "mode_label": "Learning or Teaching mode",
     "mode_learning": "Learning",
     "mode_teaching": "Teaching",
@@ -2723,10 +2726,10 @@
     "not_specified": "Not specified",
     "suggested_title": "Suggested tutors you may like",
     "browse_all": "Browse all tutors",
-    "request_tutor": "Request tutor",
+    "request_tutor": "Request a tutor",
     "cant_find": "Can't find the right tutor?",
     "skip_pitch": "Skip the manual filters, tell us what you need and we'll source a match for free.",
-    "submit_case": "Submit a Case Request",
+    "submit_case": "Request a tutor",
     "link_copied": "Profile link copied",
     "loading_aria": "Loading tutor profile",
     "error_title": "This tutor profile didn't load",
@@ -2773,7 +2776,7 @@
     "grid_timezone_note": "All times in HKT",
     "grid_zone_tutor": "Times are in the tutor's time zone: {{zone}}.",
     "grid_zone_both": "Times are in the tutor's time zone: {{tutorZone}} · your time zone: {{viewerZone}}.",
-    "request_via_team": "Request via our team"
+    "request_via_team": "Request a tutor"
   },
   "report": {
     "button_aria": "Report {{item}}",
@@ -4187,7 +4190,7 @@
     "gender_other": "Other",
     "available_from": "Available from {{date}}",
     "prebook_cta": "Pre-book for {{date}}",
-    "request_cta": "Request tutor",
+    "request_cta": "Request a tutor",
     "waitlist_cta": "Join Waitlist via WhatsApp",
     "status_paused": "Requests paused",
     "status_inactive": "Inactive",
@@ -4838,7 +4841,7 @@
     "active_cases": "Active cases",
     "empty_body": "Your lessons, schedules and active cases will show up here once a match starts.",
     "cta_find": "Find a tutor",
-    "cta_post": "Post a case",
+    "cta_post": "Request a tutor",
     "cta_browse": "Browse cases (tutors)",
     "howto_button": "How to use",
     "howto_title": "How Case Manager works",
@@ -5482,7 +5485,8 @@
     "error_rate": "Enter a rate from HK${{min}} to HK${{max}}.",
     "error_captcha": "The security check could not load. Refresh and try again.",
     "intake_title": "Your tutor profile — fill it in once",
-    "intake_desc": "One complete form, about five minutes: subjects, grades, achievements, rates and weekly availability. Your card publishes the moment you submit; only credential verification happens afterwards."
+    "intake_desc": "One complete form, about five minutes: subjects, grades, achievements, rates and weekly availability. Your card publishes the moment you submit; only credential verification happens afterwards.",
+    "parent_escape": "Looking for a tutor? Request a free match →"
   },
   "profile_strength": {
     "title": "Profile Strength",
@@ -5555,8 +5559,8 @@
   "activity": {
     "title": "My MatchMax",
     "empty_all": "Nothing here yet — finish your profile or post a case to get started.",
-    "empty_nba_profile": "Finish your profile",
-    "empty_nba_case": "Post a case",
+    "empty_nba_profile": "Complete your tutor card",
+    "empty_nba_case": "Request a tutor",
     "pending_title": "Pending & requests",
     "pending_all": "All ({{n}})",
     "pending_empty": "No pending requests",
@@ -5567,7 +5571,9 @@
     "fit_browse_cases": "Browse matched cases",
     "fit_browse_tutors": "Browse matched tutors",
     "fit_tutor_body": "Open cases are ranked by how well their preferred times overlap your available windows.",
-    "fit_parent_body": "Tutors are ranked by how well their availability overlaps your open windows."
+    "fit_parent_body": "Tutors are ranked by how well their availability overlaps your open windows.",
+    "empty_parent": "No lessons yet. Request a tutor and our team will find you a match.",
+    "empty_tutor": "No cases yet. Complete your tutor card so parents and our team can match you."
   },
   "studio": {
     "title": "Creator Studio",
@@ -6164,7 +6170,7 @@
     "hero_title": "Requesting a tutor that meets your requirements?",
     "hero_body": "Fill in this form and tutors who're qualified and interested can apply for your case!",
     "case_request_body": "Fill in this form and tutors who're qualified and interested can apply for your case! No account needed to fill it in; you sign in with Google when you submit and your answers carry over automatically.",
-    "post_cta": "Post your request",
+    "post_cta": "Request a tutor",
     "hide_form": "Hide form",
     "form_title": "Post your request",
     "form_body": "Tell us what you need and our team will review it. Approved requests appear on this board so qualified tutors can apply directly.",

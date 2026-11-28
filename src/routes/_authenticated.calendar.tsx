@@ -235,17 +235,25 @@ function EmptyCases({ role }: { role?: "tutor" | "parent" }) {
       </div>
       <p className="text-sm text-muted-foreground">{t("case_manager.empty_body")}</p>
       <div className="flex flex-wrap gap-2">
+        {/* #897: the role's primary job leads; everything else is secondary. */}
         {role === "tutor" ? (
-          <Button asChild variant="solid" color="neutral" size="sm">
-            <Link to="/tutor-requests">{t("case_manager.cta_browse")}</Link>
-          </Button>
+          <>
+            <Button asChild variant="solid" color="neutral" size="sm">
+              <Link to="/dashboard" hash="my-tutor">
+                {t("activity.empty_nba_profile")}
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/tutor-requests">{t("case_manager.cta_browse")}</Link>
+            </Button>
+          </>
         ) : (
           <>
             <Button asChild variant="solid" color="neutral" size="sm">
-              <Link to="/tutors">{t("case_manager.cta_find")}</Link>
+              <Link to="/case-request">{t("case_manager.cta_post")}</Link>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <Link to="/case-request">{t("case_manager.cta_post")}</Link>
+              <Link to="/tutors">{t("case_manager.cta_find")}</Link>
             </Button>
           </>
         )}

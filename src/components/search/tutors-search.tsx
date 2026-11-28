@@ -264,7 +264,7 @@ export function TierToggleRow({
             aria-selected={isActive}
             onClick={() => onChange(option)}
             className={cn(
-              "min-w-0 truncate rounded-full px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ring)]",
+              "min-w-0 truncate rounded-full px-2.5 py-2 text-[13px] font-bold sm:px-4 sm:text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ring)]",
               isActive
                 ? "bg-[color:var(--ink)] text-[color:var(--surface-invert-fg)]"
                 : "text-[color:var(--ink)]/70 hover:text-[color:var(--ink)]",

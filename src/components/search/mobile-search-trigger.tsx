@@ -2,6 +2,7 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+import { useAuth } from "@/features/auth/useAuth";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,6 +35,7 @@ export function MobileSearchTrigger({
   className?: string;
 }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const search = useRouterState({ select: (state) => state.location.searchStr ?? "" });
   const isActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
@@ -46,7 +48,7 @@ export function MobileSearchTrigger({
   const navPills: {
     key: string;
     label: string;
-    to: "/tutors" | "/tutor-requests" | "/join" | "/calendar";
+    to: "/tutors" | "/tutor-requests" | "/case-request" | "/join" | "/calendar";
     search?: { view: "materials" };
     icon: string;
     active: boolean;
@@ -62,9 +64,10 @@ export function MobileSearchTrigger({
     {
       key: "case",
       label: t("nav_mobile.case"),
-      to: "/tutor-requests",
+      // #897: guests go straight to the public request form.
+      to: user ? "/tutor-requests" : "/case-request",
       icon: "/nav-case-board.png",
-      active: isActive("/tutor-requests"),
+      active: isActive("/tutor-requests") || isActive("/case-request"),
     },
     {
       key: "join",

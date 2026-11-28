@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { localeHref } from "@/features/i18n/routing";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -83,7 +84,7 @@ function AuthPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}${withSave(postAuthPath, save)}`,
+          redirectTo: `${window.location.origin}${localeHref(withSave(postAuthPath, save))}`,
         },
       });
       if (error) throw error;

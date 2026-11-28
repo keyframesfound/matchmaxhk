@@ -31,7 +31,10 @@ export function WhatsAppFloatButton() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const compareBarVisible = useCompareBarVisible();
   const isHelpRoute = pathname === "/help" || pathname.startsWith("/help/");
-  const digits = useWhatsAppNumber(!isHelpRoute && pathname !== "/join");
+  // #897: the request form carries its own WhatsApp promise and submit
+  // button; the floating bubble must never cover it on a phone.
+  const isRequestForm = pathname === "/case-request";
+  const digits = useWhatsAppNumber(!isHelpRoute && !isRequestForm && pathname !== "/join");
   // #759 Part 4 (was #751): the float rides along with any Explore search
   // filters the parent already applied (curriculum, subject(s), mode, MTR
   // station) — the same zero-retype contract the tutor-card CTAs honour.
@@ -40,7 +43,8 @@ export function WhatsAppFloatButton() {
     string,
     unknown
   >;
-  if (isHelpRoute || pathname === "/join" || compareBarVisible || !digits) return null;
+  if (isHelpRoute || isRequestForm || pathname === "/join" || compareBarVisible || !digits)
+    return null;
 
   const category = typeof searchParams.category === "string" ? searchParams.category : "";
   const subject = typeof searchParams.subject === "string" ? searchParams.subject.trim() : "";
