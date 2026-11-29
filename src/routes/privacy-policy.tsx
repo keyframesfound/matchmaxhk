@@ -223,6 +223,10 @@ const SECTIONS: { title: string; blocks: Block[] }[] = [
         kind: "p",
         text: "**Accept all.** If you choose Accept all, that random key is kept on your device so repeat visits are counted once. It is not linked to your account, name, IP address or device details. We do not use advertising or cross-site tracking cookies. You can change your choice at any time below.",
       },
+      {
+        kind: "p",
+        text: "**Site funnel counts.** With the same random key we count a few coarse steps on our own site, so staff can see where visitors leave before asking for a tutor: landing page viewed, search used, tutor saved, request form started or submitted, and sign-in started or completed. Each count stores only the step name, the random key, the site language (English or Chinese) and whether the screen was a phone or a computer. We never record what you type, your search words, form answers, name, phone number or messages. Individual counts are deleted after 90 days; only daily totals are kept. There is no session recording and no third-party analytics or heatmap tool. Under Essential only the key lasts for one tab, so these totals may under-count.",
+      },
     ],
   },
   {
@@ -394,7 +398,7 @@ const ZH_SUMMARY: readonly ZhLegalItem[] = [
   },
   {
     heading: "8. Cookies",
-    body: "我們使用 cookies 及類似技術維持登入、保安及偏好設定。首次到訪時可選擇「全部接受」或「僅必要 cookies」，並可隨時在私隱政策此段更改選擇。",
+    body: "我們使用 cookies 及類似技術維持登入、保安及偏好設定。首次到訪時可選擇「全部接受」或「僅必要 cookies」，並可隨時在私隱政策此段更改選擇。\n\n網站步驟統計：我們會以同一個隨機代碼，統計本網站上幾個概括步驟（瀏覽首頁、使用搜尋、收藏導師、開始或提交配對申請、開始或完成登入），讓職員了解訪客在申請導師前於哪一步離開。每項紀錄只包括步驟名稱、隨機代碼、網站語言（英文或中文）及裝置類別（手機或電腦），絕不記錄你輸入的內容、搜尋字眼、表格答案、姓名、電話或訊息。個別紀錄會於 90 日後刪除，只保留每日總數。我們不會錄製瀏覽過程，亦不使用第三方分析或熱圖工具。選擇「僅必要 cookies」時，代碼只在單一分頁有效，因此統計可能偏低。",
   },
   {
     heading: "9. 保留與刪除",

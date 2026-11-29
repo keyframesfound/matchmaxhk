@@ -1813,6 +1813,23 @@ export type Database = {
         Args: { p_tutor_id: string; p_event_type: string; p_viewer_key: string };
         Returns: undefined;
       };
+      record_site_funnel_event: {
+        Args: { p_event_type: string; p_viewer_key: string; p_locale: string; p_viewport: string };
+        Returns: undefined;
+      };
+      admin_site_funnel: {
+        Args: {
+          p_from: string;
+          p_to: string;
+          p_locale?: string | null;
+          p_viewport?: string | null;
+        };
+        Returns: { event_type: string; events: number; viewers: number }[];
+      };
+      admin_case_funnel: {
+        Args: { p_from: string; p_to: string };
+        Returns: { event_type: string; cases: number; ever_emitted: boolean }[];
+      };
       complete_onboarding: {
         Args: { _choice: string | null; _display_name?: string | null; _handle?: string | null };
         Returns: undefined;

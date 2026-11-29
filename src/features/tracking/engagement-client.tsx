@@ -50,6 +50,79 @@ export async function trackTutorEvent(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Issue #895: first-party public-site funnel. Coarse event names only, plus
+// the same anonymous viewer key, locale (en|zh) and viewport (mobile|desktop).
+// Never search text, form values, names or phone numbers; the RPC rejects
+// anything outside these enums. Fire-and-forget, never throws.
+// ---------------------------------------------------------------------------
+
+export const SITE_FUNNEL_EVENTS = [
+  "landing_view",
+  "explore_search_used",
+  "tutor_saved",
+  "case_request_started",
+  "case_request_submitted",
+  "auth_started",
+  "auth_completed",
+] as const;
+export type SiteFunnelEvent = (typeof SITE_FUNNEL_EVENTS)[number];
+
+/** The only payload the site-funnel endpoint ever receives. */
+export function siteFunnelPayload(
+  event: SiteFunnelEvent,
+  env: { viewerKey: string; pathname: string; width: number },
+): {
+  p_event_type: SiteFunnelEvent;
+  p_viewer_key: string;
+  p_locale: "en" | "zh";
+  p_viewport: "mobile" | "desktop";
+} {
+  return {
+    p_event_type: event,
+    p_viewer_key: env.viewerKey,
+    p_locale: /^\/(zh|cn)(\/|$)/.test(env.pathname) ? "zh" : "en",
+    p_viewport: env.width < 768 ? "mobile" : "desktop",
+  };
+}
+
+export function trackSiteEvent(event: SiteFunnelEvent): void {
+  if (typeof window === "undefined") return;
+  try {
+    const payload = siteFunnelPayload(event, {
+      viewerKey: getViewerKey(),
+      pathname: window.location.pathname,
+      width: window.innerWidth,
+    });
+    void Promise.resolve(supabase.rpc("record_site_funnel_event", payload)).catch(() => {});
+  } catch {
+    // Analytics must never surface errors or block navigation / submits.
+  }
+}
+
+const AUTH_STARTED_FLAG = "matchmax.funnel_auth_started";
+
+/** auth_started + a per-tab marker so the return trip can log auth_completed. */
+export function trackAuthStarted(): void {
+  trackSiteEvent("auth_started");
+  try {
+    window.sessionStorage.setItem(AUTH_STARTED_FLAG, "1");
+  } catch {
+    // ignore
+  }
+}
+
+/** Called once a session exists: logs auth_completed only after auth_started. */
+export function trackAuthCompletedIfStarted(): void {
+  try {
+    if (window.sessionStorage.getItem(AUTH_STARTED_FLAG) !== "1") return;
+    window.sessionStorage.removeItem(AUTH_STARTED_FLAG);
+  } catch {
+    return;
+  }
+  trackSiteEvent("auth_completed");
+}
+
 /** Fire a profile_view once per mount (#102/#151 popularity input). */
 export function useTrackProfileView(tutorId: string | undefined): void {
   useEffect(() => {

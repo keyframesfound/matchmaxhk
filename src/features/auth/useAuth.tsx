@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { trackAuthCompletedIfStarted } from "@/features/tracking/engagement-client";
 import type { Session, User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -114,6 +115,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         event !== "INITIAL_SESSION"
       ) {
         return;
+      }
+      // #895: completes the auth_started → auth_completed funnel step.
+      if (sess?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+        trackAuthCompletedIfStarted();
       }
       if (event === "SIGNED_IN") {
         setAccountStatus(null);

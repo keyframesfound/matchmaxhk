@@ -6,6 +6,7 @@ import {
   BellRing,
   BookOpen,
   Building2,
+  ChartNoAxesCombined,
   ClipboardList,
   ExternalLink,
   Flag,
@@ -55,6 +56,7 @@ const ADMIN_TITLES: { prefix: string; title: string }[] = [
   { prefix: "/admin/organizations", title: "Organizations" },
   { prefix: "/admin/r2", title: "R2 images" },
   { prefix: "/admin/settings", title: "Settings" },
+  { prefix: "/admin/analytics", title: "Analytics" },
 ];
 
 function useAdminNavGroups(pendingJoinRequests: number | undefined): ConsoleNavGroup[] {
@@ -79,6 +81,7 @@ function useAdminNavGroups(pendingJoinRequests: number | undefined): ConsoleNavG
               : undefined,
         },
         { label: "Cases", to: "/admin/cases", icon: ClipboardList },
+        { label: "Analytics", to: "/admin/analytics", icon: ChartNoAxesCombined },
         { label: "Referrals", to: "/admin/referrals", icon: Gift },
         { label: "Study Materials", to: "/admin/materials", icon: BookOpen },
         { label: "Reports", to: "/admin/reports", icon: Flag },

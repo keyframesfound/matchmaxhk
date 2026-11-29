@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { trackAuthStarted } from "@/features/tracking/engagement-client";
 
 /**
  * #759 Part 1 (was #732) — end-of-flow Google sign-in on form submit.
@@ -135,6 +136,7 @@ export async function startPendingSubmission(
   returnPath: string,
 ): Promise<void> {
   writePendingSubmission(formType, sourceIssue);
+  trackAuthStarted();
   try {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",

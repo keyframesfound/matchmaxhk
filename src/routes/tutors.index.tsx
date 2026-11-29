@@ -8,6 +8,7 @@ import {
   parseTutorCodeQuery,
   priceFit,
 } from "@/features/tutors/explore-filters";
+import { trackSiteEvent } from "@/features/tracking/engagement-client";
 import { rememberSimilarContext, similarFiltersFromSearch } from "@/features/tutors/similar-tutors";
 import { cn } from "@/lib/utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -814,6 +815,7 @@ function TutorsDirectory() {
   const popularTags = useMemo(() => popularProfileTags(tutors), [tutors]);
 
   const applySearch = (override?: Partial<SearchState>) => {
+    trackSiteEvent("explore_search_used");
     const next = { ...draft, ...override };
     navigate({
       search: {
