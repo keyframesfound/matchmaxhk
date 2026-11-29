@@ -1124,10 +1124,10 @@ function TutorRequestsPage() {
                       />
                     </div>
                     <h3 className="mt-4 text-xl font-bold tracking-tight text-[color:var(--ink)] sm:text-2xl">
-                      {t("directory.empty_title")}
+                      {t("tutor_requests.empty_filtered_title")}
                     </h3>
                     <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-                      {t("directory.empty_desc")}
+                      {t("tutor_requests.empty_filtered_body")}
                     </p>
                     <div className="mt-6 flex flex-wrap justify-center gap-2">
                       {/* #815 §2.10: reset just the case-type filter. */}

@@ -6184,7 +6184,9 @@
     "footer_note": "有興趣嘅個案？喺 WhatsApp 申請，MatchMax 團隊會幫你聯絡家長。家長免費，團隊會喺一個工作天內回覆。",
     "share_title": "{{title}}，個案 {{code}} | MatchMax",
     "share_text": "睇下呢個 MatchMax 補習需求（個案 {{code}}）！",
-    "match_count": "{{count}} 個配對"
+    "match_count": "{{count}} 個配對",
+    "empty_filtered_title": "暫時未有符合條件嘅個案",
+    "empty_filtered_body": "試下清除部分篩選睇多啲開放中嘅個案，又或者自己發佈需求，等合資格導師主動申請。"
   },
   "case_form": {
     "required": "必填",

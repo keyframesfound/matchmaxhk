@@ -6184,7 +6184,9 @@
     "footer_note": "Interested in a case? Apply via WhatsApp and the MatchMax team will connect you with the parent. Free for parents, our team replies within one business day.",
     "share_title": "{{title}}, case {{code}} | MatchMax",
     "share_text": "Check out this tutoring request (case {{code}}) on MatchMax.",
-    "match_count": "{{count}} matches"
+    "match_count": "{{count}} matches",
+    "empty_filtered_title": "No requests match these filters yet",
+    "empty_filtered_body": "Clear a filter to see more open cases, or post your own request and let qualified tutors apply to you."
   },
   "case_form": {
     "required": "Required",
