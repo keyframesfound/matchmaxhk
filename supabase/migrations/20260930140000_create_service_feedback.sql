@@ -24,6 +24,13 @@ ALTER TABLE public.service_feedback ENABLE ROW LEVEL SECURITY;
 
 -- Anon + authenticated can submit; nobody reads via the client — admins use
 -- the service role / Supabase studio. No SELECT policies on purpose.
+--
+-- QA 2026-11-29: this migration shipped in the repo but was never applied to
+-- production (POST /feedback answered 404 "table not in schema cache"). It is
+-- now applied there, so keep the re-apply safe for any pipeline that still has
+-- this version pending: IF NOT EXISTS on the table and DROP POLICY before the
+-- CREATE (CREATE POLICY alone is not idempotent).
+DROP POLICY IF EXISTS "Anyone can submit service feedback" ON public.service_feedback;
 CREATE POLICY "Anyone can submit service feedback"
   ON public.service_feedback
   FOR INSERT
