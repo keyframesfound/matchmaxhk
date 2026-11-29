@@ -255,9 +255,11 @@ becomes "Full nameRequired".
 9. **The Filters dialog has no accessible name** — `role="dialog"`
    `aria-modal="true"` with no `aria-label`/`aria-labelledby` and no heading, and
    its close button is labelled **"Close search"** inside a *Filters* sheet.
-10. **Notes "Add to cart" is a silent no-op** until both legal checkboxes are
-   ticked: the button stays enabled, nothing is highlighted, no toast. With the
-   boxes ticked the sign-in gate appears correctly.
+10. ~~Notes "Add to cart" is a silent no-op~~ — **corrected after re-testing**:
+   clicking it with the legal boxes unticked does flag the first box
+   (`aria-invalid="true"`, red border, "Required" appended to the label). The
+   remaining gap is that nothing explains it in text and the box has no
+   `aria-describedby`, so a screen-reader user hears "invalid" with no reason.
 11. **Curriculum chips lack `aria-pressed`** in the Curriculum & Grade dialog
    (grade chips have it), so the selection is not programmatically determinable.
 12. **Silent sign-out**: a 400 on `/auth/v1/token?grant_type=refresh_token`
@@ -283,11 +285,11 @@ becomes "Full nameRequired".
     ranges on that page.
 19. Saving an internal case note shows no confirmation toast (the note does
     save; verified in `case_notes` and then deleted).
-19b. **Studio "Publish" is a silent no-op** on an empty form: the button carries
-    `aria-disabled="true"` but is not natively disabled, keeps
-    `pointer-events: auto` at 0.7 opacity, and clicking it produces no toast, no
-    field errors, no scroll — nothing. Same family as the notes "Add to cart"
-    no-op.
+19b. ~~Studio "Publish" is a silent no-op~~ — **corrected after re-testing**:
+    the form carries `role="status"` copy listing exactly what is missing
+    ("Before submitting, add: Title, Price (HKD), seller declarations, a file …").
+    The only nit left is that the button is clickable rather than natively
+    `disabled` (it has `aria-disabled` and 0.7 opacity).
 19c. **Notifications has no empty state**: with 0 notifications the page renders
     its tabs and then jumps straight to the footer.
 19d. Admin → Users keeps the header count at "55 Users" while a search filters
