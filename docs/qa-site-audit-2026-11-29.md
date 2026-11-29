@@ -177,6 +177,17 @@ draft/applied states are out of sync on this surface. Same for the Filters
 dialog: ticking "Online" moved the count 68 → 67 while the URL stayed put, so
 the applied-filter ribbon disagrees with the results on screen.
 
+The tutor case board behaves the same way, and there Enter is a dead end:
+typing `zzzqqq` into the Keyword dialog and pressing Enter left the pill showing
+"zzzqqq · IB" **and all 4 cards still listed** (`url` unchanged). Only the
+Search button commits — then `?q=zzzqqq&category=IB` and 0 cards. "Clear all"
+does work and resets both.
+
+```
+keyword "zzzqqq" + Enter   -> pill "zzzqqq | IB", 4 cards, url /en/tutor-requests
+keyword "zzzqqq" + Search  -> url ?q=zzzqqq&category=IB, 0 cards
+```
+
 ### 6. Visiting a locale URL never adopts it as the saved language
 Explicit switch to zh-HK, then hard-load https://matchmax.hk/en: the page renders
 English but `matchmax.locale` still reads `zh-HK` (reproduced three times).
@@ -230,7 +241,13 @@ becomes "Full nameRequired".
 17. Marketplace → **Gigs** with no gigs shows "0 listings found" plus the
     *notes* empty state ("Study materials from this tutor are coming soon"),
     not a gig-specific message.
-18. The first-run coach-mark tour can be open at the same time as another
+18. **The tutor case board reuses the tutors empty state**: filtering to 0
+    matches says "No tutors match these filters yet / Widen the price range or
+    clear a filter to see more profiles" — there are no profiles or price
+    ranges on that page.
+19. Saving an internal case note shows no confirmation toast (the note does
+    save; verified in `case_notes` and then deleted).
+20. The first-run coach-mark tour can be open at the same time as another
     modal (seen with the mobile search sheet and the compare dialog): two
     stacked `role="dialog"` nodes, both `aria-modal`.
 
