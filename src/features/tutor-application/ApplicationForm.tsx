@@ -2129,8 +2129,19 @@ export function ApplicationForm({ completePending = false }: { completePending?:
       if (user && !next.email && base.email.trim() && !EMAIL_REGEX.test(base.email.trim()))
         next.email = "Enter a valid email address";
       if (professional) {
-        required("roles", roles);
-        if (roles.includes("Official examiner / moderator")) required("boards", boards);
+        // Customer report 2026-11-29: selecting "Certified Teacher" blocked
+        // Next forever — it set roles=[] while this check required a roles
+        // pick, and the form has NO roles control (only the examiner lane
+        // auto-fills it). The roles pick only exists to gate the examining
+        // boards, so require it for the examiner statuses alone; a Certified
+        // Teacher's role is implied by the status itself.
+        const needsExaminerRole =
+          base.status === "Exam Marker / Specialist" ||
+          base.status === "Professional Teacher/ Public Exam Examiner";
+        if (needsExaminerRole) {
+          required("roles", roles);
+          if (roles.includes("Official examiner / moderator")) required("boards", boards);
+        }
       }
     }
     if (step === 2) {
