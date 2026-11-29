@@ -262,6 +262,15 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  // Stale-build recovery (customer report 2026-11-29: "error page" on /join —
+  // the browser held an old HTML shell whose chunk hashes a deploy had
+  // deleted). One silent reload gets the fresh shell; see the module comment.
+  useEffect(() => {
+    void import("@/lib/chunk-load-recovery").then(({ installChunkLoadRecovery }) =>
+      installChunkLoadRecovery(),
+    );
+  }, []);
+
   // Window-level error listeners: the router boundary never sees a rejection
   // inside a background query, timer or event handler.
   useEffect(() => {

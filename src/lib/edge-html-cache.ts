@@ -77,14 +77,28 @@ function toStored(response: Response, nowMs: number): Response {
   return new Response(response.body, { status: response.status, headers });
 }
 
+/**
+ * Cache-Control for an HTML document as the BROWSER should cache it.
+ *
+ * The Workers cache may keep a page for STALE_SECONDS, but the browser must
+ * never replay it: a shell held across a deploy points at hashed chunks the
+ * new deployment deleted, and the app dies with "Importing a module script
+ * failed" (customer report 2026-11-29 — a tutor got an error page on /join).
+ * Explicit no-store/private from the app is respected; everything else is
+ * forced to revalidate.
+ */
+export function browserHtmlCacheControl(originCacheControl: string | null): string {
+  if (originCacheControl && /no-store|private/i.test(originCacheControl)) return originCacheControl;
+  return "no-cache, must-revalidate";
+}
+
 /** Strip the internal stamps so browsers see the page's own caching headers. */
 function toServed(stored: Response, status: CacheStatus): Response {
   const headers = new Headers(stored.headers);
   const originCacheControl = headers.get(ORIGIN_CACHE_CONTROL_HEADER);
   headers.delete(ORIGIN_CACHE_CONTROL_HEADER);
   headers.delete(CACHED_AT_HEADER);
-  if (originCacheControl) headers.set("cache-control", originCacheControl);
-  else headers.delete("cache-control");
+  headers.set("cache-control", browserHtmlCacheControl(originCacheControl));
   headers.set(CACHE_STATUS_HEADER, status);
   return new Response(stored.body, { status: stored.status, headers });
 }
