@@ -1,0 +1,21 @@
+-- ---------------------------------------------------------------------------
+-- QA fix (2026-11-29) — restore the admin Case Desk.
+-- ---------------------------------------------------------------------------
+-- ADMIN_CASE_SELECT_COLUMNS (src/routes/_authenticated.admin.cases.tsx) asks
+-- PostgREST for case_type, but the column-level SELECT grant for
+-- `authenticated` on public.tutoring_cases never included it: the table grants
+-- SELECT per column (see 20261017170000_sor_owner_column_freeze.sql and the
+-- REVOKEs that followed), and every later GRANT SELECT (col) omitted case_type.
+--
+-- PostgREST fails the WHOLE request when one requested column is not readable,
+-- so /admin/cases answered 403 and the desk rendered "No case requests found"
+-- while rows existed. Verified in production 2026-11-29:
+--   GET /rest/v1/tutoring_cases?select=...,case_type,... => 403
+--   column_privileges: authenticated missing exactly 'case_type'.
+--
+-- Additive and reversible (the matching REVOKE is one line) — it only makes a
+-- column the admin UI already asks for readable to signed-in users; row access
+-- still goes through cases_admin_all / cases_owner_select.
+-- ---------------------------------------------------------------------------
+
+GRANT SELECT (case_type) ON public.tutoring_cases TO authenticated;

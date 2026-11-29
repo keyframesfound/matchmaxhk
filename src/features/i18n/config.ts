@@ -46,8 +46,15 @@ export function persistUrlLocaleChoice(locale: SeoLocale) {
  * Never persists: persistence flows through explicit switches (setLocale)
  * or persistUrlLocaleChoice.
  */
-export function applyUrlLocale(locale: SeoLocale) {
-  if (i18n.language !== locale) void i18n.changeLanguage(locale);
+export function applyUrlLocale(locale: SeoLocale): Promise<unknown> {
+  // QA fix (2026-11-29): SSR must *finish* the switch before the tree renders.
+  // A synchronous fire-and-forget changeLanguage resolved after the first
+  // render on routes with no awaited loader — the homepage — so /zh and /cn
+  // served an English body under a Chinese title, then hydrated to Chinese
+  // (React #418) and gave crawlers English HTML. Returning the promise lets
+  // the root beforeLoad await it.
+  if (i18n.language === locale) return Promise.resolve();
+  return i18n.changeLanguage(locale);
 }
 
 /**

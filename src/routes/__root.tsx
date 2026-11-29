@@ -137,13 +137,17 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  beforeLoad: () => {
+  beforeLoad: async () => {
     // URL is the source of truth for language (2026-10-25 locale prefixes):
     // keep the i18n instance in step on every request/navigation, and adopt
     // a differing URL locale as the visitor's saved choice (client only) so
     // the next plain visit to / opens in it.
+    //
+    // QA fix (2026-11-29): await the switch. Routes with an awaited loader
+    // happened to render after the language change settled, so /zh/tutors was
+    // fine; the homepage rendered first and SSR'd English under a /zh URL.
     const locale = getActiveUrlLocale();
-    applyUrlLocale(locale);
+    await applyUrlLocale(locale);
     persistUrlLocaleChoice(locale);
   },
   head: ({ matches }) => {
