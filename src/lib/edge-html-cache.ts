@@ -20,23 +20,20 @@ const ORIGIN_CACHE_CONTROL_HEADER = "x-mm-origin-cache-control";
 const CACHE_STATUS_HEADER = "x-mm-cache";
 const BUILD_PARAM = "__mm_build";
 
-// Logged-in app areas: their SSR is an anonymous shell anyway, but nothing
-// is gained by caching them and keeping them out avoids surprises.
-const PRIVATE_PREFIXES = [
-  "/admin",
-  "/dashboard",
-  "/auth",
-  "/account",
-  "/my-cases",
-  "/post-case",
-  "/notifications",
-  "/calendar",
-  "/activity",
-  "/saved-posts",
-  "/orders",
-  "/me",
-  "/business",
-];
+/**
+ * App areas used to be excluded here ("nothing is gained by caching them").
+ * That stopped being true when the plan's CPU budget became the binding
+ * constraint: every `_authenticated` route is `ssr: false`, so its HTML is the
+ * same anonymous app shell for every visitor (auth hydrates from localStorage),
+ * and re-rendering that shell per request is what pushed /admin, /account,
+ * /calendar … over the Workers CPU limit (Cloudflare error 1102, 2026-11-29).
+ *
+ * The guard that matters is per RESPONSE, not per path: `isCacheableResponse`
+ * refuses anything carrying `Set-Cookie` or an explicit `private`/`no-store`
+ * Cache-Control. A route that ever server-renders personal data must send that
+ * header and it is then never stored or shared.
+ */
+const PRIVATE_PREFIXES: readonly string[] = [];
 
 export interface EdgeCache {
   match(request: Request): Promise<Response | undefined>;

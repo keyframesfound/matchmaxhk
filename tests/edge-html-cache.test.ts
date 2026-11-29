@@ -46,22 +46,31 @@ describe("isCacheablePageRequest", () => {
     }
   });
 
-  it("rejects non-GET, unprefixed, file and private app paths", () => {
+  it("rejects non-GET, unprefixed and file paths", () => {
     expect(isCacheablePageRequest(new Request("https://matchmax.hk/en", { method: "POST" }))).toBe(
       false,
     );
+    for (const path of ["/tutors", "/_serverFn/x", "/sitemap.xml", "/en/robots.txt"]) {
+      expect(isCacheablePageRequest(new Request(`https://matchmax.hk${path}`)), path).toBe(false);
+    }
+  });
+
+  // 2026-11-29 CPU fix: every _authenticated route is ssr:false, so its HTML is
+  // the same anonymous shell for everyone. Leaving them out of the cache made
+  // each signed-in page load re-render the shell and blow the Workers CPU limit
+  // (error 1102). The response-level guards below are what keep them safe.
+  it("accepts app shells, which carry no per-user HTML", () => {
     for (const path of [
-      "/tutors",
-      "/_serverFn/x",
-      "/sitemap.xml",
-      "/en/robots.txt",
       "/en/admin",
-      "/zh/dashboard/x",
-      "/cn/account",
+      "/en/admin/cases",
+      "/zh/dashboard",
+      "/cn/account/cases",
       "/en/auth",
       "/en/business/team",
+      "/en/calendar",
+      "/en/orders/abc",
     ]) {
-      expect(isCacheablePageRequest(new Request(`https://matchmax.hk${path}`)), path).toBe(false);
+      expect(isCacheablePageRequest(new Request(`https://matchmax.hk${path}`)), path).toBe(true);
     }
   });
 });
@@ -94,7 +103,10 @@ describe("serveWithEdgeCache", () => {
       render: async () => html("x"),
       now: () => 1,
     });
-    expect(hit.headers.get("cache-control")).toBeNull();
+    // Browsers must revalidate (the shell points at hashed chunks), but they
+    // must never inherit the edge cache's public, max-age=3600.
+    expect(hit.headers.get("cache-control")).toBe("no-cache, must-revalidate");
+    expect(hit.headers.get("cache-control")).not.toContain("max-age=3600");
     expect(hit.headers.get("x-mm-cached-at")).toBeNull();
   });
 
@@ -168,14 +180,19 @@ describe("serveWithEdgeCache", () => {
 
   it("bypasses the cache entirely for uncacheable requests", async () => {
     const cache = memoryCache();
-    const ctx = setup("/en/admin");
-    const res = await serveWithEdgeCache({
+    // App shells are cached now; a POST (or a file path) is not.
+    const ctx = setup("/en/admin/cases", "b1");
+    const postCtx = {
       ...ctx,
+      request: new Request("https://matchmax.hk/en/admin/cases", { method: "POST" }),
+    };
+    const res = await serveWithEdgeCache({
+      ...postCtx,
       cache,
       render: async () => html("a"),
       now: () => 0,
     });
-    await ctx.flush();
+    await postCtx.flush();
     expect(res.headers.get("x-mm-cache")).toBeNull();
     expect(cache.store.size).toBe(0);
   });
