@@ -1920,7 +1920,9 @@
       "photo_type_error": "請選擇 JPG 或 PNG 圖片。",
       "photo_size_error": "相片太大，最大 {{size}}。",
       "photo_preview_alt": "個人相片預覽",
-      "add_photo": "加相片"
+      "add_photo": "加相片",
+      "add_curriculum": "新增另一個課程",
+      "remove_curriculum": "移除"
     },
     "time_zone_invalid": "請選擇有效的時區。",
     "time_zone_hint_browser": "此為根據你的瀏覽器建議的時區，請確認。",

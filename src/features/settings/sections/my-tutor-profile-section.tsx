@@ -293,7 +293,7 @@ export function MyTutorProfileSection() {
   // IB tutor could add any curriculum's subjects (and the card then had to
   // guess). Mirror /join step 3: pick a curriculum first, then only its
   // subjects are offered.
-  const [subjectCurriculum, setSubjectCurriculum] = React.useState("");
+  const [subjectCurricula, setSubjectCurricula] = React.useState<string[]>([""]);
   const [rates, setRates] = React.useState<RatesDraft | null>(null);
   // Issue #319 review: a mid-edit refetch (window focus, invalidation) must
   // not clobber unsaved rate edits, same race class as the #323 headline
@@ -1685,27 +1685,63 @@ export function MyTutorProfileSection() {
 
           <div className="space-y-2">
             <Label className="text-[color:var(--ink)]">{t("settings.my_tutor.subjects")}</Label>
-            <SearchableSelect
-              value={subjectCurriculum}
-              onChange={setSubjectCurriculum}
-              options={[
-                { value: "", label: t("join.form.all_curricula") },
-                ...TEACHING_CURRICULA.map((curriculum) => ({
-                  value: curriculum.value,
-                  label: curriculum.label,
-                })),
-              ]}
-              placeholder={t("join.form.all_curricula")}
-              searchPlaceholder={t("join.form.search_curriculum")}
-            />
+            <div className="space-y-2">
+              {subjectCurricula.map((curriculum, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <SearchableSelect
+                    value={curriculum}
+                    onChange={(next) =>
+                      setSubjectCurricula((prev) =>
+                        prev.map((entry, i) => (i === index ? next : entry)),
+                      )
+                    }
+                    options={[
+                      { value: "", label: t("join.form.all_curricula") },
+                      ...TEACHING_CURRICULA.map((entry) => ({
+                        value: entry.value,
+                        label: entry.label,
+                      })),
+                    ]}
+                    placeholder={t("join.form.all_curricula")}
+                    searchPlaceholder={t("join.form.search_curriculum")}
+                  />
+                  {subjectCurricula.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setSubjectCurricula((prev) => prev.filter((_, i) => i !== index))
+                      }
+                    >
+                      {t("join.form.remove_curriculum")}
+                    </Button>
+                  ) : null}
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSubjectCurricula((prev) => [...prev, ""])}
+              >
+                {t("join.form.add_curriculum")}
+              </Button>
+            </div>
             <SearchableSelect
               value=""
               onChange={(subject) => {
                 if (!subject || form.subjects.includes(subject)) return;
                 setForm({ ...form, subjects: [...form.subjects, subject] });
               }}
-              options={(subjectCurriculum
-                ? getSubjectOptionsForCategory(subjectCurriculum)
+              options={(subjectCurricula.some((curriculum) => curriculum)
+                ? Array.from(
+                    new Set(
+                      subjectCurricula
+                        .filter((curriculum) => curriculum)
+                        .flatMap((curriculum) => getSubjectOptionsForCategory(curriculum)),
+                    ),
+                  )
                 : DEFAULT_SUBJECT_OPTIONS
               )
                 .filter((s) => !form.subjects.includes(s))
