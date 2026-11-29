@@ -4,7 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { setRuntimeBindings } from "./lib/runtime-env";
 import { runWithRequestLocale } from "./features/i18n/request-locale.server";
-import { serveWithEdgeCache, type EdgeCache } from "./lib/edge-html-cache";
+import { browserHtmlCacheControl, serveWithEdgeCache, type EdgeCache } from "./lib/edge-html-cache";
 import {
   buildLocalePath,
   parseLocalePath,
@@ -247,6 +247,20 @@ function getWaitUntil(
   return null;
 }
 
+/**
+ * Ensure an HTML document is never browser-cached across a deploy — its script
+ * tags point at hashed chunks the next deployment deletes (customer report
+ * 2026-11-29: "Importing a module script failed" on /join). Pages that opt into
+ * no-store/private keep their own value; personalised pages are left alone.
+ */
+function stampHtmlBrowserCache(response: Response): Response {
+  if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
+  if (response.headers.has("set-cookie")) return response;
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", browserHtmlCacheControl(headers.get("cache-control")));
+  return new Response(response.body, { status: response.status, headers });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
@@ -270,8 +284,10 @@ export default {
 
       const handler = await getServerEntry();
       const render = async () =>
-        normalizeCatastrophicSsrResponse(
-          await runWithRequestLocale(request, () => handler.fetch(request, env, ctx)),
+        stampHtmlBrowserCache(
+          await normalizeCatastrophicSsrResponse(
+            await runWithRequestLocale(request, () => handler.fetch(request, env, ctx)),
+          ),
         );
       const cache = getEdgeCache();
       const waitUntil = getWaitUntil(request, ctx);
