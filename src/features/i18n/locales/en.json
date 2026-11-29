@@ -1920,7 +1920,9 @@
       "photo_type_error": "Please choose a JPG or PNG image.",
       "photo_size_error": "Photo is too large. Maximum {{size}}.",
       "photo_preview_alt": "Profile photo preview",
-      "add_photo": "Add photo"
+      "add_photo": "Add photo",
+      "add_curriculum": "Add another curriculum",
+      "remove_curriculum": "Remove"
     },
     "time_zone_invalid": "Choose a valid time zone.",
     "time_zone_hint_browser": "Suggested from this browser. Please confirm.",

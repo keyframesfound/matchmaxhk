@@ -1326,7 +1326,10 @@ export function ApplicationForm({ completePending = false }: { completePending?:
   const [removedStudiedSubjects, setRemovedStudiedSubjects] = useState<string[]>([]);
   // Curriculum scope for the "Subjects Willing to Teach" picker, display
   // only; it narrows the suggestion list, never the submitted selection.
-  const [taughtCurriculum, setTaughtCurriculum] = useState("");
+  // Customer request 2026-11-29: a tutor may teach several curricula (IB + DSE);
+  // one dropdown forced them to "All curricula". Curricula are now a list and
+  // the subject offer is the union of the curricula declared.
+  const [taughtCurricula, setTaughtCurricula] = useState<string[]>([""]);
   const [qualifications, setQualifications] = useState<Qualification[]>([blankQualification()]);
   // #545: 1-click prefill from the user's Education CV (academic_records).
   const [cvPrefill, setCvPrefill] = useState<AcademicRecord[] | null>(null);
@@ -3877,20 +3880,48 @@ export function ApplicationForm({ completePending = false }: { completePending?:
                   hint="Narrow the subject list to one curriculum, Primary School, Junior Secondary, or University Admissions & Test Prep (SAT, ACT, IELTS, TOEFL, UCAT, ISAT, personal statement, interview and portfolio support)."
                   className="mb-5"
                 >
-                  <SearchableSelect
-                    value={taughtCurriculum}
-                    onChange={setTaughtCurriculum}
-                    options={[
-                      { value: "", label: "All curricula" },
-                      ...TEACHING_CURRICULA.map((curriculum) => ({
-                        value: curriculum.value,
-                        label: curriculum.label,
-                      })),
-                    ]}
-                    placeholder={t("join.form.all_curricula")}
-                    searchPlaceholder={t("join.form.search_curriculum")}
-                    className={controlClassName}
-                  />
+                  <div className="space-y-2">
+                    {taughtCurricula.map((curriculum, index) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <SearchableSelect
+                          value={curriculum}
+                          onChange={(next) =>
+                            setTaughtCurricula((prev) =>
+                              prev.map((entry, i) => (i === index ? next : entry)),
+                            )
+                          }
+                          options={[
+                            { value: "", label: t("join.form.all_curricula") },
+                            ...TEACHING_CURRICULA.map((entry) => ({
+                              value: entry.value,
+                              label: entry.label,
+                            })),
+                          ]}
+                          placeholder={t("join.form.all_curricula")}
+                          searchPlaceholder={t("join.form.search_curriculum")}
+                          className={controlClassName}
+                        />
+                        {taughtCurricula.length > 1 ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() =>
+                              setTaughtCurricula((prev) => prev.filter((_, i) => i !== index))
+                            }
+                          >
+                            {t("join.form.remove_curriculum")}
+                          </Button>
+                        ) : null}
+                      </div>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setTaughtCurricula((prev) => [...prev, ""])}
+                    >
+                      {t("join.form.add_curriculum")}
+                    </Button>
+                  </div>
                 </Field>
                 <Field
                   label={t("join.form.subjects_willing")}
@@ -3905,8 +3936,16 @@ export function ApplicationForm({ completePending = false }: { completePending?:
                     addedSubjects={base.subjectsTaught}
                     options={[
                       ...new Set([
-                        ...(taughtCurriculum
-                          ? getSubjectOptionsForCategory(taughtCurriculum)
+                        ...(taughtCurricula.some((curriculum) => curriculum)
+                          ? Array.from(
+                              new Set(
+                                taughtCurricula
+                                  .filter((curriculum) => curriculum)
+                                  .flatMap((curriculum) =>
+                                    getSubjectOptionsForCategory(curriculum),
+                                  ),
+                              ),
+                            )
                           : DEFAULT_SUBJECT_OPTIONS),
                         ...allResultSubjects,
                       ]),
