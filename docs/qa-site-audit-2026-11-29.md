@@ -81,6 +81,22 @@ any render that needs more than 10 ms. Straight after a deploy, expect a window
 where some first-time URLs answer 503; they recover as soon as one render
 succeeds, and after that the page stays up for the life of the deploy.
 
+Measured after the deploy (`365fcc1e`, 2026-11-30):
+
+```
+/en/admin/cases      10/10 200   (was 7/15 failing)   x-mm-cache MISS → HIT → HIT
+/en/account          10/10 200
+/en/calendar         10/10 200
+/en/dashboard        10/10 200   (was 2/12 failing)
+/en/tutor-requests   10/10 200
+12 never-seen tutor profiles      12/12 200   (cold renders)
+8 distinct ?q= renders, no sleep  8/8 200     (burst)
+```
+
+Also verified live in the same deploy: the homepage logs **zero** console
+warnings (the unbound `supabase.rpc` is gone), `/zh` is 98 % CJK in the server
+HTML, and the admin case desk's parent link is `wa.me/85261991509`.
+
 If that window becomes unacceptable the two honest options are (a) Workers Paid
 at $5/mo, or (b) move to a static export: prerender the marketing pages into
 `ASSETS` (free, no CPU) and move the few privileged server operations to
