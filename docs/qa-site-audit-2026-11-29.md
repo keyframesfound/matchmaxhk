@@ -306,6 +306,30 @@ case detail CR-0005), business (+ team, settings, courses, cases/new), and the
 admin console. The only 404s were URLs I invented (CR-0008 detail); the real
 links from the board and the desk resolve.
 
+## Signed-in functional pass — what actually worked
+
+Exercised end to end with the session (then restored the account to how I found it):
+
+- **Save tutor**: toggled MM-T035 off and back on via the profile button; the
+  label flips "Save tutor" ↔ "Remove from saved posts" and /en/saved-posts shows
+  "Tutors (1)" with the card. No dialog, no toast (see 19).
+- **Case Manager** (/en/calendar): month grid with per-day labels
+  ("2026-10-26, 0 lessons"), "December 2026" after Next month, Week view
+  ("Nov 23 – Nov 29, 2026", today marked), and the weekly availability grid —
+  tapping "Sun Evening" sets it to "Sun Evening Blocked" (`aria-pressed` true),
+  survives a reload, and tapping again clears it.
+- **Preferences** (/en/me): Dark mode → `html.dark`, body `#121212`,
+  theme-color `#121212`, persisted to `matchmax-theme`, inline script in
+  `<head>` so there is no flash. Currency HKD → USD persisted to
+  `matchmax.display_currency` and MM-T035's rate re-rendered as **US$51**
+  (was HK$400). Then both were set back to light/HKD.
+- **Notifications**: All / Action needed / Unread / Cases / Schedule / Ratings /
+  Account tabs render (0 items).
+- **Admin → Users**: "55 Users"; searching `zzqqxx` filters to the empty row,
+  `ryan` returns both matching accounts with email, id prefix, status and role.
+- **Mobile 390×844** on an authenticated page: `scrollWidth` 375 < 390, no
+  horizontal page scroll; top tabs and bottom bar both present.
+
 ## Checked and working
 
 Language cycle EN → zh-HK → zh-CN → EN (URL, `<html lang>`, persistence, zero
