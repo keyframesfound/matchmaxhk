@@ -626,33 +626,48 @@ export const confirmLessonParent = createServerFn({ method: "POST" })
       id: string;
       status: string;
       case_id: string;
+      sequence: number | null;
       confirmed_by_tutor_at: string | null;
-      tutoring_cases: { parent_id: string | null } | null;
-    }>(
-      db,
-      "case_lessons",
-      "id, status, case_id, confirmed_by_tutor_at, tutoring_cases(parent_id)",
-      [{ col: "id", op: "eq", value: data.lessonId }],
-    );
+    }>(db, "case_lessons", "id, status, case_id, sequence, confirmed_by_tutor_at", [
+      { col: "id", op: "eq", value: data.lessonId },
+    ]);
     const lesson = rows[0];
-    if (!lesson || lesson.tutoring_cases?.parent_id !== context.userId)
-      throw new Error("LESSON_NOT_FOUND");
+    if (!lesson) throw new Error("LESSON_NOT_FOUND");
+    // #896: either learner account (parent of record or the student owner)
+    // may confirm, same party rule as the rest of Case Manager.
+    const { partyCase } = await import("@/features/cases/case-schedule.functions");
+    const party = await partyCase(db, lesson.case_id, context.userId).catch(() => null);
+    if (party?.role !== "parent") throw new Error("LESSON_NOT_FOUND");
     if (lesson.status !== "planned") throw new Error("NOT_PLANNED");
 
     const nextStatus = lesson.confirmed_by_tutor_at ? "confirmed" : "planned";
     const { error } = await db
       .from<Row>("case_lessons")
-      .update({ confirmed_by_parent_at: new Date().toISOString(), status: nextStatus })
+      .update({
+        confirmed_by_parent_at: new Date().toISOString(),
+        status: nextStatus,
+        parent_confirm_channel: "web",
+        parent_change_requested_at: null,
+        parent_change_note: null,
+      })
       .eq("id", lesson.id);
     if (error) throw new Error(error.message);
-    // #428 Phase 1: bilateral L1/L2 confirmation milestone.
     try {
-      const { logFunnelEvent } = await import("@/features/cases/funnel-events");
-      await logFunnelEvent(
-        db,
-        { case_id: lesson.case_id, event_type: "lesson_1_confirmed" },
-        context.userId,
-      );
+      const { recordParentApproval, lessonConfirmedEvent } =
+        await import("@/features/cases/next-action.functions");
+      // #896 → #891: the parent approval itself, tagged channel=web.
+      await recordParentApproval(db, lesson, "web", context.userId);
+      // #428 Phase 1: bilateral L1/L2 milestone, now sequence-aware (it used
+      // to log lesson_1_confirmed for every lesson).
+      const milestone = nextStatus === "confirmed" ? lessonConfirmedEvent(lesson.sequence) : null;
+      if (milestone) {
+        const { logFunnelEvent } = await import("@/features/cases/funnel-events");
+        await logFunnelEvent(
+          db,
+          { case_id: lesson.case_id, event_type: milestone },
+          context.userId,
+        );
+      }
     } catch (funnelError) {
       console.warn("[parent] funnel log failed:", funnelError);
     }

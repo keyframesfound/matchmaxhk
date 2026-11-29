@@ -34,6 +34,7 @@ import { CoachingNotes } from "./coaching-notes";
 import { EditLessonsDialog } from "./edit-lessons-dialog";
 import { HeatmapSection } from "./heatmap-section";
 import { HomeworkTab } from "./homework-tab";
+import { NextActionStrip } from "./next-action-strip";
 import { LessonLogSection } from "./lesson-log-section";
 import { MeetingLink } from "./meeting-link-bar";
 import { MistakeBookSection } from "./mistake-book-tab";
@@ -246,6 +247,9 @@ export function CaseDrawer({
           canClear={isTutor || isOps}
           onSaved={onChanged}
         />
+
+        {/* #896: at most one next step for this role; hidden when nothing is due. */}
+        <NextActionStrip caseId={scheduleCase.id} onChanged={onChanged} onOpenTab={onTabChange} />
 
         <Tabs value={tab} onValueChange={(value) => onTabChange(value as CaseTab)} className="mt-4">
           <TabsList className="max-w-full justify-start overflow-x-auto">

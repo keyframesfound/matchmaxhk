@@ -688,7 +688,14 @@ function AdminLessonRow({
   });
   const confirm = useMutation({
     mutationFn: (side: "parent" | "tutor") =>
-      lessonAdminConfirm({ data: { lessonId: lesson!.id, side } }),
+      lessonAdminConfirm({
+        // #896: a desk-side parent confirm is the WhatsApp mirror.
+        data: {
+          lessonId: lesson!.id,
+          side,
+          ...(side === "parent" ? { channel: "whatsapp_staff" as const } : {}),
+        },
+      }),
     onSuccess: () => {
       toast.success(t("sor.admin_lesson_confirmed"));
       onChanged();
