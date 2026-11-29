@@ -35,18 +35,40 @@ type RoleState = { roles: AppRole[]; storedActiveRole: AccountType | null };
 
 const NO_ROLES: RoleState = { roles: [], storedActiveRole: null };
 
+type RolesAttempt = RoleState & { failed?: boolean };
+
+/**
+ * QA 2026-11-29: a failed roles query used to be indistinguishable from "this
+ * account has no roles", and every admin guard reads `!hasAnyRole([...])` as
+ * "not staff" and bounces to /dashboard. One transient error (a 503 under load,
+ * a dropped connection) therefore kicked a signed-in admin out of the console —
+ * reproduced once on /en/admin/cases. Retry before believing it; an account
+ * that genuinely has no roles returns data=[] with no error, so the common path
+ * still costs exactly one round trip.
+ */
 async function fetchRoles(userId: string): Promise<RoleState> {
-  const [rolesResult, profileResult] = await Promise.all([
-    supabase.from("user_roles").select("role").eq("user_id", userId),
-    supabase.from("profiles").select("active_role").eq("id", userId).maybeSingle(),
-  ]);
-  const roles = rolesResult.error ? [] : (rolesResult.data ?? []).map((r) => r.role as AppRole);
-  // Missing column (pre-migration) or row falls back to role-derived default.
-  const stored = profileResult.error ? null : profileResult.data?.active_role;
-  return {
-    roles,
-    storedActiveRole: stored === "parent" || stored === "tutor" ? stored : null,
+  const load = async (): Promise<RolesAttempt> => {
+    const [rolesResult, profileResult] = await Promise.all([
+      supabase.from("user_roles").select("role").eq("user_id", userId),
+      supabase.from("profiles").select("active_role").eq("id", userId).maybeSingle(),
+    ]);
+    if (rolesResult.error) return { roles: [], storedActiveRole: null, failed: true };
+    const roles = (rolesResult.data ?? []).map((r) => r.role as AppRole);
+    // Missing column (pre-migration) or row falls back to role-derived default.
+    const stored = profileResult.error ? null : profileResult.data?.active_role;
+    return {
+      roles,
+      storedActiveRole: stored === "parent" || stored === "tutor" ? stored : null,
+    };
   };
+
+  let attempt = await load();
+  for (const delayMs of [250, 750]) {
+    if (!attempt.failed) return attempt;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    attempt = await load();
+  }
+  return { roles: attempt.roles, storedActiveRole: attempt.storedActiveRole };
 }
 
 /**

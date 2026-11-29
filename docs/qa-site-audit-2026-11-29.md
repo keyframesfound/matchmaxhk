@@ -290,8 +290,10 @@ becomes "Full nameRequired".
     ("Before submitting, add: Title, Price (HKD), seller declarations, a file …").
     The only nit left is that the button is clickable rather than natively
     `disabled` (it has `aria-disabled` and 0.7 opacity).
-19c. **Notifications has no empty state**: with 0 notifications the page renders
-    its tabs and then jumps straight to the footer.
+19c. ~~Notifications has no empty state~~ — **corrected after re-testing**: it
+    renders "Nothing needs your attention / Action items and updates about your
+    cases, lessons and account will appear here." (`sor.nf_empty_*`). My first
+    probe's keyword list just missed that copy.
 19d. Admin → Users keeps the header count at "55 Users" while a search filters
     the table to 2 rows (a "2 of 55" would read better).
 20. The first-run coach-mark tour can be open at the same time as another
