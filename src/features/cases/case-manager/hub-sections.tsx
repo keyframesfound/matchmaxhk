@@ -7,6 +7,7 @@ import type {
   ScheduleCase,
 } from "@/features/cases/case-schedule.functions";
 import { isLiveCase } from "@/features/cases/sor";
+import { NextActionBadge } from "./next-action-strip";
 
 /** #636: live cases on the hub; each row opens the drawer. */
 export function ActiveCaseList({
@@ -39,6 +40,9 @@ export function ActiveCaseList({
                 <span className="text-sm font-semibold">
                   #{c.code}
                   {c.subject ? ` · ${c.subject}` : ""}
+                  <span className="ml-2 align-middle">
+                    <NextActionBadge caseId={c.id} />
+                  </span>
                   {dualRole ? (
                     <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-medium">
                       {t(c.role === "tutor" ? "case_manager.teaching" : "case_manager.learning")}

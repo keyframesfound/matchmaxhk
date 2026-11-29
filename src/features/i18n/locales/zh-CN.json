@@ -3660,7 +3660,7 @@
     "admin_lesson_date": "课堂日期",
     "admin_lesson_location": "地点或链接",
     "admin_lesson_log": "记录课堂",
-    "admin_confirm_parent": "代家长确认",
+    "admin_confirm_parent": "标记已确认（WhatsApp）",
     "admin_confirm_tutor": "代导师确认",
     "admin_no_show": "缺席",
     "admin_fee_title": "行政费（1.5 × 时薪）",
@@ -6379,5 +6379,34 @@
       }
     },
     "subject_placeholder": "例如：{{example}}"
+  },
+  "next_action": {
+    "heading": "下一步",
+    "confirm_intro": "确认第一堂时间：{{when}}",
+    "confirm_l2": "确认第二堂的新时间：{{when}}",
+    "confirm_cta": "确认此时段",
+    "change_cta": "要求改期",
+    "change_placeholder": "请填写较合适的时段（可选）",
+    "change_send": "发送给团队",
+    "change_sent": "已发送，团队会再跟你确认新时间。",
+    "confirmed": "已确认。",
+    "failed": "未能保存，请再试一次。",
+    "no_contact_details": "请勿填写电话号码或其他联络资料。",
+    "tutor_confirm": "确认你的下一堂：{{when}}",
+    "tutor_confirm_cta": "确认课堂",
+    "log_lesson": "记录 {{when}} 的课堂",
+    "log_lesson_cta": "打开时间表",
+    "homework_due": "{{day}} 到期的功课：{{title}}",
+    "homework_cta": "打开功课",
+    "next_lesson": "下一堂：{{when}}",
+    "next_lesson_topic": "下一堂：{{when}} · {{topic}}",
+    "staff_waiting": "等候家长确认：{{when}}",
+    "staff_change_requested": "家长要求改期：{{when}}",
+    "staff_whatsapp_cta": "标记已确认（WhatsApp）",
+    "due_this_week": "本周到期",
+    "badge_confirm": "确认时间",
+    "badge_homework": "功课到期",
+    "badge_waiting": "等候家长",
+    "badge_todo": "待处理"
   }
 }

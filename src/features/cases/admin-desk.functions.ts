@@ -1182,7 +1182,14 @@ export const lessonAdminLog = createServerFn({ method: "POST" })
 export const lessonAdminConfirm = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ lessonId: z.string().uuid(), side: z.enum(["parent", "tutor"]) }).parse(input),
+    z
+      .object({
+        lessonId: z.string().uuid(),
+        side: z.enum(["parent", "tutor"]),
+        // #896: the staff WhatsApp mirror for a parent who confirmed on chat.
+        channel: z.literal("whatsapp_staff").optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ context, data }): Promise<{ status: string }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -1215,6 +1222,12 @@ export const lessonAdminConfirm = createServerFn({ method: "POST" })
       [data.side === "parent" ? "confirmed_by_parent_at" : "confirmed_by_tutor_at"]:
         new Date().toISOString(),
     };
+    if (data.side === "parent") {
+      // #896: a desk-recorded parent confirm is always the WhatsApp mirror.
+      patch.parent_confirm_channel = "whatsapp_staff";
+      patch.parent_change_requested_at = null;
+      patch.parent_change_note = null;
+    }
     if (
       (data.side === "parent" && lesson.confirmed_by_tutor_at) ||
       (data.side === "tutor" && lesson.confirmed_by_parent_at)
@@ -1229,8 +1242,18 @@ export const lessonAdminConfirm = createServerFn({ method: "POST" })
       context.userId,
       lesson.status,
       String(patch.status ?? lesson.status),
-      `admin confirmed for ${data.side}`,
+      data.side === "parent"
+        ? "admin confirmed for parent (WhatsApp)"
+        : `admin confirmed for ${data.side}`,
     );
+    if (data.side === "parent") {
+      try {
+        const { recordParentApproval } = await import("@/features/cases/next-action.functions");
+        await recordParentApproval(db, lesson, "whatsapp_staff", context.userId);
+      } catch (funnelError) {
+        console.warn("[desk] parent approval not recorded:", funnelError);
+      }
+    }
     return { status: String(patch.status ?? lesson.status) };
   });
 

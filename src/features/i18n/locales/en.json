@@ -3660,7 +3660,7 @@
     "admin_lesson_date": "Lesson date",
     "admin_lesson_location": "Location or link",
     "admin_lesson_log": "Log lesson",
-    "admin_confirm_parent": "Confirm for parent",
+    "admin_confirm_parent": "Mark confirmed (WhatsApp)",
     "admin_confirm_tutor": "Confirm for tutor",
     "admin_no_show": "No-show",
     "admin_fee_title": "Admin fee (1.5 × rate)",
@@ -6379,5 +6379,34 @@
       }
     },
     "subject_placeholder": "e.g. {{example}}"
+  },
+  "next_action": {
+    "heading": "Next step",
+    "confirm_intro": "Confirm the first lesson time: {{when}}",
+    "confirm_l2": "Confirm the new Lesson 2 time: {{when}}",
+    "confirm_cta": "Confirm this time",
+    "change_cta": "Request a change",
+    "change_placeholder": "Share times that work better (optional)",
+    "change_send": "Send to our team",
+    "change_sent": "Sent. Our team will follow up with a new time.",
+    "confirmed": "Confirmed.",
+    "failed": "Couldn't save. Please try again.",
+    "no_contact_details": "Please leave out phone numbers or other contact details.",
+    "tutor_confirm": "Confirm your next lesson: {{when}}",
+    "tutor_confirm_cta": "Confirm lesson",
+    "log_lesson": "Log the lesson from {{when}}",
+    "log_lesson_cta": "Open schedule",
+    "homework_due": "Homework due {{day}}: {{title}}",
+    "homework_cta": "Open homework",
+    "next_lesson": "Next lesson: {{when}}",
+    "next_lesson_topic": "Next lesson: {{when}} · {{topic}}",
+    "staff_waiting": "Waiting for parent confirm: {{when}}",
+    "staff_change_requested": "Parent requested a change: {{when}}",
+    "staff_whatsapp_cta": "Mark confirmed (WhatsApp)",
+    "due_this_week": "Due this week",
+    "badge_confirm": "Confirm time",
+    "badge_homework": "Homework due",
+    "badge_waiting": "Waiting for parent",
+    "badge_todo": "To do"
   }
 }
