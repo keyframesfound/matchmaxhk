@@ -37,7 +37,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { requestAccountDeletion } from "@/lib/account.functions";
 import { contactFilterError } from "@/lib/contact-filter";
 import { notifyTutorPriceChange } from "@/lib/tutor-pricing.functions";
-import { DEFAULT_SUBJECT_OPTIONS } from "@/features/tutors/subjects";
+import {
+  DEFAULT_SUBJECT_OPTIONS,
+  TEACHING_CURRICULA,
+  getSubjectOptionsForCategory,
+} from "@/features/tutors/subjects";
 import {
   COURSE_GRADE_OPTIONS,
   KINDERGARTEN_TOPICS,
@@ -285,6 +289,11 @@ export function MyTutorProfileSection() {
   // #798: one-step Undo for a starter sentence appended to the bio.
   const [previousBio, setPreviousBio] = React.useState<string | null>(null);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
+  // Customer report 2026-11-29: the subject picker offered one flat list, so an
+  // IB tutor could add any curriculum's subjects (and the card then had to
+  // guess). Mirror /join step 3: pick a curriculum first, then only its
+  // subjects are offered.
+  const [subjectCurriculum, setSubjectCurriculum] = React.useState("");
   const [rates, setRates] = React.useState<RatesDraft | null>(null);
   // Issue #319 review: a mid-edit refetch (window focus, invalidation) must
   // not clobber unsaved rate edits, same race class as the #323 headline
@@ -1677,14 +1686,30 @@ export function MyTutorProfileSection() {
           <div className="space-y-2">
             <Label className="text-[color:var(--ink)]">{t("settings.my_tutor.subjects")}</Label>
             <SearchableSelect
+              value={subjectCurriculum}
+              onChange={setSubjectCurriculum}
+              options={[
+                { value: "", label: t("join.form.all_curricula") },
+                ...TEACHING_CURRICULA.map((curriculum) => ({
+                  value: curriculum.value,
+                  label: curriculum.label,
+                })),
+              ]}
+              placeholder={t("join.form.all_curricula")}
+              searchPlaceholder={t("join.form.search_curriculum")}
+            />
+            <SearchableSelect
               value=""
               onChange={(subject) => {
                 if (!subject || form.subjects.includes(subject)) return;
                 setForm({ ...form, subjects: [...form.subjects, subject] });
               }}
-              options={DEFAULT_SUBJECT_OPTIONS.filter((s) => !form.subjects.includes(s)).map(
-                (s) => ({ value: s, label: s }),
-              )}
+              options={(subjectCurriculum
+                ? getSubjectOptionsForCategory(subjectCurriculum)
+                : DEFAULT_SUBJECT_OPTIONS
+              )
+                .filter((s) => !form.subjects.includes(s))
+                .map((s) => ({ value: s, label: s }))}
               placeholder={t("settings.my_tutor.add_subject")}
             />
             {form.subjects.length > 0 ? (

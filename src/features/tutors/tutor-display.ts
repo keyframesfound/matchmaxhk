@@ -659,6 +659,21 @@ export type TutorSubjectGroup = {
  * Subjects are categorized against the canonical exam-system lists; anything
  * unmatched lands in the "other" system.
  */
+/**
+ * System-specific notation inside a subject name (customer report
+ * 2026-11-29: an IB tutor's "Math AA HL" landed in Other). HL/SL levels,
+ * IB abbreviations and DSE-only codes are intent evidence; generic words
+ * ("History") are not.
+ */
+function hasSystemNotation(subject: string): boolean {
+  return (
+    /\b(HL|SL)\b/i.test(subject) ||
+    /\bab initio\b/i.test(subject) ||
+    /\bext\s*M[12]\b/i.test(subject) ||
+    /\bBAFS\b/i.test(subject)
+  );
+}
+
 export function getTutorSubjectGroups(
   tutor: Pick<Tutor, "subjects" | "exam_results">,
 ): TutorSubjectGroup[] {
@@ -690,13 +705,22 @@ export function getTutorSubjectGroups(
 
     const matchingSystemIds = systemIdsBySubject.get(normalizeSubjectKey(subject)) ?? [];
     if (matchingSystemIds.length > 0) {
-      // Evidence only. A bare subject name that several curricula share must
-      // not be claimed under whichever system happens to list it first — that
-      // printed HKDSE / GCE rows on a card whose tutor only sits IB + IGCSE
-      // (customer report 2026-11-27). Group under "other" unless an exam
-      // result names the system; an explicit prefix is handled below.
+      // Evidence only, two rules (customer reports 2026-11-27 / 2026-11-29):
+      // 1. Multiple curricula share a GENERIC name ("History", "Mathematics")
+      //    — claim one only when an exam result names it, else "other".
+      // 2. A name carrying system-specific notation ("Chem HL", "Math AA HL",
+      //    "Ext M1", "BAFS") and listed by exactly ONE curriculum is itself
+      //    the evidence — an IB tutor's "Econ HL" must render under IB, not
+      //    Other.
       const inferredSystemId = findExamSystemForSubject(subject, tutor.exam_results);
-      const systemId = matchingSystemIds.includes(inferredSystemId) ? inferredSystemId : "other";
+      let systemId: string;
+      if (matchingSystemIds.includes(inferredSystemId)) {
+        systemId = inferredSystemId;
+      } else if (matchingSystemIds.length === 1 && hasSystemNotation(subject)) {
+        systemId = matchingSystemIds[0];
+      } else {
+        systemId = "other";
+      }
       addSubject(systemId, subject);
       continue;
     }
