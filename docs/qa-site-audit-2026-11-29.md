@@ -131,6 +131,8 @@ textbox "Fills automatically when you sign in with Google to submit"  # Email
 ```
 
 Also affected: City/locality, Time zone, Phone/WhatsApp, Graduation Year.
+`/en/business/join` has the same pattern: 6 of 17 fields unlabeled (its
+validation summary at least uses `role="alert"`).
 
 ### 8. Case-request validation is invisible to screen readers
 The error `<p>` has no id, no `role="alert"`, no `aria-live`, and the input has
