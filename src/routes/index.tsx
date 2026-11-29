@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { trackSiteEvent } from "@/features/tracking/engagement-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
@@ -541,6 +542,8 @@ function TrendingTutorsSection({
 function Landing() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  // #895: coarse first-party funnel step (no PII; see Privacy §8).
+  useEffect(() => trackSiteEvent("landing_view"), []);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const [homeSearch, setHomeSearch] = useState<HomeTutorSearchState>({});
 
@@ -754,6 +757,7 @@ function Landing() {
   }, [homeSearch]);
 
   const applyHomeSearch = (override?: Partial<HomeTutorSearchState>) => {
+    trackSiteEvent("explore_search_used");
     const next: HomeTutorSearchState = { ...homeSearch, ...override };
     if (next.mode !== "in_person") next.station = undefined;
     // #894 AC8: the landing never routes to /search; every submit (tutor

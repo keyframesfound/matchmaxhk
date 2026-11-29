@@ -1,4 +1,5 @@
 import { type MouseEvent, useEffect, type ReactNode } from "react";
+import { trackAuthStarted } from "@/features/tracking/engagement-client";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
@@ -150,6 +151,7 @@ export function AuthGateDialog({
   }, [open, pendingSave]);
 
   async function signInWithGoogle() {
+    trackAuthStarted();
     const redirect = sameOriginPath(currentPath()) ?? "/tutors";
     try {
       const { error } = await supabase.auth.signInWithOAuth({

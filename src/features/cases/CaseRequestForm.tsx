@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { trackSiteEvent } from "@/features/tracking/engagement-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -785,7 +786,13 @@ export function CaseRequestForm({
         (key === "scheduleMode" && v === "flexible"),
     );
 
+  const startedTracked = useRef(false);
   const update = (patch: Partial<FormState>) => {
+    // #895: first edit of the form = case_request_started (once per mount).
+    if (!startedTracked.current) {
+      startedTracked.current = true;
+      trackSiteEvent("case_request_started");
+    }
     const next = { ...form, ...patch };
     if (isBlankDraft(next)) clearDraft();
     else saveDraft(next);
@@ -1145,6 +1152,7 @@ export function CaseRequestForm({
       });
     },
     onSuccess: (data) => {
+      trackSiteEvent("case_request_submitted");
       clearDraft();
       setResult(data);
       onSubmitted?.(data);

@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { trackAuthStarted } from "@/features/tracking/engagement-client";
 import { localeHref } from "@/features/i18n/routing";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -79,6 +80,7 @@ function AuthPage() {
   // Providers in your Supabase project dashboard, with a Google OAuth client
   // ID/secret set there.
   async function onOAuth() {
+    trackAuthStarted();
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({

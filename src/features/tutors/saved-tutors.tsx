@@ -1,4 +1,5 @@
 import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { trackSiteEvent } from "@/features/tracking/engagement-client";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark } from "lucide-react";
@@ -124,6 +125,7 @@ export function TutorSaveButton({
     mutationFn: (nextSaved: boolean) =>
       setSavedTutor({ userId: user!.id, tutorId, saved: nextSaved }),
     onSuccess: (_data, nextSaved) => {
+      if (nextSaved) trackSiteEvent("tutor_saved");
       queryClient.setQueryData<string[]>(savedTutorsQueryKey(user?.id), (ids = []) =>
         nextSaved ? Array.from(new Set([...ids, tutorId])) : ids.filter((id) => id !== tutorId),
       );
