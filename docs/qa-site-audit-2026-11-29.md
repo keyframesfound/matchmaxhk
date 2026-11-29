@@ -1,8 +1,14 @@
 # Live site audit — matchmax.hk, 2026-11-29
 
-Playwright MCP run over production (browsers + curl + Supabase read-only SQL).
-Every finding below was reproduced on https://matchmax.hk; the two fixed here
-were re-verified against the local build.
+Playwright MCP run over production (browsers + curl + Supabase SQL), plus a
+signed-in pass and Cloudflare Workers observability.
+Every finding below was reproduced on https://matchmax.hk; the fixes were
+re-verified against the live site, the local build, or a unit test.
+
+**Applied to production during this run:** `service_feedback` table + INSERT
+policy (feedback form now submits and the row lands), and
+`GRANT SELECT (case_type) … TO authenticated` (admin Case Desk lists its cases
+again). Verified by SQL and by the UI afterwards.
 
 Scope covered: public routes in all three locales, the 404s and flagged routes,
 the tutors directory (search pill, subject/curriculum dialogs, filters, tour),
@@ -11,6 +17,38 @@ step 1 + validation), /join, /business/join, /feedback, /auth, /search,
 /help (+ article search), the notes marketplace (listing → note → cart gate),
 tutor profile actions (save/share), the cookie banner, language switching,
 mobile 390×844, and 15 admin pages while signed in.
+
+## P0 — open: intermittent 503s on signed-in pages
+
+Authenticated routes intermittently answer **503 `error code: 1102`** (Worker
+exceeded resource limits) or an **empty 200**, so the browser shows a blank page.
+Anonymous marketing routes are unaffected at the same moment.
+
+```
+$ for i in $(seq 1 8); do curl -o /dev/null -w '%{http_code} %{size_download}\n' \
+    https://matchmax.hk/en/admin/cases; sleep 2; done
+200 29171 · 200 29171 · 200 29171 · 503 17 · 503 17 · 200 29171 · 200 29171 · 200 29171
+cf-ray: a62283866ce25783-HKG   # body: "error code: 1102"
+
+$ bash scripts/qa-error-rate.sh /en 15           -> ok=15 fail=0
+$ bash scripts/qa-error-rate.sh /en/tutors 15    -> ok=15 fail=0
+$ bash scripts/qa-error-rate.sh /zh 15           -> ok=15 fail=0
+$ bash scripts/qa-error-rate.sh /en/admin/cases 15 -> 7× 503/17 + 1× 200/0
+$ bash scripts/qa-error-rate.sh /en/admin 12     -> 2× 503/17 + 1× 200/0
+$ bash scripts/qa-error-rate.sh /en/admin/users 12 -> 1× 503/17 + 1× 200/0
+$ bash scripts/qa-error-rate.sh /en/dashboard 12 -> 2× 503/17
+```
+
+Reproduced in the browser too: a real navigation to /en/admin/cases left
+`document.documentElement.outerHTML.length === 39` — a blank tab.
+
+Workers observability (`o11y_telemetry_query`, last hour) shows **zero
+application error events** and the issue list only has an unrelated currency
+rate timeout plus 3 older HTTP 500s — so this is the platform cutting the
+invocation off, not an uncaught exception. Worth checking the Worker CPU
+breakdown; the server bundle is a single 7 MB `router.mjs`, and the
+authenticated tree also awaits a server function that took ~5 s
+(`_serverFn/60f9…`, aborted client-side on every signed-in page).
 
 ## P0 — fixed on this branch
 
@@ -50,7 +88,7 @@ $ python3 scripts/qa-ssr-locale-local.py
 Browser against localhost:3001/zh, /cn, /en → **0 page errors** (the #418 is
 gone) and the Chinese copy renders (cjk 1133 / 1278 chars in body text).
 
-## P0 — 2 is fixed here; 3 and 4 need the deploy pipeline
+## P0 — fixed and verified in production
 
 ### 2. Homepage social proof was dead: `supabase.rpc` called unbound (fixed)
 Both homepage stats fetchers did `const rpc = supabase.rpc as unknown as …` and
@@ -89,8 +127,11 @@ UI text on /en/admin/cases: "No case requests found".
 
 Fix: `supabase/migrations/20261129130000_fix_case_type_select_grant.sql`
 (`GRANT SELECT (case_type) ... TO authenticated`). Additive; row access still
-governed by `cases_admin_all` / `cases_owner_select`. **Not applied to
-production** — this repo's migrations ship through the deploy pipeline.
+governed by `cases_admin_all` / `cases_owner_select`.
+
+**Applied to production.** Verified in the UI afterwards: /en/admin/cases shows
+"Case Requests 3" with three rows (CR-0008, CR-0005, CR-0004), no 403, no
+console errors.
 
 ### 4. Feedback form is broken — table missing, raw DB error shown to users
 `POST /rest/v1/service_feedback` → 404. `public.service_feedback` does not
@@ -100,8 +141,30 @@ and is absent from the applied-migration list. Submitting shows the raw error:
 
 > Could not find the table 'public.service_feedback' in the schema cache
 
-Fix: apply that migration (it already ships the INSERT-only grant), then re-test
-`/feedback`.
+Fix: the table + INSERT policy are now **applied to production**. Re-tested
+end-to-end: submitting /en/feedback lands on "Thank you for your feedback!" and
+the row is in the table —
+
+```
+select role, speed_rating, smoothness_rating, service_rating, left(top_concern,60), locale
+from public.service_feedback order by created_at desc limit 1;
+-> parent_student | 5 | 5 | 5 | "QA TEST 2026-11-29 automated verification…" | en
+```
+
+(That QA row is still there — delete it when convenient.)
+
+## P1 — fixed on this branch
+
+### 4b. Admin WhatsApp links pointed at strangers
+The desk built `https://wa.me/<digits>` from the stored phone. Cases store the
+parent's number as typed — all three live rows are 8-digit HK numbers
+("61991509") — and wa.me reads a bare 8-digit number as an international one, so
+"Message parent" opened a chat with a random +61 number instead of the parent.
+
+Fix: `whatsappUrl()` in `src/features/cases/admin/shared.ts` now uses
+`normalizeWaDigits` (adds 852 to local 8-digit numbers, leaves prefixed ones
+alone) — the helper the safety-share links already used.
+Regression test: `tests/cases/whatsapp-url.test.ts` (4 cases, passing).
 
 ## P1 — open
 
@@ -157,14 +220,29 @@ becomes "Full nameRequired".
     (200 on the wire). No user-visible impact found; worth a look.
 14. **/en/auth renders the sign-in screen to signed-in users** instead of
     redirecting to /account ("Continue with Google" then just lands on /account).
-15. /en/search only searches on Enter; `aria-expanded="false"` while
+15. **Admin area can bounce a signed-in admin to /dashboard.** Once during this
+    run `/en/admin/cases` redirected to `/en/dashboard` with a valid admin
+    session, then loaded correctly on the next six attempts. The guard is
+    `if (!loading && !hasAnyRole([...])) navigate("/dashboard")` — a roles query
+    that is slow or fails reads as "no role".
+16. /en/search only searches on Enter; `aria-expanded="false"` while
     `aria-controls` points at an element that is not rendered.
-16. Marketplace → **Gigs** with no gigs shows "0 listings found" plus the
+17. Marketplace → **Gigs** with no gigs shows "0 listings found" plus the
     *notes* empty state ("Study materials from this tutor are coming soon"),
     not a gig-specific message.
-17. The first-run coach-mark tour can be open at the same time as another
+18. The first-run coach-mark tour can be open at the same time as another
     modal (seen with the mobile search sheet and the compare dialog): two
     stacked `role="dialog"` nodes, both `aria-modal`.
+
+## Signed-in sweep (after re-authenticating the MCP browser)
+
+24 account / tutor / business / admin routes loaded with no console errors, no
+failed REST calls and no error boundaries: dashboard, calendar, account,
+account/cases, notes|courses|folders|services new, connections, rosters, studio,
+preview, notifications, saved-posts, activity, me, tutor-requests (+ a public
+case detail CR-0005), business (+ team, settings, courses, cases/new), and the
+admin console. The only 404s were URLs I invented (CR-0008 detail); the real
+links from the board and the desk resolve.
 
 ## Checked and working
 

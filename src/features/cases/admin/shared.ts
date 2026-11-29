@@ -1,4 +1,5 @@
 import type { PriorityTier } from "@/features/cases/priority-tier";
+import { normalizeWaDigits } from "@/features/safety/safety-share";
 
 export type CaseStatus =
   | "new"
@@ -203,8 +204,13 @@ export const STUDENT_GENDER_LABEL: Record<string, string> = {
 };
 
 export function whatsappUrl(phone: string): string {
-  const digits = phone.replace(/[^\d]/g, "");
-  return `https://wa.me/${digits}`;
+  // QA fix (2026-11-29): cases store the parent's number exactly as typed, and
+  // most are 8-digit local HK numbers ("61991509"). Digits-only produced
+  // https://wa.me/61991509, which WhatsApp resolves as an international number
+  // (+61 …) — staff would open a chat with a stranger. normalizeWaDigits adds
+  // the 852 prefix for local 8-digit numbers and leaves already-prefixed ones
+  // alone (same helper the safety-share links use).
+  return `https://wa.me/${normalizeWaDigits(phone)}`;
 }
 
 export function formatBudget(min: number | null, max: number | null): string {
