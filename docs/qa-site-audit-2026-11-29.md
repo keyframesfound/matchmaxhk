@@ -18,11 +18,47 @@ step 1 + validation), /join, /business/join, /feedback, /auth, /search,
 tutor profile actions (save/share), the cookie banner, language switching,
 mobile 390×844, and 15 admin pages while signed in.
 
-## P0 — open: intermittent 503s on signed-in pages
+## P0 — Workers **Free** CPU limit (root cause found; mitigation landed)
 
-Authenticated routes intermittently answer **503 `error code: 1102`** (Worker
-exceeded resource limits) or an **empty 200**, so the browser shows a blank page.
-Anonymous marketing routes are unaffected at the same moment.
+Cloudflare notified the account on 2026-11-29: *"Your Workers hit the free tier
+CPU time limit at least 1,000+ times in the past 24 hours."* **Workers Free
+allows 10 ms CPU per invocation**, which a React server render does not fit in,
+so any request that actually renders dies mid-flight:
+
+```
+Error 1102 Ray ID: a62288925a85e2e4 • 2026-11-29 15:09:26 UTC
+Worker exceeded resource limits
+```
+
+It hits pages *and* server functions — a signed-in console log showed
+`503` on `/en/tutor-requests`, `/en/me`, and on POSTs to
+`/_serverFn/8f57…` and `/_serverFn/82ea…`, so the "slow/aborted server
+function" seen earlier was the CPU kill, not latency.
+
+**Why cached pages survive:** the edge HTML cache (`serveWithEdgeCache`) answers
+from the Workers Cache API without rendering —
+
+```
+/en          x-mm-cache: MISS · HIT · HIT · HIT
+/zh          x-mm-cache: MISS · HIT · HIT · HIT
+/en/tutors   x-mm-cache: STALE (served continuously)
+```
+
+so a successful render keeps the page alive for FRESH 5 min + STALE 1 h. Failure
+clusters happen when the cache entry expires and the refresh render is killed.
+
+**Mitigation landed** (commit `perf(cache)`): app shells are no longer excluded
+from the cache. Every `_authenticated` route is `ssr: false`, so its HTML is the
+same anonymous shell for everyone; re-rendering it per request was a large slice
+of the burnt CPU (admin, account, calendar, dashboard, notifications …). The
+per-response guards keep that safe: anything with `Set-Cookie` or an explicit
+`private`/`no-store` Cache-Control is never stored.
+
+**The real fix is upgrading to Workers Paid** (5 min CPU per request). No amount
+of tuning makes a React SSR fit in 10 ms; the cache only reduces how often we
+pay it.
+
+## P0 — intermittent 503s on signed-in pages (same cause, measured)
 
 ```
 $ for i in $(seq 1 8); do curl -o /dev/null -w '%{http_code} %{size_download}\n' \
@@ -247,6 +283,15 @@ becomes "Full nameRequired".
     ranges on that page.
 19. Saving an internal case note shows no confirmation toast (the note does
     save; verified in `case_notes` and then deleted).
+19b. **Studio "Publish" is a silent no-op** on an empty form: the button carries
+    `aria-disabled="true"` but is not natively disabled, keeps
+    `pointer-events: auto` at 0.7 opacity, and clicking it produces no toast, no
+    field errors, no scroll — nothing. Same family as the notes "Add to cart"
+    no-op.
+19c. **Notifications has no empty state**: with 0 notifications the page renders
+    its tabs and then jumps straight to the footer.
+19d. Admin → Users keeps the header count at "55 Users" while a search filters
+    the table to 2 rows (a "2 of 55" would read better).
 20. The first-run coach-mark tour can be open at the same time as another
     modal (seen with the mobile search sheet and the compare dialog): two
     stacked `role="dialog"` nodes, both `aria-modal`.
