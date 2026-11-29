@@ -58,6 +58,36 @@ per-response guards keep that safe: anything with `Set-Cookie` or an explicit
 of tuning makes a React SSR fit in 10 ms; the cache only reduces how often we
 pay it.
 
+### Free-plan hardening (owner chose not to pay, 2026-11-30)
+
+Three changes, all in `src/lib/edge-html-cache.ts` + `src/server.ts`:
+
+1. **App shells are cached** (`PRIVATE_PREFIXES` emptied). Signed-in routes are
+   `ssr: false`, so their HTML is identical for every visitor; re-rendering it
+   was pure CPU burn. Per-response guards still block `Set-Cookie` and
+   `private`/`no-store` responses.
+2. **Never block a visitor on a re-render.** The old code awaited a fresh render
+   once the cached copy passed one hour, so every page degraded to 503 an hour
+   after its last successful render. Now the cached copy is served (up to
+   `MAX_STALE_SECONDS`, 7 days) and the refresh runs in `waitUntil` — a killed
+   background render is invisible to the visitor. Per-isolate debounce (5 min)
+   stops a crawler burst from firing one render per request.
+3. **One retry** when a cold render fails hard, so a transient Supabase/network
+   error does not both 500 the visitor and leave the cache empty.
+
+What this does NOT fix: the very first render of a URL after each deploy is
+still exposed, because the cache key embeds the build id and Workers Free kills
+any render that needs more than 10 ms. Straight after a deploy, expect a window
+where some first-time URLs answer 503; they recover as soon as one render
+succeeds, and after that the page stays up for the life of the deploy.
+
+If that window becomes unacceptable the two honest options are (a) Workers Paid
+at $5/mo, or (b) move to a static export: prerender the marketing pages into
+`ASSETS` (free, no CPU) and move the few privileged server operations to
+Supabase Edge Functions, which the existing Supabase plan already covers.
+Attaching a `Cloudflare_One` account note is not needed for (b) — it is a
+branch-sized migration, not a config flip.
+
 ## P0 — intermittent 503s on signed-in pages (same cause, measured)
 
 ```

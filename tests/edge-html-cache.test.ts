@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   FRESH_SECONDS,
+  MAX_STALE_SECONDS,
   STALE_SECONDS,
   isCacheablePageRequest,
   serveWithEdgeCache,
@@ -128,7 +129,29 @@ describe("serveWithEdgeCache", () => {
     expect(await after.text()).toBe("v2");
   });
 
-  it("re-renders in the request once the stale window has passed", async () => {
+  it("keeps serving a cached page past STALE_SECONDS instead of blocking on a render", async () => {
+    const cache = memoryCache();
+    const ctx = setup("/en/tutors");
+    await serveWithEdgeCache({ ...ctx, cache, render: async () => html("v1"), now: () => 0 });
+    await ctx.flush();
+
+    // On Workers Free a blocking render is what gets killed (error 1102), so a
+    // page that already rendered must stay up while the refresh happens in the
+    // background — even long past the old one-hour window.
+    const render = vi.fn(async () => html("v2"));
+    const late = await serveWithEdgeCache({
+      ...ctx,
+      cache,
+      render,
+      now: () => (STALE_SECONDS + 1) * 1000,
+    });
+    expect(await late.text()).toBe("v1");
+    expect(late.headers.get("x-mm-cache")).toBe("STALE");
+    await ctx.flush();
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders in the request only past MAX_STALE_SECONDS", async () => {
     const cache = memoryCache();
     const ctx = setup("/en/tutors");
     await serveWithEdgeCache({ ...ctx, cache, render: async () => html("v1"), now: () => 0 });
@@ -138,7 +161,7 @@ describe("serveWithEdgeCache", () => {
       ...ctx,
       cache,
       render: async () => html("v2"),
-      now: () => (STALE_SECONDS + 1) * 1000,
+      now: () => (MAX_STALE_SECONDS + 1) * 1000,
     });
     expect(await expired.text()).toBe("v2");
     expect(expired.headers.get("x-mm-cache")).toBe("MISS");

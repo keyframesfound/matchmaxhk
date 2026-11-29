@@ -13,7 +13,31 @@
 import { parseLocalePath } from "@/features/i18n/routing";
 
 export const FRESH_SECONDS = 5 * 60;
+/** Kept for the tests/back-compat; the served-stale ceiling is MAX_STALE_SECONDS. */
 export const STALE_SECONDS = 60 * 60;
+/**
+ * How long a cached page may be served without a successful re-render. The
+ * cache key embeds the build id, so a deploy resets it long before this; the
+ * ceiling only stops a permanently-stuck entry from living forever.
+ */
+export const MAX_STALE_SECONDS = 7 * 24 * 60 * 60;
+/**
+ * Best-effort per-isolate debounce for background re-renders: a crawl burst
+ * must not fire one render per request (each one burns CPU that Workers Free
+ * does not have). Isolates are short-lived, so this is a pressure valve, not a
+ * guarantee — the cached copy is served either way.
+ */
+const REFRESH_DEBOUNCE_MS = 5 * 60 * 1000;
+
+const lastRefreshAttempt = new Map<string, number>();
+
+function shouldAttemptRefresh(url: string, nowMs: number): boolean {
+  const last = lastRefreshAttempt.get(url);
+  if (last !== undefined && nowMs - last < REFRESH_DEBOUNCE_MS) return false;
+  if (lastRefreshAttempt.size > 200) lastRefreshAttempt.clear();
+  lastRefreshAttempt.set(url, nowMs);
+  return true;
+}
 
 const CACHED_AT_HEADER = "x-mm-cached-at";
 const ORIGIN_CACHE_CONTROL_HEADER = "x-mm-origin-cache-control";
@@ -139,17 +163,34 @@ export async function serveWithEdgeCache(options: {
   if (cached) {
     const ageMs = now() - Number(cached.headers.get(CACHED_AT_HEADER) ?? 0);
     if (ageMs <= FRESH_SECONDS * 1000) return toServed(cached, "HIT");
-    if (ageMs <= STALE_SECONDS * 1000) {
-      waitUntil(
-        renderAndStore(render, cache, key, now())
-          .then(({ stored }) => stored)
-          .catch(logCacheError),
-      );
+    // Free-plan CPU hardening (2026-11-30): once a page is in the cache, NEVER
+    // block a visitor on a render again. The old code awaited a fresh render
+    // once the copy passed STALE_SECONDS, and on Workers Free a render is what
+    // gets killed with 1102 — so an hour after the last successful render every
+    // request turned into a 503, and the next ones could not repopulate the
+    // cache either. Serving the cached copy and refreshing in the background
+    // makes a page that rendered once stay up for as long as the deploy lives;
+    // when the background render is killed, nothing user-visible happens.
+    if (ageMs <= MAX_STALE_SECONDS * 1000) {
+      if (shouldAttemptRefresh(key.url, now())) {
+        waitUntil(
+          renderAndStore(render, cache, key, now())
+            .then(({ stored }) => stored)
+            .catch(logCacheError),
+        );
+      }
       return toServed(cached, "STALE");
     }
   }
 
-  const { response, stored } = await renderAndStore(render, cache, key, now());
+  // One retry on a hard failure: a cold render is the most expensive thing this
+  // Worker does, and a transient Supabase/network error would otherwise hand a
+  // 500 page to the visitor AND leave the cache empty for the next one.
+  let rendered = await renderAndStore(render, cache, key, now());
+  if (rendered.response.status >= 500) {
+    rendered = await renderAndStore(render, cache, key, now());
+  }
+  const { response, stored } = rendered;
   if (stored) waitUntil(stored);
   const headers = new Headers(response.headers);
   headers.set(CACHE_STATUS_HEADER, "MISS");
