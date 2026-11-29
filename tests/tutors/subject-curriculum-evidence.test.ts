@@ -24,6 +24,35 @@ describe("getTutorSubjectGroups — curriculum claims need evidence (customer re
     expect(groups).toEqual([{ systemId: "dse", subjects: ["History"] }]);
   });
 
+  it("groups notation-bearing subjects unique to one curriculum under it (IB abbreviations)", () => {
+    // Customer report 2026-11-29: an IB tutor's card showed
+    // "Other: Econ HL, Business Management HL, Chem HL, Geog HL, Math AA HL"
+    // — these names are listed only by IB and carry HL notation.
+    const groups = getTutorSubjectGroups(
+      tutorWith([
+        "Econ HL",
+        "Business Management HL",
+        "Chem HL",
+        "Geog HL",
+        "Math AA HL",
+        "Math AI HL",
+      ]),
+    );
+    expect(groups).toEqual([
+      {
+        systemId: "ib",
+        subjects: [
+          "Econ HL",
+          "Business Management HL",
+          "Chem HL",
+          "Geog HL",
+          "Math AA HL",
+          "Math AI HL",
+        ],
+      },
+    ]);
+  });
+
   it("keeps explicit subject prefixes (e.g. 'IB Biology')", () => {
     const groups = getTutorSubjectGroups(tutorWith(["IB Biology"]));
     expect(groups).toEqual([{ systemId: "ib", subjects: ["Biology"] }]);
