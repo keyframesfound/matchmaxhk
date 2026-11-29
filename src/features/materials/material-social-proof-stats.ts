@@ -36,7 +36,10 @@ export async function fetchMaterialPublicCounts(
   const unique = Array.from(new Set(ids.filter((id) => Boolean(id)))).slice(0, MAX_IDS);
   if (unique.length === 0) return new Map();
   try {
-    const rpc = supabase.rpc as unknown as PublicCountsRpc;
+    // QA fix (2026-11-29): same unbound-method bug as most-requested-stats —
+    // supabase.rpc read detached from its client threw on `this.rest`, so
+    // note cards never showed sales/save counts. Bind the receiver.
+    const rpc = supabase.rpc.bind(supabase) as unknown as PublicCountsRpc;
     const { data, error } = await rpc("get_material_public_counts", { p_ids: unique });
     if (error) throw error;
     if (!Array.isArray(data)) return new Map();

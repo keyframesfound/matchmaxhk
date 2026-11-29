@@ -50,9 +50,31 @@ $ python3 scripts/qa-ssr-locale-local.py
 Browser against localhost:3001/zh, /cn, /en → **0 page errors** (the #418 is
 gone) and the Chinese copy renders (cjk 1133 / 1278 chars in body text).
 
-## P0 — diagnosed, needs the migration applied
+## P0 — 2 is fixed here; 3 and 4 need the deploy pipeline
 
-### 2. Admin Case Desk is down: 403 on `tutoring_cases`, desk shows "No case requests found"
+### 2. Homepage social proof was dead: `supabase.rpc` called unbound (fixed)
+Both homepage stats fetchers did `const rpc = supabase.rpc as unknown as …` and
+then called `rpc(...)`. Detached from its client, supabase-js reaches
+`this.rest` on `undefined`, so **every** homepage load threw and fell back:
+
+```
+[most-requested] get_tutor_public_stats unavailable; rail keeps existing ranking
+  TypeError: Cannot read properties of undefined (reading 'rest')
+[materials] get_material_public_counts unavailable; cards fall back to New release
+  TypeError: Cannot read properties of undefined (reading 'rest')
+```
+
+Consequence: "Most Requested Tutors This Week" never used its demand ranking and
+note cards never showed sales/save counts (always "New release").
+
+Fix: `supabase.rpc.bind(supabase)` in `src/features/tutors/most-requested-stats.ts`
+and `src/features/materials/material-social-proof-stats.ts`.
+
+Verified: production still logs both warnings on every `/en` load; localhost
+with the fix logs neither (only the expected local `SUPABASE_SERVICE_ROLE_KEY`
+warning) and the rail renders.
+
+### 3. Admin Case Desk is down: 403 on `tutoring_cases`, desk shows "No case requests found"
 `/en/admin/cases` requests `case_type` via `ADMIN_CASE_SELECT_COLUMNS`, but the
 per-column SELECT grant for `authenticated` never included it. PostgREST fails
 the whole request when one column is unreadable, and there are 3 rows in the
@@ -70,7 +92,7 @@ Fix: `supabase/migrations/20261129130000_fix_case_type_select_grant.sql`
 governed by `cases_admin_all` / `cases_owner_select`. **Not applied to
 production** — this repo's migrations ship through the deploy pipeline.
 
-### 3. Feedback form is broken — table missing, raw DB error shown to users
+### 4. Feedback form is broken — table missing, raw DB error shown to users
 `POST /rest/v1/service_feedback` → 404. `public.service_feedback` does not
 exist in the production database, although
 `supabase/migrations/20260930140000_create_service_feedback.sql` is in the repo
@@ -83,20 +105,22 @@ Fix: apply that migration (it already ships the INSERT-only grant), then re-test
 
 ## P1 — open
 
-### 4. A subject picked on /tutors filters results but never reaches the URL
+### 5. Every filter picked on /tutors filters results but never reaches the URL
 Pick IB → DP 1, then Subject → Math AI SL: the count drops 67 → 11 and the
 segment shows "Math AI SL", but the URL stays `?category=IB&grade=DP+1`, and the
 applied-filter ribbon still lists only "IB, DP 1". Reload → back to 67 results.
 Pressing the page's Search button does commit it (`?subject=Math+AI+SL`), so the
-draft/applied states are out of sync on this surface.
+draft/applied states are out of sync on this surface. Same for the Filters
+dialog: ticking "Online" moved the count 68 → 67 while the URL stayed put, so
+the applied-filter ribbon disagrees with the results on screen.
 
-### 5. Visiting a locale URL never adopts it as the saved language
+### 6. Visiting a locale URL never adopts it as the saved language
 Explicit switch to zh-HK, then hard-load https://matchmax.hk/en: the page renders
 English but `matchmax.locale` still reads `zh-HK` (reproduced three times).
 `persistUrlLocaleChoice` is documented to treat the URL as the newest intent;
 on document loads it does not.
 
-### 6. Tutor application: 7 of 23 step-1 fields have no programmatic label
+### 7. Tutor application: 7 of 23 step-1 fields have no programmatic label
 Labels are siblings without `for`/id and inputs have no `aria-label`, so the
 accessible name is the placeholder. The a11y tree shows:
 
@@ -108,7 +132,7 @@ textbox "Fills automatically when you sign in with Google to submit"  # Email
 
 Also affected: City/locality, Time zone, Phone/WhatsApp, Graduation Year.
 
-### 7. Case-request validation is invisible to screen readers
+### 8. Case-request validation is invisible to screen readers
 The error `<p>` has no id, no `role="alert"`, no `aria-live`, and the input has
 no `aria-describedby`, so "Please enter a valid WhatsApp number" is never
 announced. The "Required" marker is inside the `<label>`, so the field's name
@@ -116,20 +140,29 @@ becomes "Full nameRequired".
 
 ## P2 — open
 
-8. **Notes "Add to cart" is a silent no-op** until both legal checkboxes are
+9. **The Filters dialog has no accessible name** — `role="dialog"`
+   `aria-modal="true"` with no `aria-label`/`aria-labelledby` and no heading, and
+   its close button is labelled **"Close search"** inside a *Filters* sheet.
+10. **Notes "Add to cart" is a silent no-op** until both legal checkboxes are
    ticked: the button stays enabled, nothing is highlighted, no toast. With the
    boxes ticked the sign-in gate appears correctly.
-9. **Curriculum chips lack `aria-pressed`** in the Curriculum & Grade dialog
+11. **Curriculum chips lack `aria-pressed`** in the Curriculum & Grade dialog
    (grade chips have it), so the selection is not programmatically determinable.
-10. **Silent sign-out**: a 400 on `/auth/v1/token?grant_type=refresh_token`
+12. **Silent sign-out**: a 400 on `/auth/v1/token?grant_type=refresh_token`
     removes the stored session with no message; the user is dumped to the
     sign-in screen mid-session.
-11. `_serverFn/60f9…` is aborted after ~5s on every authenticated page
+13. `_serverFn/60f9…` is aborted after ~5s on every authenticated page
     (200 on the wire). No user-visible impact found; worth a look.
-12. **/en/auth renders the sign-in screen to signed-in users** instead of
+14. **/en/auth renders the sign-in screen to signed-in users** instead of
     redirecting to /account ("Continue with Google" then just lands on /account).
-13. /en/search only searches on Enter; `aria-expanded="false"` while
+15. /en/search only searches on Enter; `aria-expanded="false"` while
     `aria-controls` points at an element that is not rendered.
+16. Marketplace → **Gigs** with no gigs shows "0 listings found" plus the
+    *notes* empty state ("Study materials from this tutor are coming soon"),
+    not a gig-specific message.
+17. The first-run coach-mark tour can be open at the same time as another
+    modal (seen with the mobile search sheet and the compare dialog): two
+    stacked `role="dialog"` nodes, both `aria-modal`.
 
 ## Checked and working
 

@@ -51,7 +51,11 @@ export async function fetchTutorPublicStats(
 ): Promise<TutorPublicStats[]> {
   if (tutorIds.length === 0) return [];
   try {
-    const rpc = supabase.rpc as unknown as PublicStatsRpc;
+    // QA fix (2026-11-29): calling supabase.rpc detached from its client lost
+    // `this` inside supabase-js (this.rest) and threw "Cannot read properties
+    // of undefined (reading 'rest')" on EVERY homepage load, so the rail always
+    // fell back and the demand badges never rendered. Bind the receiver.
+    const rpc = supabase.rpc.bind(supabase) as unknown as PublicStatsRpc;
     const { data, error } = await rpc("get_tutor_public_stats", {
       p_tutor_ids: [...tutorIds],
     });
