@@ -61,9 +61,11 @@ const PAGES = [
 /** Server routes whose response is not HTML; written at the path itself. */
 const FILES = ["/sitemap.xml"];
 
-const PAGE_TIMEOUT_MS = 20_000;
-const SHELL_TIMEOUT_MS = 20_000;
-const READY_TIMEOUT_MS = 90_000;
+const PAGE_TIMEOUT_MS = 30_000;
+const SHELL_TIMEOUT_MS = 30_000;
+// Booting workerd behind a loaded machine can take well over a minute; this is
+// only the "is it listening yet" gate, not a render budget.
+const READY_TIMEOUT_MS = 180_000;
 const TOTAL_BUDGET_MS = 8 * 60_000;
 
 function log(message) {
@@ -178,20 +180,10 @@ async function main() {
       log(`shell failed (${error.message}); the deploy will have no app shell`);
     }
 
-    for (const path of PAGES) {
-      if (Date.now() - startedAt > TOTAL_BUDGET_MS) {
-        skipped.push(`${path} (budget)`);
-        continue;
-      }
-      try {
-        const { body } = await fetchPage(path, PAGE_TIMEOUT_MS);
-        await write(`${path.replace(/^\//, "")}/index.html`, body);
-        written += 1;
-      } catch (error) {
-        skipped.push(`${path} (${error.message})`);
-      }
-    }
-
+    // Files before pages: sitemap.xml is small and the only non-HTML route, and
+    // a slower page earlier in the list must not starve it. A missing sitemap
+    // is worse than a missing marketing page, because the shell would be served
+    // in its place (HTML at an .xml URL).
     for (const path of FILES) {
       if (Date.now() - startedAt > TOTAL_BUDGET_MS) {
         skipped.push(`${path} (budget)`);
@@ -200,6 +192,20 @@ async function main() {
       try {
         const { body } = await fetchPage(path, PAGE_TIMEOUT_MS);
         await write(path.replace(/^\//, ""), body);
+        written += 1;
+      } catch (error) {
+        skipped.push(`${path} (${error.message})`);
+      }
+    }
+
+    for (const path of PAGES) {
+      if (Date.now() - startedAt > TOTAL_BUDGET_MS) {
+        skipped.push(`${path} (budget)`);
+        continue;
+      }
+      try {
+        const { body } = await fetchPage(path, PAGE_TIMEOUT_MS);
+        await write(`${path.replace(/^\//, "")}/index.html`, body);
         written += 1;
       } catch (error) {
         skipped.push(`${path} (${error.message})`);
