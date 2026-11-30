@@ -150,8 +150,17 @@ function getTrailingSlashRedirect(request: Request): Response | null {
   // Never touch asset and file requests: /assets/ and /sitemap.xml style paths.
   if (looksLikeFilePath(pathname)) return null;
 
-  url.pathname = pathname.replace(/\/+$/, "");
-  return Response.redirect(url.toString(), 308);
+  // Path-only Location, like the locale redirects below: an absolute URL built
+  // from the inbound host breaks behind a proxy that reports a different
+  // host/port (the TanStack prerenderer proxies through localhost and turned
+  // "http://localhost:3001/en" into "http://localhost:3001:3001/en").
+  return new Response(null, {
+    status: 308,
+    headers: {
+      Location: url.pathname.replace(/\/+$/, "") + url.search,
+      "Cache-Control": "public, max-age=3600",
+    },
+  });
 }
 
 function getLocaleRedirect(request: Request): Response | null {
