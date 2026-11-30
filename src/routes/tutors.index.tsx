@@ -9,10 +9,11 @@ import {
   priceFit,
 } from "@/features/tutors/explore-filters";
 import { trackSiteEvent } from "@/features/tracking/engagement-client";
+import { commitDraftToSearch, FILTER_URL_COMMIT_MS } from "@/features/search/draft-commit";
 import { rememberSimilarContext, similarFiltersFromSearch } from "@/features/tutors/similar-tutors";
 import { cn } from "@/lib/utils";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -314,6 +315,27 @@ function TutorsDirectory() {
       return next;
     });
   };
+
+  // QA 2026-11-30: the directory filters live from `draft`, but the URL (and so
+  // reload, Back, the applied-filter ribbon and any shared link) used to wait
+  // for the Search button. Commit the draft once it settles instead. Keys come
+  // from the schema, so a new filter param is covered automatically.
+  const filterKeys = useMemo(() => Object.keys(searchSchema.shape), []);
+  const searchRef = useRef(search);
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    searchRef.current = search;
+    navigateRef.current = navigate;
+  }, [search, navigate]);
+  useEffect(() => {
+    const { next, changed } = commitDraftToSearch(searchRef.current, draft, filterKeys);
+    if (!changed) return;
+    const timer = setTimeout(() => {
+      trackSiteEvent("explore_search_used");
+      void navigateRef.current({ search: next, replace: true });
+    }, FILTER_URL_COMMIT_MS);
+    return () => clearTimeout(timer);
+  }, [draft, filterKeys]);
 
   const { data: tutors = [], isLoading } = useQuery({
     queryKey: ["tutors", "published"],

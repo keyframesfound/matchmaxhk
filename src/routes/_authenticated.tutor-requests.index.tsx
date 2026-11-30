@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { formatPostedAgo } from "@/lib/relative-time";
+import { commitDraftToSearch, FILTER_URL_COMMIT_MS } from "@/features/search/draft-commit";
 import {
   canonicalUrl,
   currentSeoLocale,
@@ -105,6 +106,34 @@ import {
 } from "@/features/cases/applications.functions";
 import { SaveSearchButton, SavedSearchStrip } from "@/components/search/saved-search-ui";
 import { withSafetyAttestationGate } from "@/features/trust/safety-attestation-gate";
+
+/**
+ * QA 2026-11-30: the params the board's search bar owns. Everything else on
+ * `CaseBoardSearch` (post, open, tutor, req_curriculum, req_subject, req_time,
+ * tag) is navigation intent from a link, never something the filters write.
+ */
+const BOARD_FILTER_KEYS = [
+  "q",
+  "category",
+  "district",
+  "type",
+  "tier",
+  "subject",
+  "mode",
+  "fee",
+  "rate_min",
+  "rate_max",
+  "background",
+  "gender",
+  "language",
+  "sen",
+  "tags",
+  "avail_days",
+  "avail_bands",
+  "avail_mode",
+  "avail_date_from",
+  "avail_date_to",
+] as const;
 
 /** Issue #423 ship-order 5: every board filter lives on the URL so chip
  * links (?tag=/q=) and the advanced-filters dialog share one state. */
@@ -582,6 +611,24 @@ function TutorRequestsPage() {
       return next;
     });
   };
+
+  // QA 2026-11-30: same contract as the tutor directory — the board filters from
+  // `draft` and now writes it to the URL once it settles, so the pill, the
+  // results, the URL and a shared link all describe one search.
+  const searchRef = useRef(search);
+  const navigateRef = useRef(navigate);
+  useEffect(() => {
+    searchRef.current = search;
+    navigateRef.current = navigate;
+  }, [search, navigate]);
+  useEffect(() => {
+    const { next, changed } = commitDraftToSearch(searchRef.current, draft, BOARD_FILTER_KEYS);
+    if (!changed) return;
+    const timer = setTimeout(() => {
+      void navigateRef.current({ search: next, replace: true });
+    }, FILTER_URL_COMMIT_MS);
+    return () => clearTimeout(timer);
+  }, [draft]);
 
   const applySearch = (override?: Partial<CaseBoardSearch>) => {
     const next = { ...draft, ...override };
