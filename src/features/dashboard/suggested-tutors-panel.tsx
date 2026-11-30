@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
-import { CompareBar, CompareDialog, useTutorCompare } from "@/features/tutors/compare-tutors";
 import { PublicTutorCard } from "@/features/tutors/public-tutor-card";
 import { fetchPublishedTutors } from "@/features/tutors/queries";
 import { TutorSaveButton } from "@/features/tutors/saved-tutors";
@@ -48,9 +47,6 @@ export function DashboardSuggestedTutors() {
     queryFn: fetchWhatsappNumber,
   });
 
-  const { compareIds, compareTutors, toggleCompare, compareOpen, setCompareOpen, clearCompare } =
-    useTutorCompare(publishedTutors);
-
   const openTutorDetail = (tutorCode: string) => {
     void navigate({ to: "/tutors/$tutorCode", params: { tutorCode } });
   };
@@ -66,8 +62,6 @@ export function DashboardSuggestedTutors() {
               tutor={tutor}
               priceSuffix={t("featured.per_hour")}
               onOpen={openTutorDetail}
-              compareSelected={compareIds.includes(tutor.id)}
-              onCompareToggle={() => toggleCompare(tutor)}
               footerAction={
                 <>
                   <TutorSaveButton tutorId={tutor.id} compact />
@@ -99,17 +93,7 @@ export function DashboardSuggestedTutors() {
           );
         }}
       />
-      <CompareBar
-        selectedTutors={compareTutors}
-        onOpenCompare={() => setCompareOpen(true)}
-        onClear={clearCompare}
-      />
-      <CompareDialog
-        open={compareOpen}
-        onOpenChange={setCompareOpen}
-        tutors={compareTutors}
-        whatsappNumber={whatsappNumber}
-      />
+      {/* #907: Explore's Compare bar never mounts on the Account hub. */}
     </>
   );
 }
