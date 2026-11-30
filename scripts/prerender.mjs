@@ -80,10 +80,15 @@ async function exists(path) {
 }
 
 function startServer() {
+  // detached: the child becomes a process-group leader, so it can be killed as
+  // a group. npx -> wrangler -> workerd is a chain: signalling only the npx
+  // wrapper leaves workerd holding the port and, in a build container that
+  // waits for every child, keeps the whole Workers Builds run alive even after
+  // the step finished.
   const child = spawn(
     "npx",
     ["wrangler", "dev", "--config", WRANGLER_CONFIG, "--port", String(PORT), "--ip", "127.0.0.1"],
-    { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: process.env },
+    { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: process.env, detached: true },
   );
   let output = "";
   const collect = (chunk) => {
@@ -138,8 +143,23 @@ async function main() {
 
   const startedAt = Date.now();
   const served = startServer();
-  const stop = () => {
-    if (served.child.exitCode === null) served.child.kill("SIGTERM");
+  const stop = async () => {
+    const pid = served.child.pid;
+    if (pid === undefined) return;
+    const signal = (sig) => {
+      try {
+        process.kill(-pid, sig);
+      } catch {
+        try {
+          served.child.kill(sig);
+        } catch {
+          /* already gone */
+        }
+      }
+    };
+    signal("SIGTERM");
+    await new Promise((r) => setTimeout(r, 2000));
+    signal("SIGKILL");
   };
 
   let written = 0;
@@ -186,7 +206,7 @@ async function main() {
       }
     }
   } finally {
-    stop();
+    await stop();
   }
 
   log(`wrote ${written} file(s) in ${Math.round((Date.now() - startedAt) / 1000)}s`);
@@ -204,3 +224,7 @@ try {
   log(`skipped entirely (${error instanceof Error ? error.message.split("\n")[0] : error})`);
   log("every page will fall back to the app shell");
 }
+
+// Hard stop. A lingering workerd, socket or timer must never keep the build
+// container alive; the build only needs the files this script has written.
+process.exit(0);
