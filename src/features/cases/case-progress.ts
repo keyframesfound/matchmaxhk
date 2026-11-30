@@ -13,6 +13,8 @@ export const ASSESSMENT_CATEGORIES = ["lesson_quiz", "past_paper", "school_exam"
 export const GRADEBOOK_CATEGORIES = [...ASSESSMENT_CATEGORIES, "homework"] as const;
 export const ASSESSMENT_NAME_MAX = 80;
 export const ASSESSMENT_NOTE_MAX = 200;
+/** #736: syllabus topic tag on a logged score (matches the DB check). */
+export const ASSESSMENT_TOPIC_MAX = 60;
 export const GRADE_LABEL_MAX = 12;
 /** Same limit as target_grade in the #637 panel, which shares the value. */
 export const TARGET_GRADE_MAX = 100;

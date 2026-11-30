@@ -40,7 +40,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
  * border-led, shadowless footing as progress-chart.tsx; the accessible name
  * carries the 12-week total, so the bars need no per-bar labels.
  */
-function TutorHoursChart({ perf }: { perf: TutorPerformance }) {
+export function TutorHoursChart({ perf }: { perf: TutorPerformance }) {
   const max = Math.max(...perf.weeks.map((week) => week.hours), 0);
   const plotHeight = PERF_VIEW_HEIGHT - PERF_MIN_BAR;
   const slot = (PERF_VIEW_WIDTH - PERF_PAD_X * 2) / perf.weeks.length;

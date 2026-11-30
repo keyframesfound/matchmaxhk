@@ -16,6 +16,7 @@ import {
   ASSESSMENT_CATEGORIES,
   ASSESSMENT_NAME_MAX,
   ASSESSMENT_NOTE_MAX,
+  ASSESSMENT_TOPIC_MAX,
   GRADE_LABEL_MAX,
   TARGET_GRADE_MAX,
   assessmentError,
@@ -39,6 +40,10 @@ export type AssessmentEntry = AssessmentScore & {
   note: string | null;
   /** The signed-in user logged this one, so they may remove it. */
   mine: boolean;
+  /** #736: syllabus topic tag (manual scores only). */
+  topic: string | null;
+  /** #736: the tutor saw the paper and verified this score (or logged it). */
+  verified: boolean;
 };
 
 export type CaseProgress = {
@@ -99,10 +104,12 @@ async function readProgress(db: Db, caseId: string, viewerId: string): Promise<P
       note: string | null;
       created_by: string;
       created_at: string;
+      syllabus_topic: string | null;
+      verified_at: string | null;
     }>(
       db,
       "case_assessments",
-      "id, name, assessed_on, category, marks, max_marks, grade_label, note, created_by, created_at",
+      "id, name, assessed_on, category, marks, max_marks, grade_label, note, created_by, created_at, syllabus_topic, verified_at",
       [{ col: "case_id", op: "eq", value: caseId }],
     ),
     selectRows<{ target_pct: number | null; target_grade: string | null }>(
@@ -169,6 +176,8 @@ async function readProgress(db: Db, caseId: string, viewerId: string): Promise<P
         note: r.note,
         createdAt: r.created_at,
         mine: r.created_by === viewerId,
+        topic: r.syllabus_topic,
+        verified: r.verified_at !== null,
         source: "assessment" as const,
       })),
       ...homeworkPoints.map((p) => ({
@@ -182,6 +191,9 @@ async function readProgress(db: Db, caseId: string, viewerId: string): Promise<P
         note: null,
         createdAt: p.createdAt,
         mine: false,
+        topic: null,
+        // Homework is scored by the tutor on review, so it is tutor-verified.
+        verified: true,
         source: p.source,
       })),
     ]),
@@ -241,16 +253,20 @@ export const logAssessment = createServerFn({ method: "POST" })
         maxMarks: z.number(),
         gradeLabel: z.string().trim().max(GRADE_LABEL_MAX).optional(),
         note: z.string().trim().max(ASSESSMENT_NOTE_MAX).optional(),
+        topic: z.string().trim().max(ASSESSMENT_TOPIC_MAX).optional(),
       })
       .parse(input),
   )
   .handler(async ({ context, data }): Promise<{ id: string }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = asAdminDb(supabaseAdmin);
-    const { c } = await writableParty(db, data.caseId, context.userId);
+    const { c, role } = await writableParty(db, data.caseId, context.userId);
     const error = assessmentError({ ...data, now: new Date() });
     if (error) throw new Error(error);
-    assertCleanText(data.name, data.gradeLabel, data.note);
+    assertCleanText(data.name, data.gradeLabel, data.note, data.topic);
+    // #736: a tutor-logged score is tutor-verified by definition; scores a
+    // student or parent self-reports wait for the tutor's Verify score.
+    const verifiedNow = role === "tutor" ? new Date().toISOString() : null;
     const { data: row, error: insertError } = await db
       .from<Row>("case_assessments")
       .insert({
@@ -262,6 +278,9 @@ export const logAssessment = createServerFn({ method: "POST" })
         max_marks: data.maxMarks,
         grade_label: data.gradeLabel || null,
         note: data.note || null,
+        syllabus_topic: data.topic || null,
+        verified_by: verifiedNow ? context.userId : null,
+        verified_at: verifiedNow,
         created_by: context.userId,
       })
       .select("id")
@@ -285,6 +304,39 @@ export const deleteAssessment = createServerFn({ method: "POST" })
       .eq("id", data.assessmentId)
       .eq("case_id", c.id)
       .eq("created_by", context.userId);
+    if (error) throw new Error(error.message);
+  });
+
+/**
+ * #736: the case's tutor marks a self-reported school score as seen and
+ * verified (after reviewing the paper in lesson). Tutor-only; idempotent.
+ */
+export const verifyAssessment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ caseId: z.string().uuid(), assessmentId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ context, data }): Promise<void> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = asAdminDb(supabaseAdmin);
+    const { c, role } = await writableParty(db, data.caseId, context.userId);
+    if (role !== "tutor") throw new Error("FORBIDDEN");
+    const rows = await selectRows<{ verified_at: string | null }>(
+      db,
+      "case_assessments",
+      "verified_at",
+      [
+        { col: "id", op: "eq", value: data.assessmentId },
+        { col: "case_id", op: "eq", value: c.id },
+      ],
+    );
+    if (!rows[0]) throw new Error("NOT_FOUND");
+    if (rows[0].verified_at) return; // keep the first verifier
+    const { error } = await db
+      .from<Row>("case_assessments")
+      .update({ verified_by: context.userId, verified_at: new Date().toISOString() })
+      .eq("id", data.assessmentId)
+      .eq("case_id", c.id);
     if (error) throw new Error(error.message);
   });
 
