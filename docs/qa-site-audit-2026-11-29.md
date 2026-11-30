@@ -324,9 +324,19 @@ becomes "Full nameRequired".
    `aria-describedby`, so a screen-reader user hears "invalid" with no reason.
 11. **Curriculum chips lack `aria-pressed`** in the Curriculum & Grade dialog
    (grade chips have it), so the selection is not programmatically determinable.
-12. **Silent sign-out**: a 400 on `/auth/v1/token?grant_type=refresh_token`
-    removes the stored session with no message; the user is dumped to the
-    sign-in screen mid-session.
+12. **Silent sign-out** — FIXED 2026-11-30. A 400 on
+    `/auth/v1/token?grant_type=refresh_token` removes the stored session with no
+    message; the user is dumped on `/auth` mid-session (reproduced twice in one
+    afternoon of QA — it also kept killing the automated browser session).
+    supabase-js clears storage itself, so the fix is to explain it:
+    `src/features/auth/session-expiry.ts` records an involuntary sign-out (with
+    the address and a 15-minute validity), `/auth` renders "Your session expired
+    — we signed you out to keep your account safe…" above the sign-in button,
+    and the `?redirect=` the layout already adds takes them back afterwards.
+    Deliberate sign-outs (menu, banned account) set a flag first so no notice
+    appears; a visitor who never had a session is never told one expired.
+    Verified: notice renders in en and zh-HK, a 1-hour-old marker is ignored,
+    and an anonymous visit writes nothing. Deployed in `4c018c45`.
 13. `_serverFn/60f9…` is aborted after ~5s on every authenticated page
     (200 on the wire). No user-visible impact found; worth a look.
 14. **/en/auth renders the sign-in screen to signed-in users** instead of
