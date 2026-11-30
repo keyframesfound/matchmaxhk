@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/useAuth";
+import { clearSessionExpired, readSessionExpired } from "@/features/auth/session-expiry";
 
 import { canonicalUrl } from "@/features/i18n/seo";
 // Forward the pending-save value from the auth page URL onto the post-auth
@@ -71,9 +72,16 @@ function AuthPage() {
   // Signed-in users land on Account (P6: the login sheet becomes Account).
   const postAuthPath = redirect ?? "/account";
   const [busy, setBusy] = useState(false);
+  // QA 2026-11-30: an involuntary sign-out (expired/rotated refresh token) used
+  // to drop the visitor here with no explanation. The provider leaves a
+  // short-lived marker; say why they are seeing this page.
+  const [sessionExpired, setSessionExpired] = useState(() => readSessionExpired());
 
   useEffect(() => {
-    if (user) navigate({ to: postAuthPath, replace: true });
+    if (user) {
+      clearSessionExpired();
+      navigate({ to: postAuthPath, replace: true });
+    }
   }, [user, navigate, postAuthPath]);
 
   // Requires the "google" provider to be configured under Authentication ->
@@ -81,6 +89,8 @@ function AuthPage() {
   // ID/secret set there.
   async function onOAuth() {
     trackAuthStarted();
+    setSessionExpired(null);
+    clearSessionExpired();
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -111,6 +121,20 @@ function AuthPage() {
                 imgClassName="h-16 w-16 sm:h-20 sm:w-20"
               />
             </div>
+
+            {sessionExpired ? (
+              <div
+                role="status"
+                className="mt-4 rounded-[var(--radius-control)] border border-border bg-muted px-4 py-3 text-left"
+              >
+                <p className="text-sm font-semibold text-[color:var(--ink)]">
+                  {t("auth.session_expired_title")}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {t("auth.session_expired_body")}
+                </p>
+              </div>
+            ) : null}
 
             <h1 className="-mt-1 text-center text-3xl font-bold tracking-tight text-[color:var(--ink)]">
               {t("auth.sign_in_title")}

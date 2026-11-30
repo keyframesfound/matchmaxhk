@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  clearSessionExpired,
+  consumeVoluntarySignOut,
+  markSessionExpired,
+  markVoluntarySignOut,
+} from "@/features/auth/session-expiry";
 import { trackAuthCompletedIfStarted } from "@/features/tracking/engagement-client";
 import type { Session, User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
@@ -107,6 +113,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
   const router = useRouter();
+  // QA 2026-11-30: remember who we were, so an involuntary sign-out can say so.
+  const lastEmailRef = useRef<string | null>(null);
+  // ...but only for visitors who actually had a session: supabase-js can emit
+  // SIGNED_OUT for an anonymous boot, which must not read as "you expired".
+  const hadSessionRef = useRef(false);
 
   // Issue #308: post-auth status check. A banned account's session is ended
   // immediately (the server also forces global sign-out on ban); the
@@ -118,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSuspensionReason(reason);
       if (status === "banned") {
         setAccountStatus("banned");
+        // A ban is not an expired session: the status banner explains it.
+        markVoluntarySignOut();
         void supabase.auth.signOut();
       } else {
         setAccountStatus(status);
@@ -148,7 +161,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setSession(sess);
       setUser(sess?.user ?? null);
+      if (event === "SIGNED_OUT") {
+        // supabase-js clears storage itself when a refresh fails; without this
+        // the visitor just appeared on /auth with no explanation.
+        const hadSession = hadSessionRef.current;
+        hadSessionRef.current = false;
+        if (consumeVoluntarySignOut()) clearSessionExpired();
+        else if (hadSession) markSessionExpired(lastEmailRef.current);
+      }
       if (sess?.user) {
+        hadSessionRef.current = true;
+        lastEmailRef.current = sess.user.email ?? null;
         // Defer role fetch to avoid deadlock inside the listener
         setTimeout(() => {
           if (!mounted) return;
@@ -184,6 +207,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
         setSession(data.session);
         setUser(data.session?.user ?? null);
+        if (data.session?.user) {
+          hadSessionRef.current = true;
+          lastEmailRef.current = data.session.user.email ?? null;
+        }
         setLoading(false);
         if (data.session?.user) {
           withTimeout(fetchRoles(data.session.user.id), 8000, NO_ROLES).then((r) => {
@@ -220,13 +247,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut: async () => {
       await queryClient.cancelQueries();
       queryClient.clear();
+      markVoluntarySignOut();
       await supabase.auth.signOut();
+      clearSessionExpired();
       router.navigate({ to: "/", replace: true });
     },
     signOutEverywhere: async () => {
       await queryClient.cancelQueries();
       queryClient.clear();
+      markVoluntarySignOut();
       await supabase.auth.signOut({ scope: "global" });
+      clearSessionExpired();
       router.navigate({ to: "/", replace: true });
     },
   };

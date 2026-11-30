@@ -281,7 +281,9 @@
     "onboarding_handle_taken": "此外號已被使用。",
     "onboarding_cap57": "MatchMax 上嘅導師全部係自僱人士，唔係 MatchMax 嘅僱員或者代理，收費同時間由你自己話事。",
     "onboarding_phone_label": "電話號碼",
-    "onboarding_phone_placeholder": "例如：9123 4567"
+    "onboarding_phone_placeholder": "例如：9123 4567",
+    "session_expired_title": "你嘅登入已逾期",
+    "session_expired_body": "為咗保障你嘅帳戶安全，我哋已經幫你登出。再登入一次，我哋會帶你返去之前嘅位置。"
   },
   "brand": "MatchMax",
   "caseApplications": {

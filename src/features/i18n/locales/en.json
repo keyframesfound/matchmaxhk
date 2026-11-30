@@ -281,7 +281,9 @@
     "onboarding_handle_taken": "That handle is taken.",
     "onboarding_cap57": "Tutors on MatchMax are self-employed. You are not an employee or agent of MatchMax, and you set your own rates and schedule.",
     "onboarding_phone_label": "Phone number",
-    "onboarding_phone_placeholder": "e.g. 9123 4567"
+    "onboarding_phone_placeholder": "e.g. 9123 4567",
+    "session_expired_title": "Your session expired",
+    "session_expired_body": "We signed you out to keep your account safe. Sign in again and we will take you back to where you left off."
   },
   "brand": "MatchMax",
   "caseApplications": {
