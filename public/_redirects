@@ -1,0 +1,8 @@
+# Workers Static Assets redirect rules. Applied after the asset match and
+# before the SPA fallback, so they cost no Worker CPU.
+#
+# The canonical root redirect used to come from getLocaleRedirect() in
+# src/server.ts. Pages are no longer routed to the Worker (Workers Free gives
+# 10 ms CPU per invocation and a cold render needs ~900 ms), so the same 301 is
+# declared here. Locale URLs (/en, /zh, /cn) are real assets and are unaffected.
+/  /en  301
