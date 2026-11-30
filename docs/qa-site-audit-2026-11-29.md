@@ -416,3 +416,81 @@ persistence; site search + empty state; help-centre search; notes listing →
 note → cart gate; save-tutor and add-to-cart sign-in gates; case-request 3-step
 validation; tutor application 7-step validation with field summary; 15 admin
 pages.
+
+## P0 resolved — Workers Free CPU limit, 2026-11-30
+
+The mitigation above (edge HTML cache) reduced how often a render was billed but
+could not make a render fit: Workers Free allows **10 ms of CPU per invocation**,
+and measurement showed no page could be rendered for that.
+
+Measured per invocation with `wrangler tail` against production:
+
+| request | CPU |
+| --- | --- |
+| Workers cache HIT | 1 ms |
+| 301 redirect | 4 ms |
+| 404 through the Worker | 6–13 ms |
+| GET /en/help (small page) | 19–26 ms |
+| GET /en/tos (static legal page) | 23 ms |
+| GET /en (homepage) | 246 ms |
+| GET /en/tutors | 362 ms |
+| first request on a fresh isolate | 913 ms |
+
+Account analytics (GraphQL `workersInvocationsAdaptive`) for the 24 h to
+2026-11-30 15:00Z: **37,433 successful invocations with a p50 of 14.2 ms** —
+the median request was already over budget — and **5,268 killed with
+`exceededResources`**, every one of them capped at exactly 10,000 µs.
+
+### The fix
+
+Pages no longer reach the Worker at all.
+
+- `scripts/prerender.mjs` writes the locale homepages, the tutor directory, the
+  marketing/legal pages and `sitemap.xml` to static HTML after the build
+  (22 files, ~2 min). Workers Static Assets answers them: no invocation, no CPU.
+  The prerendered `/zh` and `/cn` match what production previously served
+  (same 988,823 B payload, same CJK ratio), so localized SEO is unchanged.
+- One `ssr:false` app route is prerendered to `index.html` and
+  `assets.not_found_handling = "single-page-application"` serves it for every
+  other route — which is exactly what those `ssr:false` routes rendered anyway.
+- `assets.run_worker_first` sends only `/_serverFn/*`, `/api/*` and
+  `/lovable/*` to the Worker. Warm they cost 1–5 ms; cold ~180 ms.
+- The canonical `/` → `/en` 301 moved to `public/_redirects`, evaluated by the
+  asset layer.
+- `src/routes/$.tsx` matches unknown URLs: without it TanStack's hydration
+  hits `matches[1]`/invariant and the 404 rendered blank from the shell.
+- Two build hazards fixed on the way: Nitro stamped `compatibility_date` from
+  today's date (wrangler rejected the Worker once the clock rolled to
+  2026-12-01, which is what hung the first Workers Builds run for 38 minutes),
+  and TanStack's own `prerender` has no time budget, so a slow loader could hang
+  the build indefinitely.
+
+### Measured after
+
+GraphQL, `matchmaxhk`:
+
+| window | invocations | killed (1102) | CPU p50 |
+| --- | --- | --- | --- |
+| BEFORE 13:00–15:25Z | 5,026 | 976 (19.4 %) | 2.7–10 ms |
+| AFTER 17:24–20:23Z | **711** | **0 (0 %)** | **1.7 ms** |
+
+Live checks:
+
+```
+/                301 -> /en
+/en              200 1,000,770 b   prerendered (no x-mm-cache: asset, not Worker)
+/zh              200 1,007,339 b   prerendered
+/cn              200 1,007,361 b   prerendered
+/en/tutors       200 1,592,270 b   prerendered
+/en/tos          200    77,841 b   prerendered
+/en/account      200    28,229 b   app shell
+/en/<unknown>    200    28,229 b   shell, client renders the 404 page
+/zh/<unknown>    200    28,229 b   shell, "404 / 搵唔到呢頁"
+/sitemap.xml     200   259,680 b   application/xml, prerendered
+POST /api/stripe/webhook  400      reaches the Worker
+```
+
+Residual: a **cold** Worker invocation still costs ~180 ms of module evaluation,
+so the first server-function or webhook call on a fresh isolate can still be
+killed. That is rare now (711 invocations in 3 h, none killed) and cannot be
+fixed without either a paid plan or moving server functions off the Worker.
