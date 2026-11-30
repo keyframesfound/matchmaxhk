@@ -1,0 +1,206 @@
+// Prerender step for the Workers Free CPU budget (2026-11-30).
+//
+// Workers Free allows 10 ms of CPU per invocation, and a page render costs
+// 23-360 ms (production measurement), so every page request that reached the
+// Worker was killed with error 1102. Pages are served by Workers Static Assets
+// instead, which means the HTML has to exist at build time.
+//
+// This deliberately does NOT use TanStack Start's built-in `prerender` option.
+// That option drives the renderer through the plugin with no per-page or total
+// time budget, and a single loader that never settles hangs the whole build:
+// the first Workers Builds run of this change sat "in_progress" for 38 minutes
+// and failed with no output. Here every page has its own timeout and the whole
+// step has a wall-clock budget, so a slow or unreachable page is skipped and
+// the build still finishes: that page then falls back to the app shell.
+//
+// Pages that fail are not an error. The shell fallback
+// (assets.not_found_handling = "single-page-application") still serves them.
+import { spawn } from "node:child_process";
+import { readFile, writeFile, mkdir, access } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+
+const ROOT = resolve(process.cwd());
+const PUBLIC_DIR = resolve(ROOT, ".output/public");
+const WRANGLER_CONFIG = resolve(ROOT, ".output/server/wrangler.json");
+const PORT = Number(process.env.PRERENDER_PORT ?? 8788);
+const BASE = `http://127.0.0.1:${PORT}`;
+
+/** Written to internal.html (see SHELL_PATH). */
+const SHELL_SOURCE = "/en/dashboard";
+const SHELL_PATH = "index.html";
+
+/** Rendered to public/<path>/index.html. Order matters: first is the shell. */
+const PAGES = [
+  // Locale homepages carry the localized copy and the metadata crawlers read.
+  "/en",
+  "/zh",
+  "/cn",
+  // Directory and marketing surfaces.
+  "/en/tutors",
+  "/zh/tutors",
+  "/cn/tutors",
+  "/en/how-it-works",
+  "/en/guide",
+  "/en/help",
+  "/en/pricing",
+  "/en/search",
+  "/en/join",
+  "/en/business/join",
+  "/en/feedback",
+  "/en/group-classes",
+  "/en/courses",
+  "/en/tutor-playbook",
+  "/en/impact",
+  "/en/tos",
+  "/en/privacy-policy",
+  "/en/cookies",
+  "/en/copyright",
+  "/en/legal/notes-terms",
+];
+
+/** Server routes whose response is not HTML; written at the path itself. */
+const FILES = ["/sitemap.xml"];
+
+const PAGE_TIMEOUT_MS = 20_000;
+const SHELL_TIMEOUT_MS = 20_000;
+const READY_TIMEOUT_MS = 90_000;
+const TOTAL_BUDGET_MS = 8 * 60_000;
+
+function log(message) {
+  console.log(`[prerender] ${message}`);
+}
+
+async function exists(path) {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function startServer() {
+  const child = spawn(
+    "npx",
+    ["wrangler", "dev", "--config", WRANGLER_CONFIG, "--port", String(PORT), "--ip", "127.0.0.1"],
+    { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], env: process.env },
+  );
+  let output = "";
+  const collect = (chunk) => {
+    output += chunk.toString();
+    if (output.length > 200_000) output = output.slice(-100_000);
+  };
+  child.stdout.on("data", collect);
+  child.stderr.on("data", collect);
+  return { child, output: () => output };
+}
+
+async function waitForServer(served) {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (served.child.exitCode !== null) {
+      throw new Error(`wrangler dev exited early:\n${served.output().slice(-2000)}`);
+    }
+    try {
+      const response = await fetch(`${BASE}/en`, { signal: AbortSignal.timeout(5000) });
+      if (response.ok) return;
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error(
+    `wrangler dev did not answer within ${READY_TIMEOUT_MS}ms:\n${served.output().slice(-1500)}`,
+  );
+}
+
+async function fetchPage(url, timeoutMs) {
+  const response = await fetch(`${BASE}${url}`, {
+    headers: { "user-agent": "matchmax-prerender" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return { body: await response.text(), contentType: response.headers.get("content-type") ?? "" };
+}
+
+async function write(path, body) {
+  const target = resolve(PUBLIC_DIR, path);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, body);
+}
+
+async function main() {
+  if (!(await exists(WRANGLER_CONFIG))) {
+    log("no built worker, skipping");
+    return;
+  }
+
+  const startedAt = Date.now();
+  const served = startServer();
+  const stop = () => {
+    if (served.child.exitCode === null) served.child.kill("SIGTERM");
+  };
+
+  let written = 0;
+  const skipped = [];
+  try {
+    await waitForServer(served);
+    log("worker is up");
+
+    // The shell must exist even if every other page fails: it is what
+    // not_found_handling serves for the whole app.
+    try {
+      const { body } = await fetchPage(SHELL_SOURCE, SHELL_TIMEOUT_MS);
+      await write(SHELL_PATH, body);
+      written += 1;
+    } catch (error) {
+      log(`shell failed (${error.message}); the deploy will have no app shell`);
+    }
+
+    for (const path of PAGES) {
+      if (Date.now() - startedAt > TOTAL_BUDGET_MS) {
+        skipped.push(`${path} (budget)`);
+        continue;
+      }
+      try {
+        const { body } = await fetchPage(path, PAGE_TIMEOUT_MS);
+        await write(`${path.replace(/^\//, "")}/index.html`, body);
+        written += 1;
+      } catch (error) {
+        skipped.push(`${path} (${error.message})`);
+      }
+    }
+
+    for (const path of FILES) {
+      if (Date.now() - startedAt > TOTAL_BUDGET_MS) {
+        skipped.push(`${path} (budget)`);
+        continue;
+      }
+      try {
+        const { body } = await fetchPage(path, PAGE_TIMEOUT_MS);
+        await write(path.replace(/^\//, ""), body);
+        written += 1;
+      } catch (error) {
+        skipped.push(`${path} (${error.message})`);
+      }
+    }
+  } finally {
+    stop();
+  }
+
+  log(`wrote ${written} file(s) in ${Math.round((Date.now() - startedAt) / 1000)}s`);
+  if (skipped.length) {
+    log(`skipped ${skipped.length} (${skipped.join(", ")}) — these fall back to the shell`);
+  }
+}
+
+// Never fail the build. A site without prerendered pages is degraded (every
+// route falls back to the app shell) but still correct and deployable; a build
+// that dies because a preview server would not start is not.
+try {
+  await main();
+} catch (error) {
+  log(`skipped entirely (${error instanceof Error ? error.message.split("\n")[0] : error})`);
+  log("every page will fall back to the app shell");
+}
