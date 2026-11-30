@@ -27,7 +27,7 @@ export function BackToTopButton() {
   const isHelpRoute = pathname === "/help" || pathname.startsWith("/help/");
   // Issue #728: on the phone Account hub the float covered the language /
   // currency row (right edge); the page is short, so no float there.
-  const isAccountHub = pathname === "/me";
+  const isAccountHub = pathname === "/me" || pathname === "/account";
 
   if (
     isGuideRoute ||

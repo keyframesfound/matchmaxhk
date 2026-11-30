@@ -34,7 +34,13 @@ export function WhatsAppFloatButton() {
   // #897: the request form carries its own WhatsApp promise and submit
   // button; the floating bubble must never cover it on a phone.
   const isRequestForm = pathname === "/case-request";
-  const digits = useWhatsAppNumber(!isHelpRoute && !isRequestForm && pathname !== "/join");
+  // #907: never over the Account hub (gear, mode buttons) or Settings
+  // (currency, Sign out); WhatsApp help lives in Settings → Help there.
+  const isAccountSurface =
+    pathname === "/me" || pathname === "/account" || pathname.startsWith("/dashboard");
+  const digits = useWhatsAppNumber(
+    !isHelpRoute && !isRequestForm && !isAccountSurface && pathname !== "/join",
+  );
   // #759 Part 4 (was #751): the float rides along with any Explore search
   // filters the parent already applied (curriculum, subject(s), mode, MTR
   // station) — the same zero-retype contract the tutor-card CTAs honour.
@@ -43,7 +49,14 @@ export function WhatsAppFloatButton() {
     string,
     unknown
   >;
-  if (isHelpRoute || isRequestForm || pathname === "/join" || compareBarVisible || !digits)
+  if (
+    isHelpRoute ||
+    isRequestForm ||
+    isAccountSurface ||
+    pathname === "/join" ||
+    compareBarVisible ||
+    !digits
+  )
     return null;
 
   const category = typeof searchParams.category === "string" ? searchParams.category : "";

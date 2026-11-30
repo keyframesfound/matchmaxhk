@@ -26,7 +26,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { useAuth } from "@/features/auth/useAuth";
 import { LESSONS_ANCHOR_ID } from "@/features/cases/calendar-anchors";
-import { SuggestedActionsSection } from "@/features/dashboard/action-cards";
+import { SettingsUtilityRows } from "./settings-utility-rows";
 import { TutorStatusSplitBanner } from "@/features/tutors/split-status-banner";
 import { AccountSection } from "@/features/settings/sections/account-section";
 import { AvailabilitySection } from "@/features/settings/sections/availability-section";
@@ -334,8 +334,7 @@ export function SettingsPage() {
                   <TutorStatusSplitBanner tutorStatus={tutorLinkQuery.data?.tutor_status ?? null} />
                 </div>
               ) : null}
-              {/* Issue #147: suggested-action cards switch on account type. */}
-              <SuggestedActionsSection isTutor={hasRole("tutor") || hasLinkedTutor} />
+              {/* #907 CEO lock: no "Suggested for you" promo grid in Settings. */}
             </div>
           </div>
 
@@ -413,6 +412,8 @@ export function SettingsPage() {
 
             <div className="min-w-0 max-w-3xl">
               <ActiveSection {...sectionProps} />
+              {/* #907 §6: utility rows relocated from the old phone /me list. */}
+              <SettingsUtilityRows />
             </div>
           </div>
         </div>
