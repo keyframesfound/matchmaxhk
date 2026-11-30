@@ -250,7 +250,7 @@ Regression test: `tests/cases/whatsapp-url.test.ts` (4 cases, passing).
 
 ## P1 — open
 
-### 5. Every filter picked on /tutors filters results but never reaches the URL
+### 5. Every filter picked on /tutors filters results but never reaches the URL — FIXED 2026-11-30
 Pick IB → DP 1, then Subject → Math AI SL: the count drops 67 → 11 and the
 segment shows "Math AI SL", but the URL stays `?category=IB&grade=DP+1`, and the
 applied-filter ribbon still lists only "IB, DP 1". Reload → back to 67 results.
@@ -268,6 +268,22 @@ does work and resets both.
 ```
 keyword "zzzqqq" + Enter   -> pill "zzzqqq | IB", 4 cards, url /en/tutor-requests
 keyword "zzzqqq" + Search  -> url ?q=zzzqqq&category=IB, 0 cards
+```
+
+**Fixed** (`a950016b`): both pages now commit the draft to the URL ~350 ms
+after a change settles (`src/features/search/draft-commit.ts`, unit-tested).
+The directory reads its key list from `searchSchema.shape`, so a new filter
+param is covered automatically; the board lists its own keys explicitly
+(`BOARD_FILTER_KEYS`) because its `validateSearch` is hand-written.
+
+Verified on the dev server, tutors directory:
+
+```
+pick Subject -> Math AA SL   ->  url ?subject=Math+AA+SL, 26 cards
+ribbon                       ->  "Math AA SL | Clear all"   (empty before)
+reload                       ->  still 26 cards, pill "Math AA SL"
+click the ribbon chip        ->  url /en/tutors, 98 cards
+console                      ->  0 errors (no navigate loop)
 ```
 
 ### 6. Visiting a locale URL never adopts it as the saved language
