@@ -18,6 +18,7 @@ import {
   ASSESSMENT_CATEGORIES,
   ASSESSMENT_NAME_MAX,
   ASSESSMENT_NOTE_MAX,
+  ASSESSMENT_TOPIC_MAX,
   GRADE_LABEL_MAX,
   TARGET_GRADE_MAX,
   assessmentError,
@@ -29,6 +30,7 @@ import {
 } from "@/features/cases/case-progress";
 import {
   deleteAssessment,
+  verifyAssessment,
   getCaseProgress,
   logAssessment,
   setProgressTarget,
@@ -88,6 +90,7 @@ function LogScoreDialog({
   const [marks, setMarks] = useState("");
   const [maxMarks, setMaxMarks] = useState("");
   const [gradeLabel, setGradeLabel] = useState("");
+  const [topic, setTopic] = useState("");
   const [note, setNote] = useState("");
 
   const marksValue = Number(marks);
@@ -112,6 +115,7 @@ function LogScoreDialog({
           marks: marksValue,
           maxMarks: maxValue,
           gradeLabel: gradeLabel.trim() || undefined,
+          topic: topic.trim() || undefined,
           note: note.trim() || undefined,
         },
       }),
@@ -191,6 +195,16 @@ function LogScoreDialog({
             value={gradeLabel}
             maxLength={GRADE_LABEL_MAX}
             onChange={(e) => setGradeLabel(e.target.value)}
+          />
+        </label>
+        {/* #736: syllabus topic tag (e.g. "Demand & Supply"). */}
+        <label className="grid gap-1 text-xs text-muted-foreground">
+          {t("progress.field_topic")}
+          <Input
+            value={topic}
+            maxLength={ASSESSMENT_TOPIC_MAX}
+            placeholder={t("progress.field_topic_placeholder")}
+            onChange={(e) => setTopic(e.target.value)}
           />
         </label>
         <label className="grid gap-1 text-xs text-muted-foreground">
@@ -306,6 +320,11 @@ export function ProgressTab({ caseId }: { caseId: string }) {
     onSuccess: refresh,
     onError,
   });
+  const verify = useMutation({
+    mutationFn: (assessmentId: string) => verifyAssessment({ data: { caseId, assessmentId } }),
+    onSuccess: refresh,
+    onError,
+  });
 
   if (isLoading) return <Loader2 className="mt-4 h-5 w-5 animate-spin" aria-hidden />;
   if (isError || !data) {
@@ -396,7 +415,32 @@ export function ProgressTab({ caseId }: { caseId: string }) {
                 <p className="text-xs text-muted-foreground">
                   {s.assessedOn} · {t(`progress.category_${s.category}`)} · {s.marks}/{s.maxMarks} ·{" "}
                   {assessmentPct(s.marks, s.maxMarks)}%{s.gradeLabel ? ` · ${s.gradeLabel}` : ""}
+                  {s.topic ? ` · ${s.topic}` : ""}
                 </p>
+                {/* #736: tutor-verified vs self-reported, and the tutor's
+                    one-tap Verify score after seeing the paper in lesson. */}
+                {s.source !== "homework" ? (
+                  s.verified ? (
+                    <p className="mt-0.5 text-xs font-semibold text-[color:var(--brand-link)]">
+                      ✓ {t("progress.verified_badge")}
+                    </p>
+                  ) : data.role === "tutor" && !data.readOnly ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="mt-1"
+                      disabled={verify.isPending}
+                      onClick={() => verify.mutate(s.id)}
+                    >
+                      {t("progress.verify_cta")}
+                    </Button>
+                  ) : (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {t("progress.self_reported")}
+                    </p>
+                  )
+                ) : null}
                 {s.note ? (
                   <p className="mt-0.5 text-xs [overflow-wrap:anywhere]">{s.note}</p>
                 ) : null}

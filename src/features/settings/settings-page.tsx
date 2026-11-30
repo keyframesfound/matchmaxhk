@@ -27,6 +27,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { useAuth } from "@/features/auth/useAuth";
 import { LESSONS_ANCHOR_ID } from "@/features/cases/calendar-anchors";
 import { SettingsUtilityRows } from "./settings-utility-rows";
+import { MyTutorPerformanceCard } from "@/features/cases/case-manager/my-tutor-performance";
 import { TutorStatusSplitBanner } from "@/features/tutors/split-status-banner";
 import { AccountSection } from "@/features/settings/sections/account-section";
 import { AvailabilitySection } from "@/features/settings/sections/availability-section";
@@ -93,7 +94,13 @@ function AvailabilityTab(_props: SettingsSectionProps) {
  * admin-fee status and the notes summary. Tutor-only, default landing tab.
  */
 function HomeTab(_props: SettingsSectionProps) {
-  return <TutorHomeSection />;
+  return (
+    <>
+      <TutorHomeSection />
+      {/* #736: the tutor's own 12-week record (hours, homework, rating). */}
+      <MyTutorPerformanceCard />
+    </>
+  );
 }
 
 /**

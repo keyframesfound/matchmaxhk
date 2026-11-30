@@ -5426,7 +5426,12 @@
     "err_BAD_MARKS": "Marks must be between 0 and the max marks, and max marks must be above 0.",
     "err_BAD_DATE": "Pick a date that is today or earlier.",
     "err_CONTACT_DETAILS": "Remove phone numbers, contact details or web addresses from the text.",
-    "err_CASE_ENDED": "This case has ended, so its progress is read-only."
+    "err_CASE_ENDED": "This case has ended, so its progress is read-only.",
+    "field_topic": "Syllabus topic (optional)",
+    "field_topic_placeholder": "e.g. Demand & Supply",
+    "verified_badge": "Verified by tutor",
+    "verify_cta": "Verify score ✓",
+    "self_reported": "Self-reported"
   },
   "rail": {
     "similar_tutors": {
@@ -6506,5 +6511,16 @@
       "case_rematch_requested": "Rematch requested",
       "notes_or_shop_purchase": "Notes purchase"
     }
+  },
+  "tutor_perf": {
+    "title": "Your last 12 weeks",
+    "subtitle": "Private to you and the MatchMax desk. Never shown on your public card.",
+    "no_hours": "No verified hours in the last 12 weeks yet.",
+    "hours": "Verified hours",
+    "homework": "Homework reviewed",
+    "homework_value": "{{reviewed}} of {{assigned}} · {{rate}}%",
+    "rating": "Parent rating",
+    "rating_value": "{{average}} from {{count}} reviews",
+    "none_yet": "None yet"
   }
 }

@@ -5426,7 +5426,12 @@
     "err_BAD_MARKS": "分數須介乎 0 至滿分之間，而滿分須大於 0。",
     "err_BAD_DATE": "請選擇今天或之前的日期。",
     "err_CONTACT_DETAILS": "請從文字中移除電話、聯絡資料或網址。",
-    "err_CASE_ENDED": "此個案已結束，成績只可查看。"
+    "err_CASE_ENDED": "此個案已結束，成績只可查看。",
+    "field_topic": "課題（選填）",
+    "field_topic_placeholder": "例如：供求",
+    "verified_badge": "已由導師核實",
+    "verify_cta": "核實成績 ✓",
+    "self_reported": "自行申報"
   },
   "rail": {
     "similar_tutors": {
@@ -6506,5 +6511,16 @@
       "case_rematch_requested": "要求重新配對",
       "notes_or_shop_purchase": "購買筆記"
     }
+  },
+  "tutor_perf": {
+    "title": "你過去 12 星期的記錄",
+    "subtitle": "只有你和 MatchMax 團隊看到，不會在公開導師卡顯示。",
+    "no_hours": "過去 12 星期暫未有核實時數。",
+    "hours": "核實時數",
+    "homework": "已批改功課",
+    "homework_value": "{{assigned}} 份中已批改 {{reviewed}} 份 · {{rate}}%",
+    "rating": "家長評分",
+    "rating_value": "{{count}} 個評價，平均 {{average}}",
+    "none_yet": "暫時未有"
   }
 }
