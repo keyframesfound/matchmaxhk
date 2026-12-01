@@ -64,6 +64,38 @@ async function fixShellTitle() {
   console.log("[sync-dist] Normalized the shell document title");
 }
 
+/**
+ * The app shell is what keeps every non-prerendered route off the Worker
+ * (assets.not_found_handling). Without it those requests fall through to the
+ * Worker, which is the exact 5,268-kills-a-day behaviour this build exists to
+ * avoid — and it fails silently, as a working site that quietly burns CPU.
+ *
+ * So fail closed: a missing shell stops the build and the deploy instead of
+ * shipping a site that will reproduce the free-plan CPU warnings.
+ */
+async function assertShellExists() {
+  const shellPath = resolve(source, "index.html");
+  let html;
+  try {
+    html = await readFile(shellPath, "utf8");
+  } catch {
+    throw new Error(
+      [
+        "No app shell at .output/public/index.html.",
+        "scripts/prerender.mjs could not start the preview server (see its log above).",
+        "Without the shell, every app route would be server-rendered by the Worker and",
+        "Workers Free would start killing requests again (error 1102).",
+        "Re-run: npm run build",
+      ].join("\n"),
+    );
+  }
+  if (html.length < 5_000 || !html.includes("/assets/")) {
+    throw new Error(
+      `The app shell looks wrong (${html.length} bytes, no /assets/ reference). Re-run: npm run build`,
+    );
+  }
+}
+
 try {
   await access(source);
 } catch {
@@ -71,6 +103,8 @@ try {
   await applyAssetRouting();
   process.exit(0);
 }
+
+await assertShellExists();
 
 await fixShellTitle();
 await rm(target, { recursive: true, force: true });
