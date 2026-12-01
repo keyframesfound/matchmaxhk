@@ -906,6 +906,7 @@
     "help": "Help center",
     "contact": "Contact us",
     "privacy": "Privacy policy",
+    "data_deletion": "Delete your data",
     "terms": "Terms and Conditions",
     "commitment": "Community commitment",
     "rights": "All rights reserved."
@@ -1670,7 +1671,8 @@
     "fee_max_value": "1.5 lessons only (tutor keeps the rest)"
   },
   "home": {
-    "trending_title": "Most Requested Tutors This Week"
+    "trending_title": "Most Requested Tutors This Week",
+    "h1": "MatchMax, Hong Kong's tutoring marketplace for DSE, IB, IGCSE and AP"
   },
   "how": {
     "title": "Search for the right tutor",

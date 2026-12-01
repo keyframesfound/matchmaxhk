@@ -193,6 +193,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/legal/notes-terms", changefreq: "yearly", priority: "0.4" },
           { path: "/tos", changefreq: "yearly", priority: "0.4" },
           { path: "/privacy-policy", changefreq: "yearly", priority: "0.4" },
+          { path: "/data-deletion", changefreq: "yearly", priority: "0.3" },
           { path: "/copyright", changefreq: "yearly", priority: "0.4" },
           { path: "/help", changefreq: "weekly", priority: "0.7" },
           { path: "/join", changefreq: "monthly", priority: "0.7" },

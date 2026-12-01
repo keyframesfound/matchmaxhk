@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageIntro } from "@/components/layout/PageIntro";
@@ -348,18 +349,85 @@ const SECTIONS: { title: string; blocks: Block[] }[] = [
       },
     ],
   },
+  {
+    title: "14. Google Sign-In and Google user data",
+    blocks: [
+      {
+        kind: "p",
+        text: "You can create and sign in to a MatchMax account with Google. When you choose to sign in with Google, Google asks you to approve the access MatchMax requests and then returns a signed identity token confirming which Google Account authenticated. We never receive your Google password, and we cannot read your Gmail, Drive, Calendar, Contacts or any other Google service.",
+      },
+      {
+        kind: "p",
+        text: "The access MatchMax requests from Google is limited to your basic profile: the email and profile scopes. We request no sensitive or restricted Google scopes.",
+      },
+      {
+        kind: "p",
+        text: "When you sign in with Google we receive, and store, only:",
+      },
+      {
+        kind: "ul",
+        items: [
+          "your name as held on your Google Account;",
+          "your email address, and whether Google has verified it;",
+          "your profile picture URL, where your account has one;",
+          "your Google Account identifier (the sub claim) and the authentication timestamps recorded with the session.",
+        ],
+      },
+      {
+        kind: "p",
+        text: "**How we use it.** Only to create your account, authenticate you on later visits, keep your session secure, and display your name and profile picture on your own profile where you have chosen to show them. We do not use Google user data for advertising, we do not sell it, and we do not use it to develop, improve or train generalised AI or machine-learning models. We do not transfer it to any third party except the processors described in Section 6 and Section 7, which host the Platform, send transactional email and process payments, and which act only on our instructions.",
+      },
+      {
+        kind: "p",
+        text: "**Where it is stored and how long we keep it.** Google user data is stored in our Postgres database hosted by Supabase, protected by row-level security, and is retained for as long as your account exists. If you delete your account we erase it as described in Section 9. You can revoke MatchMax's access to your Google Account at any time at [Google Account third-party access](https://myaccount.google.com/permissions).",
+      },
+      {
+        kind: "p",
+        text: "**Deleting your Google-derived data.** You can delete your MatchMax account and the Google user data linked to it from Account settings, or by following the steps on our [data deletion page](https://matchmax.hk/data-deletion). Revoking access from Google stops future sign-ins but does not by itself delete your MatchMax account; do both if you want the data removed.",
+      },
+      {
+        kind: "p",
+        text: "MatchMax's use and transfer of information received from Google APIs to any other app will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.",
+      },
+    ],
+  },
 ];
 
+// Supports **bold** and [label](https://url) inside the legal copy. Google's
+// brand-verification reviewers look for a clickable Google API Services User
+// Data Policy link, so the policy body needs real anchors, not plain text.
+const INLINE_TOKEN = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*(.+?)\*\*/g;
+
 function renderInline(text: string) {
-  return text.split(/\*\*(.+?)\*\*/g).map((part, index) =>
-    index % 2 === 1 ? (
-      <strong key={index} className="font-semibold text-foreground">
-        {part}
-      </strong>
-    ) : (
-      part
-    ),
-  );
+  const nodes: ReactNode[] = [];
+  let cursor = 0;
+  let key = 0;
+  for (const match of text.matchAll(INLINE_TOKEN)) {
+    const start = match.index ?? 0;
+    if (start > cursor) nodes.push(text.slice(cursor, start));
+    if (match[1] && match[2]) {
+      nodes.push(
+        <a
+          key={key++}
+          href={match[2]}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="font-semibold text-[color:var(--brand-link)] underline underline-offset-4"
+        >
+          {match[1]}
+        </a>,
+      );
+    } else if (match[3]) {
+      nodes.push(
+        <strong key={key++} className="font-semibold text-foreground">
+          {match[3]}
+        </strong>,
+      );
+    }
+    cursor = start + match[0].length;
+  }
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
 }
 
 /**
@@ -424,6 +492,10 @@ const ZH_SUMMARY: readonly ZhLegalItem[] = [
     heading: "13. 配對個案與行政費",
     body: "提交個案時，我們會記錄個案內容、提交帳戶及你的收費同意紀錄（版本、帳戶及時間）。配對成功後，個案亦會保存付款人姓名、費用金額、轉數快付款參考及標記為已付款的時間。職員僅為介紹配對及收取費用而查閱個案資料；我們不會出售個案名單。刪除要求會隱藏個人檔案，未繳付或爭議中的費用則保留至個案結束。",
   },
+  {
+    heading: "14. Google 登入與 Google 使用者資料",
+    body: "以 Google 登入時，我們只會取得你的姓名、電郵、頭像網址及 Google 帳戶識別碼，用途僅限於建立帳戶、驗證身分及在你的個人檔案顯示資料；不會用於廣告、不會出售，亦不會用於訓練人工智能模型。你可隨時於 Google 帳戶的「第三方應用程式存取權」撤銷 MatchMax 的存取權，或於帳戶設定刪除帳戶及相關資料。我們對 Google API 資料的使用及轉移，均遵守 Google API Services User Data Policy（包括 Limited Use 要求）。",
+  },
 ];
 
 const ZH_NOTICE =
@@ -454,7 +526,13 @@ function PrivacyPolicyPage() {
             {SECTIONS.map((section) => (
               <article
                 key={section.title}
-                id={section.title.startsWith("8.") ? "cookies" : undefined}
+                id={
+                  section.title.startsWith("8.")
+                    ? "cookies"
+                    : section.title.startsWith("14.")
+                      ? "google-sign-in"
+                      : undefined
+                }
                 className="scroll-mt-24 border-b border-border pb-12 last:border-b-0 last:pb-0"
               >
                 <h2 className="text-2xl font-bold text-foreground sm:text-3xl">{section.title}</h2>

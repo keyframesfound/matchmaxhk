@@ -18,6 +18,7 @@ import { Route as CaseRequestRouteImport } from './routes/case-request'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as CopyrightRouteImport } from './routes/copyright'
+import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as GroupClassesRouteImport } from './routes/group-classes'
@@ -153,6 +154,11 @@ const CookiesRoute = CookiesRouteImport.update({
 const CopyrightRoute = CopyrightRouteImport.update({
   id: '/copyright',
   path: '/copyright',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataDeletionRoute = DataDeletionRouteImport.update({
+  id: '/data-deletion',
+  path: '/data-deletion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesignSystemRoute = DesignSystemRouteImport.update({
@@ -665,6 +671,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/design-system': typeof DesignSystemRoute
   '/feedback': typeof FeedbackRoute
   '/group-classes': typeof GroupClassesRoute
@@ -767,6 +774,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/design-system': typeof DesignSystemRoute
   '/feedback': typeof FeedbackRoute
   '/group-classes': typeof GroupClassesRoute
@@ -868,6 +876,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/design-system': typeof DesignSystemRoute
   '/feedback': typeof FeedbackRoute
   '/group-classes': typeof GroupClassesRoute
@@ -972,6 +981,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/cookies'
     | '/copyright'
+    | '/data-deletion'
     | '/design-system'
     | '/feedback'
     | '/group-classes'
@@ -1074,6 +1084,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/cookies'
     | '/copyright'
+    | '/data-deletion'
     | '/design-system'
     | '/feedback'
     | '/group-classes'
@@ -1174,6 +1185,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/cookies'
     | '/copyright'
+    | '/data-deletion'
     | '/design-system'
     | '/feedback'
     | '/group-classes'
@@ -1278,6 +1290,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   CookiesRoute: typeof CookiesRoute
   CopyrightRoute: typeof CopyrightRoute
+  DataDeletionRoute: typeof DataDeletionRoute
   DesignSystemRoute: typeof DesignSystemRoute
   FeedbackRoute: typeof FeedbackRoute
   GroupClassesRoute: typeof GroupClassesRoute
@@ -1386,6 +1399,13 @@ declare module '@tanstack/react-router' {
       path: '/copyright'
       fullPath: '/copyright'
       preLoaderRoute: typeof CopyrightRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-deletion': {
+      id: '/data-deletion'
+      path: '/data-deletion'
+      fullPath: '/data-deletion'
+      preLoaderRoute: typeof DataDeletionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/design-system': {
@@ -2189,6 +2209,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   CookiesRoute: CookiesRoute,
   CopyrightRoute: CopyrightRoute,
+  DataDeletionRoute: DataDeletionRoute,
   DesignSystemRoute: DesignSystemRoute,
   FeedbackRoute: FeedbackRoute,
   GroupClassesRoute: GroupClassesRoute,

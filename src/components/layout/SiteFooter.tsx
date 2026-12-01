@@ -17,6 +17,7 @@ const companyLinks = [
   { key: "footer.playbook", to: "/help", search: { audience: "tutors" } },
   { key: "footer.terms", to: "/tos" },
   { key: "footer.privacy", to: "/privacy-policy" },
+  { key: "footer.data_deletion", to: "/data-deletion" },
   { key: "footer.commitment", to: "/tos", hash: "community-commitment" },
 ] as const;
 

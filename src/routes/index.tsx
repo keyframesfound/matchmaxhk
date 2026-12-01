@@ -821,6 +821,11 @@ function Landing() {
           />
         )}
 
+        {/* Brand verification: Google's reviewers check that the homepage names
+            and describes the app. Visually hidden so the search-first layout is
+            unchanged. */}
+        <h1 className="sr-only">{t("home.h1")}</h1>
+
         <SiteHeader
           merged
           centerSlot={<CompactSearchPill segments={compactSegments} icon="/nav-find.png" />}
