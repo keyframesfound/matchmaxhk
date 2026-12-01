@@ -122,6 +122,33 @@ async function waitForServer(served) {
   );
 }
 
+/**
+ * QA 2026-12-01: a single flaky fetch used to be enough to stop the deploy.
+ * The shell fetch is the only hard requirement (sync-dist fails closed without
+ * index.html), and on a loaded machine or a cold Supabase hop it timed out —
+ * reproduced locally, one failed build in three, with "fetch failed" /
+ * "The operation was aborted due to timeout" across the board. Retry before
+ * believing a page is unreachable; keep every other guarantee as it was.
+ */
+async function fetchWithRetry(url, timeoutMs, attempts) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fetchPage(url, timeoutMs);
+    } catch (error) {
+      lastError = error;
+      // A 4xx is the page's answer, not a flake: /en/pricing and /en/courses
+      // are held behind feature flags and answer 404 on purpose.
+      const definitive = /HTTP 4\d\d/.test(error.message);
+      if (!definitive && attempt < attempts) {
+        log(`${url} attempt ${attempt} failed (${error.message}); retrying`);
+        await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
+      }
+    }
+  }
+  throw lastError;
+}
+
 async function fetchPage(url, timeoutMs) {
   const response = await fetch(`${BASE}${url}`, {
     headers: { "user-agent": "matchmax-prerender" },
@@ -174,7 +201,7 @@ async function main() {
     // The shell must exist even if every other page fails: it is what
     // not_found_handling serves for the whole app.
     try {
-      const { body } = await fetchPage(SHELL_SOURCE, SHELL_TIMEOUT_MS);
+      const { body } = await fetchWithRetry(SHELL_SOURCE, SHELL_TIMEOUT_MS, 3);
       await write(SHELL_PATH, body);
       written += 1;
     } catch (error) {
@@ -191,7 +218,7 @@ async function main() {
         continue;
       }
       try {
-        const { body } = await fetchPage(path, PAGE_TIMEOUT_MS);
+        const { body } = await fetchWithRetry(path, PAGE_TIMEOUT_MS, 2);
         await write(path.replace(/^\//, ""), body);
         written += 1;
       } catch (error) {
@@ -205,7 +232,7 @@ async function main() {
         continue;
       }
       try {
-        const { body } = await fetchPage(path, PAGE_TIMEOUT_MS);
+        const { body } = await fetchWithRetry(path, PAGE_TIMEOUT_MS, 2);
         await write(`${path.replace(/^\//, "")}/index.html`, body);
         written += 1;
       } catch (error) {
