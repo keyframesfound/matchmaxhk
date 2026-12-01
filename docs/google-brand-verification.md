@@ -1,0 +1,125 @@
+# Google brand verification: submission pack
+
+Everything needed to submit MatchMax for Google OAuth brand verification, and
+to prove it is ready before you click submit.
+
+Non-sensitive scopes only (`email`, `profile`), so this is **brand
+verification**, not the paid security assessment. No CASA, no demo video
+required.
+
+## 0. Pre-flight gate (run this first)
+
+Google reviews the live URLs. Until all four return the expected content, do not
+submit.
+
+```sh
+curl -s https://matchmax.hk/en/data-deletion   | grep -c "Data deletion"          # >= 1
+curl -s https://matchmax.hk/en/privacy-policy  | grep -c "google-sign-in"         # >= 1
+curl -s https://matchmax.hk/en/privacy-policy  | grep -c "Limited Use"            # >= 1
+curl -s https://matchmax.hk/en                 | grep -c "tutoring marketplace"   # >= 1
+```
+
+If `/en/data-deletion` answers with the 28 KB SPA shell instead of the real
+page, the build did not pick up `scripts/prerender.mjs`. That allowlist is the
+only thing that makes a route exist as HTML on this site; the Worker is not in
+the path for page loads.
+
+## 1. Deploy before submitting
+
+There is no Cloudflare webhook on the repository: `gh api repos/keyframesfound/matchmaxhk/hooks`
+returns only `grok-webhook.matchmax.hk`. Pushing to `main` does **not**
+trigger a production deploy. Use Workers and Pages, the `matchmaxhk` worker,
+Deploy. Confirm the new deployment timestamp is newer than your commit.
+
+Do not deploy from a laptop build unless the Cloudflare dashboard variables are
+known to survive: the client bundle bakes `VITE_SUPABASE_URL` and the
+publishable key at build time, and SSR secrets (`SUPABASE_SERVICE_ROLE_KEY`,
+`RESEND_API_KEY`, `STRIPE_*`, R2) live in the dashboard.
+
+## 2. Google Auth Platform, Branding
+
+| Field | Value |
+| --- | --- |
+| App name | `MatchMax` |
+| Application home page | `https://matchmax.hk` |
+| Application privacy policy link | `https://matchmax.hk/en/privacy-policy` |
+| Application terms of service link | `https://matchmax.hk/en/tos` |
+| Authorized domains | `matchmax.hk` |
+| Support email | `contact@matchmax.hk` |
+| Developer contact email | `contact@matchmax.hk` |
+
+Use the locale-prefixed legal URLs. `/privacy-policy` without `/en` serves the
+SPA shell first and only renders the policy after client-side routing.
+
+## 3. Google Auth Platform, Audience
+
+- User type must be **External**. Internal means only your Workspace
+  organisation can sign in, and it cannot be verified for public use.
+- Publishing status must be **In production**. In Testing, brand verification
+  cannot proceed and the chooser falls back to the redirect host.
+
+## 4. Credentials
+
+The Web client used by Supabase keeps this redirect URI:
+
+```
+https://rzhxzblqmuznrploannp.supabase.co/auth/v1/callback
+```
+
+Leave it. Removing it breaks Google sign-in for every user.
+
+## 5. Search Console
+
+Verify ownership of `matchmax.hk` with the **same Google account** that owns
+the Cloud project (Domain or URL-prefix property). Brand verification fails
+without it, and this is the most common rejection reason.
+
+## 6. Submission justification (paste)
+
+```
+MatchMax is a Hong Kong tutoring marketplace. Google Sign-In is used only for
+account creation and authentication. We request the non-sensitive scopes
+"email" and "profile" only.
+
+What we receive from Google, how we store it, and how long we keep it:
+https://matchmax.hk/en/privacy-policy#google-sign-in
+
+Limited Use statement:
+https://matchmax.hk/en/privacy-policy#google-sign-in
+
+How users delete their account and the Google data linked to it:
+https://matchmax.hk/en/data-deletion
+
+Users can also revoke our access at https://myaccount.google.com/permissions.
+```
+
+## 7. Do not change anything while under review
+
+- No renaming the app. A rename invalidates the verified brand and restarts
+  review. Until it completes, the account chooser can fall back to
+  `rzhxzblqmuznrploannp.supabase.co`.
+- No new or broader scopes.
+- No Cloudflare "Under Attack" mode or managed challenge on `/`,
+  `/privacy-policy`, `/tos`, `/data-deletion`. The reviewer must be able to
+  load them.
+- Reply to any Google email promptly; silence is the most common reason a
+  review stalls.
+
+## 8. After approval
+
+1. Incognito window, a Google account that has never used MatchMax, click
+   "Sign in with Google". The account chooser should name MatchMax.
+2. Brand verification does not change the `supabase.co` hop in the address bar.
+   Only a Supabase custom domain ($100/mo) or a proxy does that.
+3. The verified brand is independent of the Supabase plan. Downgrading to Free
+   keeps the same chooser screen; move storage to R2 and add the nightly
+   `pg_dump` first because Free has no backups.
+
+## 9. Repo notes
+
+- `src/routes/privacy-policy.tsx` section 14 is the Google disclosure. The
+  `#google-sign-in` anchor comes from the section title prefix `14.`; renumbering
+  it breaks the submitted link.
+- `src/routes/data-deletion.tsx` is the deletion page. It must stay in the
+  `PAGES` list in `scripts/prerender.mjs`, or it degrades to the SPA shell.
+- `npm run check:i18n` must pass after any copy change (en, zh-HK, zh-CN).
