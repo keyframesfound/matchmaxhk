@@ -53,6 +53,7 @@ const PAGES = [
   "/en/impact",
   "/en/tos",
   "/en/privacy-policy",
+  "/en/data-deletion",
   "/en/cookies",
   "/en/copyright",
   "/en/legal/notes-terms",
