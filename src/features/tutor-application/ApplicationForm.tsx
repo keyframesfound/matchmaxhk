@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { spring } from "@/lib/motion-tokens";
 import {
@@ -296,26 +296,25 @@ const PROFESSIONAL_STEPS = [
 
 const labelClassName =
   "mb-1.5 block text-sm font-bold text-[color:var(--ink)] after:ml-0.5 after:text-[color:var(--muted-foreground)]";
+const labelTextClassName =
+  "text-sm font-bold text-[color:var(--ink)] after:ml-0.5 after:text-[color:var(--muted-foreground)]";
 const controlClassName = "h-11 w-full rounded-sm";
 const invalidInputClassName =
   "border-destructive hover:border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30";
 const focusableSelector = "input, select, textarea, button, [tabindex]";
 
+// QA 2026-12-01: these flags used to sit INSIDE the <label>, so the accessible
+// name of the input became "Full Name Required" — the state was baked into the
+// field's name instead of being read as a hint. They now sit beside the label.
 function RequiredFlag() {
   const { t } = useTranslation();
-  return (
-    <span className="ml-2 align-middle text-xs font-medium text-destructive">
-      {t("join.form.required")}
-    </span>
-  );
+  return <span className="text-xs font-medium text-destructive">{t("join.form.required")}</span>;
 }
 
 function OptionalFlag() {
   const { t } = useTranslation();
   return (
-    <span className="ml-2 align-middle text-xs font-medium text-muted-foreground">
-      {t("join.form.optional")}
-    </span>
+    <span className="text-xs font-medium text-muted-foreground">{t("join.form.optional")}</span>
   );
 }
 
@@ -330,33 +329,61 @@ type FieldProps = {
 };
 
 function Field({ label, error, optional, hint, className, children }: FieldProps) {
-  const control =
-    isValidElement(children) && children.type === Input
-      ? cloneElement(
-          children as React.ReactElement<{ className?: string; "aria-invalid"?: boolean }>,
-          {
-            className: cn(
-              controlClassName,
-              error && invalidInputClassName,
-              (children.props as { className?: string }).className,
-            ),
-            "aria-invalid": error ? true : undefined,
-          },
-        )
-      : children;
+  // QA 2026-12-01: the label had no htmlFor and the control no id, so seven
+  // first-step fields had NO programmatic label — a screen reader announced the
+  // placeholder instead ("Chan Hau Yui Hauzton" for Full Name). useId gives the
+  // pair a stable id, and the error/hint get describedby ids so the reason is
+  // read with the field rather than floating on the page.
+  const autoId = useId();
+  const controlId = `tutor-field${autoId}`;
+  const errorId = `${controlId}-error`;
+  const hintId = `${controlId}-hint`;
+  const isInput = isValidElement(children) && children.type === Input;
+  const showInlineError = Boolean(error) && error !== "Required";
+  const describedBy =
+    [showInlineError ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined;
+
+  const control = isInput
+    ? cloneElement(
+        children as React.ReactElement<{
+          id?: string;
+          className?: string;
+          "aria-invalid"?: boolean;
+          "aria-describedby"?: string;
+        }>,
+        {
+          id: controlId,
+          className: cn(
+            controlClassName,
+            error && invalidInputClassName,
+            (children.props as { className?: string }).className,
+          ),
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": describedBy,
+        },
+      )
+    : children;
 
   return (
     <div className={cn("min-w-0", className)} data-invalid={error ? "true" : undefined}>
-      <label className={labelClassName}>
-        {label}
+      <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2">
+        <label htmlFor={isInput ? controlId : undefined} className={labelTextClassName}>
+          {label}
+        </label>
         {error === "Required" ? <RequiredFlag /> : null}
         {error !== "Required" && optional ? <OptionalFlag /> : null}
-      </label>
+      </div>
       {control}
-      {error && error !== "Required" ? (
-        <p className="mt-1 text-xs font-semibold text-destructive">{error}</p>
+      {showInlineError ? (
+        <p id={errorId} role="alert" className="mt-1 text-xs font-semibold text-destructive">
+          {error}
+        </p>
       ) : null}
-      {hint ? <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+      {hint ? (
+        <p id={hintId} className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -389,6 +389,7 @@ function BusinessJoinPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="org-trading-name">Trading name (optional)</Label>
                 <Input
+                  id="org-trading-name"
                   maxLength={120}
                   placeholder="Only if different from the legal entity name"
                   value={form.trading_name}
@@ -430,6 +431,7 @@ function BusinessJoinPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="org-charity-id">Charity registration number (optional)</Label>
                   <Input
+                    id="org-charity-id"
                     maxLength={40}
                     value={form.charity_identifier}
                     onChange={(e) => setField({ charity_identifier: e.target.value })}
@@ -439,6 +441,7 @@ function BusinessJoinPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="org-edb-id">EDB school registration number (optional)</Label>
                   <Input
+                    id="org-edb-id"
                     maxLength={40}
                     value={form.edb_identifier}
                     onChange={(e) => setField({ edb_identifier: e.target.value })}
@@ -482,6 +485,7 @@ function BusinessJoinPage() {
             <div className="space-y-1.5">
               <Label htmlFor="org-tagline">Tagline</Label>
               <Input
+                id="org-tagline"
                 maxLength={160}
                 placeholder="e.g. IB & DSE specialists since 2012"
                 value={form.tagline}
@@ -492,6 +496,7 @@ function BusinessJoinPage() {
             <div className="space-y-1.5">
               <Label htmlFor="org-description">About your organization</Label>
               <Textarea
+                id="org-description"
                 rows={4}
                 placeholder="What you teach, your approach, your track record…"
                 value={form.description}
@@ -516,6 +521,7 @@ function BusinessJoinPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="org-website">Website</Label>
                 <Input
+                  id="org-website"
                   type="url"
                   placeholder="https://…"
                   value={form.website_url}
@@ -552,6 +558,7 @@ function BusinessJoinPage() {
             <div className="space-y-1.5">
               <Label htmlFor="org-whatsapp">WhatsApp number</Label>
               <Input
+                id="org-whatsapp"
                 placeholder="e.g. 85291234567"
                 value={form.whatsapp_number}
                 onChange={(e) => setField({ whatsapp_number: e.target.value })}
