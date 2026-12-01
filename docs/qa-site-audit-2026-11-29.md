@@ -328,7 +328,36 @@ case form, after clicking Next "Full nameRequired" -> "Full name"
 Case form additionally: 13 error paragraphs carry `role="alert"`, and a failed
 Next/submit now moves focus to the first flagged control (preferring its
 `role="radiogroup"` wrapper so the question is announced, not just the option).
-Re-run with `node scripts/qa-ax-names.mjs <url> <regex>`.
+Re-run with `node scripts/qa-ax-names.mjs <url> <regex>`; a failed step's focus
+hop is checked with `node scripts/qa-focus-after-invalid.mjs`.
+
+Verified on the deployed site (2026-12-01, version `7b525fd8`):
+
+```
+/en/case-request   names "Full name", "WhatsApp number"  polluted: []
+                   Next on an empty form -> focus lands on the first
+                   aria-invalid control ("Select user type"), 5 flagged
+/en/join?path=tutor  "Full Name", "Display name", "Email", "City / locality",
+                     "Time zone", "Phone / WhatsApp Number"
+/en/business/join    "Public / listing name *", "Legal entity name *",
+                     "Trading name (optional)", "Tagline", "Website",
+                     "WhatsApp number"
+```
+
+### Deploying this repo
+
+Nothing auto-deploys: the worker has **no Workers Builds trigger**
+(`builds_list` and `builds_triggers_list` both empty for `matchmaxhk`), so a
+push is not a release. Build and ship explicitly:
+
+```
+npm run build
+npx wrangler deploy --name matchmaxhk --config .output/server/wrangler.json
+```
+
+`--name` is required: the generated config names the worker
+`keyframesfound-matchmaxhk`, while the live worker is `matchmaxhk` — without it
+the deploy creates a second, unused worker instead of updating the site.
 
 ### 8. Case-request validation is invisible to screen readers — FIXED 2026-12-01
 The error `<p>` has no id, no `role="alert"`, no `aria-live`, and the input has
