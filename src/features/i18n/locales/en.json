@@ -1991,7 +1991,7 @@
     "terms_verification_4": "A parent who wants the slip asks the tutor after the introduction. MatchMax does not send identity documents.",
     "title": "Apply to tutor with MatchMax",
     "view_live_card": "View your live card",
-    "account_email_hint": "Your MatchMax account email — your card and application are linked to it.",
+    "account_email_hint": "Prefilled from your MatchMax account — change it if you want a different contact address.",
     "availability_title": "Weekly availability",
     "availability_hint": "Click and drag to set your weekly Open hours, or click a cell to toggle it. Parents see these hours on your profile; you can fine-tune them anytime from your dashboard.",
     "capacity_title": "Capacity & preferred time windows",
@@ -6028,7 +6028,7 @@
     "restored_invalid": "Your saved answers were restored — review the highlighted fields and click Submit.",
     "oauth_error": "Google sign-in failed. Please try again.",
     "success_tutor_line": "Request received! Our concierge desk (08:30–21:30 HKT) is confirming {{tutor}}'s schedule and will message you on WhatsApp shortly.",
-    "guest_email_hint": "Fills automatically when you sign in with Google to submit",
+    "guest_email_hint": "Where we send your application updates and tutor card.",
     "turnstile_slow": "The security check is taking longer than expected — press Submit to finish.",
     "guest_cta_centre": "Continue with Google & Submit Application"
   },

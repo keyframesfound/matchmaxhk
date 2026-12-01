@@ -1185,12 +1185,15 @@ export function ApplicationForm({ completePending = false }: { completePending?:
   // #759 Part 1: OAuth-cancelled notice + auto-commit staging.
   const [pendingNotice, setPendingNotice] = useState<"cancelled" | null>(null);
   const [autoSubmitStage, setAutoSubmitStage] = useState<"idle" | "fire" | "done">("idle");
-  // Issue #718: the account email pre-fills the intake (read-only field); the
-  // server also pins the stored application email to the account email.
+  // Issue #718 prefilled this from the account email and pinned it read-only;
+  // 2026-12-01 that locked tutors out (a contact address that differs from the
+  // sign-in address could not be entered, and the field silently discarded
+  // typing). It is now a normal editable field: the account email is only a
+  // default for a blank field, and the typed value is what gets stored.
   useEffect(() => {
     const email = user?.email?.trim();
     if (!email) return;
-    setBase((current) => (current.email === email ? current : { ...current, email }));
+    setBase((current) => (current.email.trim() ? current : { ...current, email }));
   }, [user?.email]);
   // Referral attribution: an explicit ?ref= wins (last click); otherwise fall
   // back to a code captured earlier on the site (30-day window). The code
@@ -2093,10 +2096,9 @@ export function ApplicationForm({ completePending = false }: { completePending?:
       rejectContact("preferredName", base.preferredName);
       rejectContact("graduationYear", base.graduationYear);
       required("phone", base.phone.trim());
-      // #759 Part 1: a guest's email arrives with the Google account at the
-      // OAuth callback (the server pins the account email), so it is not
-      // required to validate the guest-side submit handoff.
-      if (user) required("email", base.email.trim());
+      // The email is typed by the tutor (guest or signed-in), so it is
+      // required and format-checked on this step for everyone.
+      required("email", base.email.trim());
       required("country", base.country.trim());
       if (base.country === "Other") required("countryOther", base.countryOther.trim());
       // Issue #798: city / locality is required, and the time zone must be a
@@ -2129,7 +2131,7 @@ export function ApplicationForm({ completePending = false }: { completePending?:
       }
       if (!next.phone && base.phone.trim() && !PHONE_REGEX.test(base.phone.trim()))
         next.phone = "Enter a valid phone / WhatsApp number (e.g. +852 9123 4567)";
-      if (user && !next.email && base.email.trim() && !EMAIL_REGEX.test(base.email.trim()))
+      if (!next.email && base.email.trim() && !EMAIL_REGEX.test(base.email.trim()))
         next.email = "Enter a valid email address";
       if (professional) {
         // Customer report 2026-11-29: selecting "Certified Teacher" blocked
@@ -3151,25 +3153,21 @@ export function ApplicationForm({ completePending = false }: { completePending?:
                     </Field>
                     <Field
                       label={t("join.form.email")}
-                      required={Boolean(user)}
+                      required
                       error={fieldErrors.email}
                       hint={
                         user ? t("join.account_email_hint") : t("pending_submit.guest_email_hint")
                       }
                     >
-                      {/* Issue #718: the card + claim are keyed on the ACCOUNT
-                        email (publish RPC email lock + confirm_tutor_claim),
-                        so the intake shows the account email read-only.
-                        #759 Part 1: for guests it fills from the Google
-                        account the moment they sign in to submit. */}
+                      {/* The tutor types this: it is the contact address for the
+                        application and the card's email key, so a tutor whose
+                        sign-in address differs must be able to override the
+                        prefill (a read-only field blocked registration). */}
                       <Input
                         type="email"
-                        readOnly
                         value={base.email}
                         onChange={(event) => setBaseField("email", event.target.value)}
-                        placeholder={
-                          user ? "hauzton.chan@gmail.com" : t("pending_submit.guest_email_hint")
-                        }
+                        placeholder="you@example.com"
                       />
                     </Field>
                     <Field

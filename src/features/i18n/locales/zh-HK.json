@@ -1991,7 +1991,7 @@
     "terms_verification_4": "家長如需查看成績單，可於介紹後直接向導師索取。MatchMax 不會轉發任何身份證明文件。",
     "title": "申請成為 MatchMax 導師",
     "view_live_card": "查看你的上架導師卡",
-    "account_email_hint": "你的 MatchMax 帳戶電郵，導師卡及申請均與此綁定。",
+    "account_email_hint": "已自動填入你的 MatchMax 帳戶電郵，如想用其他聯絡電郵可直接修改。",
     "availability_title": "每週補習時間",
     "availability_hint": "拖曳方格設定每週可預約時段，或點擊單格切換。家長會在你的檔案看到這些時段，你亦可隨時在後台調整。",
     "capacity_title": "學額及偏好時段",
@@ -6028,7 +6028,7 @@
     "restored_invalid": "已恢復你填寫的資料——請檢查標示的欄位後再次點擊提交。",
     "oauth_error": "Google 登入失敗，請再試一次。",
     "success_tutor_line": "收到你嘅配對申請！客服專員（08:30–21:30 HKT）幫緊你確認導師時間，稍後會喺 WhatsApp 聯絡你。祝學業進步，成績步步高陞！",
-    "guest_email_hint": "點擊提交並以 Google 登入後自動填入",
+    "guest_email_hint": "我們會用這個電郵通知你申請進度及導師卡。",
     "turnstile_slow": "安全檢查耗時較長——請點擊提交以完成。",
     "guest_cta_centre": "以 Google 登入並提交申請"
   },
