@@ -71,6 +71,8 @@ const publishResultSchema = z.object({
 async function publishTutorCardFromApplication(applicationId: string): Promise<{
   tutorId: string;
   tutorCode: string;
+  /** True when the RPC reused an existing card for this email. */
+  reused: boolean;
   email: string;
   name: string;
   /** Issue #358: false when a reused card has been unpublished by staff. */
@@ -127,6 +129,9 @@ async function publishTutorCardFromApplication(applicationId: string): Promise<{
   return {
     tutorId: parsed.data.tutor_id,
     tutorCode: parsed.data.tutor_code,
+    // #358-adjacent: true when the RPC reused a card that already existed for
+    // this email (that card belongs to whoever owns it today).
+    reused: parsed.data.reused,
     email: applicationEmail || application.email,
     name: application.name ?? "",
     // Issue #358: false when a reused card has been unpublished by staff.
@@ -277,11 +282,14 @@ export const submitTutorApplication = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .maybeSingle();
 
-    // The publish RPC keys the card's email lock and confirm_tutor_claim's
-    // match on the STORED application email, so the account email always
-    // wins over whatever the form carried (the form field is pre-filled
-    // read-only from the account).
-    const email = accountEmail.trim().toLowerCase();
+    // The publish RPC keys the card's email lock on the STORED application
+    // email, and the tutor types that address (the field used to be pinned to
+    // the account email, which locked anyone whose contact address differs
+    // from their sign-in address out of their own card). The typed value wins;
+    // the account email is only the fallback when it arrives blank.
+    const submittedEmail =
+      typeof application.email === "string" ? application.email.trim().toLowerCase() : "";
+    const email = submittedEmail || accountEmail.trim().toLowerCase();
 
     // Issue #319: build the stored payload. The application row keeps the
     // whole application as jsonb (`data`), so this mapping is what downstream
@@ -331,12 +339,46 @@ export const submitTutorApplication = createServerFn({ method: "POST" })
     // submit for the same email reuses (and refreshes) that card.
     const published = await publishTutorCardFromApplication(id);
 
-    // The application email is this account's email, so the claim's own
-    // check passes and the card links to this account (Teaching Mode).
+    // Ownership: confirm_tutor_claim only links a card when the application
+    // email equals the caller's ACCOUNT email. With a typed email that check
+    // can legitimately fail, and a tutor whose contact address differs from
+    // their sign-in address would end up with a live card they cannot manage.
+    // A card this very request CREATED has no other owner (reused === false),
+    // so linking it to the submitting account is unambiguous — the content is
+    // this account's own application. A REUSED card belongs to whoever owns it
+    // today, so it keeps the claim / staff-review path untouched.
     const { error: claimError } = await context.supabase.rpc("confirm_tutor_claim", {
       p_tutor_id: published.tutorId,
     });
-    if (claimError) console.warn("[submit-tutor-application] claim failed:", claimError.message);
+    if (claimError) {
+      if (published.reused) {
+        console.warn("[submit-tutor-application] claim failed:", claimError.message);
+      } else {
+        const { data: owned, error: linkError } = await supabaseAdmin
+          .from("tutors")
+          .update({ user_id: context.userId, claimed_at: new Date().toISOString() })
+          .eq("id", published.tutorId)
+          .is("user_id", null)
+          .select("id")
+          .maybeSingle();
+        if (linkError || !owned) {
+          console.warn(
+            "[submit-tutor-application] card link failed:",
+            linkError?.message ?? claimError.message,
+          );
+        } else {
+          const { error: roleError } = await supabaseAdmin
+            .from("user_roles")
+            .upsert(
+              { user_id: context.userId, role: "tutor" },
+              { onConflict: "user_id,role", ignoreDuplicates: true },
+            );
+          if (roleError) {
+            console.warn("[submit-tutor-application] tutor role failed:", roleError.message);
+          }
+        }
+      }
+    }
 
     // Issue #718: gender re-attached from the quick sheet; the card mapper
     // has no gender column, so it lands directly on the card row.

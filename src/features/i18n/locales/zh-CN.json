@@ -1987,7 +1987,7 @@
     "terms_verification_4": "家长如需查看成绩单，可于介绍后直接向导师索取。MatchMax 不会转发任何身份证明文件。",
     "title": "申请成为 MatchMax 导师",
     "view_live_card": "查看你的上架导师卡",
-    "account_email_hint": "你的 MatchMax 账户电子邮件，导师卡及申请均与此绑定。",
+    "account_email_hint": "已自动填入你的 MatchMax 账户邮箱，如想用其他联系邮箱可直接修改。",
     "availability_title": "每周家教时间",
     "availability_hint": "拖曳方格设定每周可预约时段，或点击单格切换。家长会在你的档案看到这些时段，你亦可随时在后台调整。",
     "capacity_title": "学额及偏好时段",
@@ -5979,7 +5979,7 @@
     "restored_invalid": "已恢复你填写的资料——请检查标示的栏位后再次点击提交。",
     "oauth_error": "Google 登录失败，请再试一次。",
     "success_tutor_line": "收到你的配对申请！客服专员（08:30–21:30 HKT）正在为你确认导师时间，稍后会在 WhatsApp 联络你。祝学业进步，成绩步步高升！",
-    "guest_email_hint": "点击提交并以 Google 登录后自动填入",
+    "guest_email_hint": "我们会用这个邮箱通知你申请进度和导师卡。",
     "turnstile_slow": "安全检查耗时较长——请点击提交以完成。",
     "guest_cta_centre": "以 Google 登录并提交申请"
   },
