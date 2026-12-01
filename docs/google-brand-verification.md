@@ -146,3 +146,32 @@ curl -sL https://matchmax.hk/privacy-policy | grep -c "Limited Use"            #
 curl -sL https://matchmax.hk/              | grep -c "Browse verified examiners"  # >= 1
 curl -s  https://matchmax.hk/              | grep -o "<h1[^>]*>[^<]*</h1>"     # visible MatchMax
 ```
+
+## Rejection round 2 (same five messages)
+
+The second batch was word-for-word identical. Before assuming a stale review,
+one real gap was closed: the bare URLs answered with `301` and a **zero-byte
+body**. Any scanner that does not follow redirects sees an empty document,
+which reproduces every complaint at once ("insufficient content", "behind a
+login page", "does not explain purpose", "name does not match").
+
+`public/_redirects` now uses `200` rewrites, so the pre-rendered HTML is served
+at the exact URL a reviewer fetches:
+
+```
+/privacy-policy  /en/privacy-policy  200
+/tos             /en/tos             200
+/data-deletion   /en/data-deletion   200
+/                /en                 200
+```
+
+Verify with a client that refuses redirects:
+
+```sh
+for p in / /privacy-policy /tos /data-deletion; do
+  curl -s -o /dev/null -w "$p %{http_code} %{size_download}\n" "https://matchmax.hk$p"
+done
+```
+
+All four must be `200` with a non-zero body. A `301` is a failure here even
+though browsers follow it.
