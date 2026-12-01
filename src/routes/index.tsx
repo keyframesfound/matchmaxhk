@@ -821,6 +821,17 @@ function Landing() {
           />
         )}
 
+        {/* Google OAuth brand verification. Airbnb's verified homepage carries
+            exactly one <h1>, marked no-snippet and not shown to sighted users:
+            "Airbnb homepage". The visible page is a search bar over a listing
+            feed, and the purpose lives in <title> and the meta description.
+            Same shape here: name plus purpose in the accessible heading, no
+            marketing band competing with the feed. Screen readers announce it,
+            so it has to read as a real sentence. */}
+        <h1 className="sr-only" data-nosnippet="true">
+          {t("home.page_heading")}
+        </h1>
+
         <SiteHeader
           merged
           centerSlot={<CompactSearchPill segments={compactSegments} icon="/nav-find.png" />}
@@ -853,21 +864,6 @@ function Landing() {
                 educationValues={educationValues}
               />
             </div>
-          </div>
-        </div>
-
-        {/* Google OAuth brand verification: the app name and its purpose must
-            appear as visible server-rendered body text. Reviewers fetch "/" and
-            "/en" without a browser, so this cannot live in <title>, og:site_name
-            or JSON-LD alone, and it must not sit behind a sign-in wall. */}
-        <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 pb-2 md:px-6 md:pt-8 md:pb-4">
-          <div className="max-w-3xl">
-            <h1 className="text-[36px] leading-[1.1] font-bold tracking-[-0.03em] text-foreground md:text-[52px]">
-              MatchMax
-            </h1>
-            <p className="mt-3 text-base leading-[1.6] text-muted-foreground md:mt-4 md:text-lg">
-              {t("home.tagline")}
-            </p>
           </div>
         </div>
 

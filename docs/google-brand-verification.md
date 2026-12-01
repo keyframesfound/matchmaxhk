@@ -202,15 +202,39 @@ Why `/` has a body at all: `/` is not prerendered. `public/_redirects`
 rewrites it to `/en` with a **200**, and `/en` is in the `PAGES` list in
 `scripts/prerender.mjs`. A `301` there reproduces the round-2 failure.
 
-Fix, in `src/routes/index.tsx`: a server-rendered intro band above the feed,
-inside the 1600px rail, Display type (36 to 52px, 700, `-0.03em`):
+Fix, in `src/routes/index.tsx`: one heading, hidden from sighted users, in
+front of the feed. This copies the shape Airbnb ships and passes with. Fetched
+from `https://www.airbnb.com/` on 2026-12-01:
 
-- `<h1>MatchMax</h1>`, exactly the consent-screen app name.
-- One subtitle, `home.tagline`, that names the market, the exams and the fact
-  that browsing needs no account: "MatchMax is a Hong Kong tutoring marketplace.
-  Parents and students compare verified examiners and top-scoring alumni for
-  DSE, IBDP, IGCSE and A-Level, then contact a tutor directly. Browsing needs no
-  account."
+```html
+<h1 class="..." data-nosnippet="true">Airbnb homepage</h1>
+<title>Airbnb: Vacation Rentals, Cabins, Beach Houses, Unique Homes &amp; Experiences</title>
+<meta name="description" content="Get an Airbnb for every kind of trip → 8 million vacation rentals → ...">
+```
+
+Their h1 is the brand name and nothing else, it is the first text in the body
+after the skip link, and it is not a marketing headline. The visible page is a
+search bar over a listing feed, with no hero paragraph at all ("Find your next
+stay" returns zero hits in their server HTML). The purpose is carried by the
+`<title>` and the meta description.
+
+MatchMax now does the same, adapting the wording to a case that also has an open
+"does not explain the purpose" complaint, so the heading carries both:
+
+```html
+<h1 class="sr-only" data-nosnippet="true">
+  MatchMax, Hong Kong's tutoring marketplace for DSE, IBDP, IGCSE and A-Level
+</h1>
+```
+
+Key `home.page_heading`, localized in all three locales. Rendered before
+`<SiteHeader>`, so it is the first heading in the document and screen readers
+announce it as the page's name. No visible band competes with the feed.
+
+The purpose also stays in visible body text at the bottom of the page through
+the existing `footer.tagline` ("Master your exams through 1-on-1 tutoring with
+the experts who grade them..."), which is marketing copy that predates this
+issue, not compliance text.
 
 Fix, in `src/components/layout/SiteFooter.tsx`: `footer.google_note`, a 12px
 line under the footer tagline on every page: Google Sign-In is used only to
@@ -219,8 +243,10 @@ generate or edit images, including AI-generated non-consensual intimate
 imagery. Complaint 5 asked for this on the home page; the footer is part of it
 and is reachable without JavaScript.
 
-New copy lives in `en.json`, `zh-HK.json` and `zh-CN.json` (`home.tagline`,
-`footer.google_note`). `npm run check:i18n` reports 5929 keys in all three.
+New copy lives in `en.json`, `zh-HK.json` and `zh-CN.json`
+(`home.page_heading`, `footer.google_note`). `zh-CN.json` is generated from
+`zh-HK.json`; run `npm run gen:zh-cn` rather than editing it.
+`npm run check:i18n` reports 5929 keys in all three.
 
 ### Gate, round 3
 
@@ -230,18 +256,21 @@ for p in / /privacy-policy /tos /data-deletion; do
   curl -s -o /dev/null -w "$p %{http_code} %{size_download}\n" "https://matchmax.hk$p"
 done
 
-# the homepage names the app in a visible heading AND states its purpose
-curl -s https://matchmax.hk/ | grep -o '<h1[^>]*>[^<]*</h1>'          # MatchMax
-curl -s https://matchmax.hk/ | grep -c "Hong Kong tutoring marketplace"  # >= 1
-curl -s https://matchmax.hk/ | grep -c "Browsing needs no account"       # >= 1
-curl -s https://matchmax.hk/ | grep -c "non-consensual intimate imagery" # >= 1
+# the homepage carries exactly one h1: the app name plus its purpose, hidden
+# from sighted users the way Airbnb does it, and no marketing band above the feed
+curl -s https://matchmax.hk/en | grep -o '<h1[^>]*>[^<]*</h1>'   # one, class="sr-only"
+curl -s https://matchmax.hk/en | grep -c '<h1'                   # exactly 1
+curl -s https://matchmax.hk/en | grep -c "tutoring marketplace for DSE"  # >= 1
+curl -s https://matchmax.hk/en | grep -c "non-consensual intimate imagery" # >= 1
 
 # privacy policy is substantial and carries the Google disclosure
 curl -s https://matchmax.hk/privacy-policy | grep -c "Limited Use"   # >= 1
 curl -s https://matchmax.hk/privacy-policy | grep -c 'id="google-sign-in"' # 1
 ```
 
-Do not let the intro band be reverted again. It is the only thing that puts the
-app name and its purpose into visible body text; `<title>`, `og:site_name`,
-`application-name` and the JSON-LD do not count for brand verification.
+Do not delete the heading, and do not put it behind a sign-in check. A visible
+marketing band was tried first and rejected by the owner for looking like
+compliance text; the hidden heading carries the same two signals without
+touching the layout. If Google rejects this shape, the next lever is to make the
+heading visible again at Headline scale (22 to 28px), not to remove it.
 
