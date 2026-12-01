@@ -16,7 +16,12 @@ submit.
 curl -s https://matchmax.hk/en/data-deletion   | grep -c "Data deletion"          # >= 1
 curl -s https://matchmax.hk/en/privacy-policy  | grep -c "google-sign-in"         # >= 1
 curl -s https://matchmax.hk/en/privacy-policy  | grep -c "Limited Use"            # >= 1
-curl -s https://matchmax.hk/en                 | grep -c "tutoring marketplace"   # >= 1
+curl -s https://matchmax.hk/en                 | grep -c "tutoring marketplace for DSE"  # >= 1
+
+Note on the last check: `tutoring marketplace` alone is a false positive. The
+page's Organization JSON-LD already contains "Hong Kong tutoring marketplace
+matching parents and students", so it matches even on the old build. Anchor the
+grep to the h1 wording.
 ```
 
 If `/en/data-deletion` answers with the 28 KB SPA shell instead of the real
