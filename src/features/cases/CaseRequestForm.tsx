@@ -133,8 +133,11 @@ const invalidInputClassName =
 
 function RequiredFlag() {
   const { t } = useTranslation();
+  // QA 2026-12-01: this sits inside the <label>, so without aria-hidden it
+  // became part of the field's NAME ("Full name Required") on every visit —
+  // including for screen-reader users who then hear a state instead of a label.
   return (
-    <span className="ml-2 align-middle text-xs font-medium text-destructive">
+    <span aria-hidden="true" className="ml-2 align-middle text-xs font-medium text-destructive">
       {t("case_form.required")}
     </span>
   );
@@ -1033,12 +1036,37 @@ export function CaseRequestForm({
     return nextErrors;
   };
 
+  /**
+   * QA 2026-12-01: a failed step used to answer with a toast and nothing else —
+   * the highlighted fields were on screen but focus stayed on Next, so a
+   * screen-reader user heard "Please complete the highlighted fields" and had
+   * to hunt for which ones. Hop focus to the first flagged control: its own
+   * label plus the invalid state is then announced.
+   */
+  const focusFirstInvalid = () => {
+    requestAnimationFrame(() => {
+      const scope = document.querySelector("[data-case-form]");
+      const invalid = scope?.querySelector<HTMLElement>("[aria-invalid='true']");
+      if (!invalid) return;
+      // A choice group flags its option buttons; focusing one announces
+      // "Primary, button" without the question it belongs to. Prefer the
+      // labelled group wrapper (tabindex -1 makes it focusable once).
+      const group = invalid.closest<HTMLElement>('[role="radiogroup"], [role="group"]');
+      const target = group ?? invalid;
+      if (target === group && !target.hasAttribute("tabindex")) {
+        target.setAttribute("tabindex", "-1");
+      }
+      target.focus({ preventScroll: false });
+    });
+  };
+
   const goToStep = (target: number) => {
     if (target > step) {
       const nextErrors = validateStep(step);
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length > 0) {
         toast.error(t("case_form.fill_highlighted"));
+        focusFirstInvalid();
         return;
       }
     }
@@ -1233,6 +1261,7 @@ export function CaseRequestForm({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       toast.error(t("case_form.fill_highlighted"));
+      focusFirstInvalid();
       return;
     }
     if (submitMutation.isPending) return;
@@ -1468,7 +1497,10 @@ export function CaseRequestForm({
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* QA 2026-12-01: data-case-form scopes the "focus the first invalid
+          field" hop below to this form, so a header control that happens to be
+          aria-invalid can never steal it. */}
+      <div className="grid gap-4 sm:grid-cols-2" data-case-form>
         {step === 1 ? (
           <>
             {/* Issue #190: the funnel is level-first, the academic level
@@ -1542,7 +1574,7 @@ export function CaseRequestForm({
                   invalid={Boolean(errors.secondaryBand)}
                 />
                 {errors.secondaryBand && errors.secondaryBand !== "Required" ? (
-                  <p className="mt-1 text-xs font-semibold text-destructive">
+                  <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
                     {errors.secondaryBand}
                   </p>
                 ) : null}
@@ -1676,7 +1708,9 @@ export function CaseRequestForm({
                 invalid={Boolean(errors.whoFor)}
               />
               {errors.whoFor && errors.whoFor !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.whoFor}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.whoFor}
+                </p>
               ) : null}
             </div>
             {form.whoFor === "my_child" ? (
@@ -1724,7 +1758,9 @@ export function CaseRequestForm({
                 invalid={Boolean(errors.supportType)}
               />
               {errors.supportType && errors.supportType !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.supportType}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.supportType}
+                </p>
               ) : null}
             </div>
             <div>
@@ -1741,7 +1777,9 @@ export function CaseRequestForm({
                 onChange={(e) => update({ parentName: e.target.value })}
               />
               {errors.parentName && errors.parentName !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.parentName}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.parentName}
+                </p>
               ) : null}
             </div>
             <div>
@@ -1759,7 +1797,9 @@ export function CaseRequestForm({
                 onChange={(e) => update({ contactPhone: e.target.value })}
               />
               {errors.contactPhone && errors.contactPhone !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.contactPhone}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.contactPhone}
+                </p>
               ) : null}
             </div>
           </>
@@ -1782,7 +1822,9 @@ export function CaseRequestForm({
                 invalid={Boolean(errors.curriculum)}
               />
               {errors.curriculum && errors.curriculum !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.curriculum}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.curriculum}
+                </p>
               ) : null}
             </div>
             <div>
@@ -1855,7 +1897,9 @@ export function CaseRequestForm({
                 </div>
               ))}
               {errors.subject1 && errors.subject1 !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.subject1}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.subject1}
+                </p>
               ) : null}
             </div>
             <div className="sm:col-span-2">
@@ -1888,7 +1932,7 @@ export function CaseRequestForm({
                 {t("case_form.select_multiple")}
               </p>
               {errors.instructionLanguage && errors.instructionLanguage !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
                   {errors.instructionLanguage}
                 </p>
               ) : null}
@@ -2015,7 +2059,9 @@ export function CaseRequestForm({
                 invalid={Boolean(errors.subject1)}
               />
               {errors.subject1 && errors.subject1 !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.subject1}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.subject1}
+                </p>
               ) : null}
             </div>
             <div>
@@ -2187,7 +2233,9 @@ export function CaseRequestForm({
                 invalid={Boolean(errors.deliveryMode)}
               />
               {errors.deliveryMode && errors.deliveryMode !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.deliveryMode}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.deliveryMode}
+                </p>
               ) : null}
             </div>
             {showMtr ? (
@@ -2204,7 +2252,9 @@ export function CaseRequestForm({
                   invalid={Boolean(errors.district)}
                 />
                 {errors.district && errors.district !== "Required" ? (
-                  <p className="mt-1 text-xs font-semibold text-destructive">{errors.district}</p>
+                  <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                    {errors.district}
+                  </p>
                 ) : null}
               </div>
             ) : null}
@@ -2433,7 +2483,9 @@ export function CaseRequestForm({
                 </p>
               ) : null}
               {errors.budgetMax && errors.budgetMax !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.budgetMax}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.budgetMax}
+                </p>
               ) : null}
             </div>
             {/* Issue #423 (sections 2+3): structured package dropdowns —
@@ -2612,7 +2664,9 @@ export function CaseRequestForm({
                 invalid={Boolean(errors.engager)}
               />
               {errors.engager && errors.engager !== "Required" ? (
-                <p className="mt-1 text-xs font-semibold text-destructive">{errors.engager}</p>
+                <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                  {errors.engager}
+                </p>
               ) : null}
             </div>
             <div>
