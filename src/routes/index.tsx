@@ -826,6 +826,22 @@ function Landing() {
           centerSlot={<CompactSearchPill segments={compactSegments} icon="/nav-find.png" />}
         />
 
+        {/* Google OAuth brand verification: the app name and what the app does
+            must be RENDERED text. An sr-only <h1> is in the HTML but invisible
+            to a visibility-aware checker, and every other page on this site
+            already opens with a visible h1. Same band as /tutors: the name as a
+            page title, one subline carrying the purpose. */}
+        <div className="border-b border-border">
+          <div className="mx-auto max-w-[1600px] px-4 pt-6 pb-4 md:px-6 md:pt-8 md:pb-6">
+            <h1 className="text-[28px] font-bold tracking-tight text-foreground md:text-[36px]">
+              {t("home.page_heading")}
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {t("home.page_description")}
+            </p>
+          </div>
+        </div>
+
         <StickySearchBar>
           <div className="mx-auto max-w-5xl px-4 sm:px-6 py-3">
             <TutorsSearchBar
@@ -853,22 +869,6 @@ function Landing() {
                 educationValues={educationValues}
               />
             </div>
-          </div>
-        </div>
-
-        {/* Google OAuth brand verification: the app name and what the app does
-            must be RENDERED text. An sr-only <h1> is in the HTML but invisible
-            to a visibility-aware checker, and every other page on this site
-            already opens with a visible h1. Same band as /tutors: the name as a
-            page title, one subline carrying the purpose. */}
-        <div className="border-b border-border">
-          <div className="mx-auto max-w-[1600px] px-4 pt-6 pb-4 md:px-6 md:pt-8 md:pb-6">
-            <h1 className="text-[28px] font-bold tracking-tight text-foreground md:text-[36px]">
-              {t("home.page_heading")}
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {t("home.page_description")}
-            </p>
           </div>
         </div>
 
