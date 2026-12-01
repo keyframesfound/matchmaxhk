@@ -1673,7 +1673,8 @@
   },
   "home": {
     "trending_title": "本週最多家長查詢的導師",
-    "page_heading": "MatchMax，香港的補習配對平台，涵蓋 DSE、IBDP、IGCSE 及 A-Level"
+    "page_heading": "MatchMax",
+    "page_description": "香港的補習配對平台，涵蓋 DSE、IBDP、IGCSE 及 A-Level。"
   },
   "how": {
     "title": "點樣用 MatchMax",

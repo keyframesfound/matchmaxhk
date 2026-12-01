@@ -1673,7 +1673,8 @@
   },
   "home": {
     "trending_title": "本周最多家长查询的导师",
-    "page_heading": "MatchMax，香港的家教配对平台，涵盖 DSE、IBDP、IGCSE 及 A-Level"
+    "page_heading": "MatchMax",
+    "page_description": "香港的家教配对平台，涵盖 DSE、IBDP、IGCSE 及 A-Level。"
   },
   "how": {
     "title": "怎样用 MatchMax",

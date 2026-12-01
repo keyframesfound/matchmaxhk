@@ -1673,7 +1673,8 @@
   },
   "home": {
     "trending_title": "Most Requested Tutors This Week",
-    "page_heading": "MatchMax, Hong Kong's tutoring marketplace for DSE, IBDP, IGCSE and A-Level"
+    "page_heading": "MatchMax",
+    "page_description": "Hong Kong's tutoring marketplace for DSE, IBDP, IGCSE and A-Level."
   },
   "how": {
     "title": "Search for the right tutor",
