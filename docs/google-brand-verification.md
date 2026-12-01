@@ -179,3 +179,66 @@ done
 
 All four must be `200` with a non-zero body. A `301` is a failure here even
 though browsers follow it.
+
+## Rejection round 3: the h1 was gone again
+
+Round 3 arrived with the same five messages even though all four URLs answered
+`200` with a real body. Measured against production on 2026-12-01:
+
+```sh
+curl -s https://matchmax.hk/ | grep -c '<h1'   # 0
+```
+
+The homepage had **no `<h1>` at all**. The visible `<h1>MatchMax</h1>` from
+round 1 had been reverted out of `src/routes/index.tsx` (it sat in an
+uncommitted diff), so the deployed build served nav chrome, then straight into
+"Most Requested Tutors This Week". With no heading and no purpose sentence, the
+reviewer read the page as: no app name (complaint 4), no stated purpose
+(complaint 3), and a generic app it could not evaluate, which trips the
+Google APIs ToS catch-all (complaint 5). Complaints 1 and 2 were already fixed
+by the `200` rewrites; the body was there to read, it just did not say what
+MatchMax is.
+
+Fix, in `src/routes/index.tsx`: a server-rendered intro band above the feed,
+inside the 1600px rail, Display type (36 to 52px, 700, `-0.03em`):
+
+- `<h1>MatchMax</h1>`, exactly the consent-screen app name.
+- One subtitle, `home.tagline`, that names the market, the exams and the fact
+  that browsing needs no account: "MatchMax is a Hong Kong tutoring marketplace.
+  Parents and students compare verified examiners and top-scoring alumni for
+  DSE, IBDP, IGCSE and A-Level, then contact a tutor directly. Browsing needs no
+  account."
+
+Fix, in `src/components/layout/SiteFooter.tsx`: `footer.google_note`, a 12px
+line under the footer tagline on every page: Google Sign-In is used only to
+create and authenticate accounts, and no Google API, model or service is used to
+generate or edit images, including AI-generated non-consensual intimate
+imagery. Complaint 5 asked for this on the home page; the footer is part of it
+and is reachable without JavaScript.
+
+New copy lives in `en.json`, `zh-HK.json` and `zh-CN.json` (`home.tagline`,
+`footer.google_note`). `npm run check:i18n` reports 5929 keys in all three.
+
+### Gate, round 3
+
+```sh
+# every legal URL answers 200 with a real body, no redirect
+for p in / /privacy-policy /tos /data-deletion; do
+  curl -s -o /dev/null -w "$p %{http_code} %{size_download}\n" "https://matchmax.hk$p"
+done
+
+# the homepage names the app in a visible heading AND states its purpose
+curl -s https://matchmax.hk/ | grep -o '<h1[^>]*>[^<]*</h1>'          # MatchMax
+curl -s https://matchmax.hk/ | grep -c "Hong Kong tutoring marketplace"  # >= 1
+curl -s https://matchmax.hk/ | grep -c "Browsing needs no account"       # >= 1
+curl -s https://matchmax.hk/ | grep -c "non-consensual intimate imagery" # >= 1
+
+# privacy policy is substantial and carries the Google disclosure
+curl -s https://matchmax.hk/privacy-policy | grep -c "Limited Use"   # >= 1
+curl -s https://matchmax.hk/privacy-policy | grep -c 'id="google-sign-in"' # 1
+```
+
+Do not let the intro band be reverted again. It is the only thing that puts the
+app name and its purpose into visible body text; `<title>`, `og:site_name`,
+`application-name` and the JSON-LD do not count for brand verification.
+

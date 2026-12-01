@@ -890,6 +890,7 @@
   },
   "footer": {
     "tagline": "我们按你的需要，配对在各大公开试同学科成绩卓越的导师，以一对一家教陪你一步步进步，成绩节节高升。",
+    "google_note": "MatchMax 只使用 Google 登录来建立及验证账户。我们不会使用任何 Google API、Google 模型或 Google 服务生成或编辑影像，包括 AI 生成的非自愿亲密影像。",
     "product": "产品",
     "company": "公司",
     "support": "支持",
@@ -1672,7 +1673,7 @@
   },
   "home": {
     "trending_title": "本周最多家长查询的导师",
-    "tagline": "MatchMax 是香港的家教配对平台。家长与学生可比较经核实的考官及高分校友，涵盖 DSE、IB、IGCSE 及 AP，并直接联络导师。浏览无需注册。"
+    "tagline": "MatchMax 是香港的家教配对平台。家长与学生可比较经核实的考官及高分校友，涵盖 DSE、IBDP、IGCSE 及 A-Level，并直接联络导师。浏览无需注册。"
   },
   "how": {
     "title": "怎样用 MatchMax",

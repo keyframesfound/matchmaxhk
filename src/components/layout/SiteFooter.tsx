@@ -51,6 +51,9 @@ export function SiteFooter({
             <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
               {t("footer.tagline")}
             </p>
+            <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-foreground">
+              {t("footer.google_note")}
+            </p>
 
             <div className="mt-5 flex gap-4">
               <a

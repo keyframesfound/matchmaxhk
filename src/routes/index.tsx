@@ -856,14 +856,16 @@ function Landing() {
           </div>
         </div>
 
-        {/* Google brand verification requires the app name and its purpose to be
-            visible on the home page, not only in the <title> and JSON-LD. */}
-        <div className="mx-auto max-w-[1600px] px-4 md:px-6">
-          <div className="pt-6 md:pt-8">
-            <h1 className="text-2xl font-bold tracking-tight text-[color:var(--ink)] md:text-3xl">
+        {/* Google OAuth brand verification: the app name and its purpose must
+            appear as visible server-rendered body text. Reviewers fetch "/" and
+            "/en" without a browser, so this cannot live in <title>, og:site_name
+            or JSON-LD alone, and it must not sit behind a sign-in wall. */}
+        <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 pb-2 md:px-6 md:pt-8 md:pb-4">
+          <div className="max-w-3xl">
+            <h1 className="text-[36px] leading-[1.1] font-bold tracking-[-0.03em] text-foreground md:text-[52px]">
               MatchMax
             </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[color:var(--ink)]/70 md:text-base">
+            <p className="mt-3 text-base leading-[1.6] text-muted-foreground md:mt-4 md:text-lg">
               {t("home.tagline")}
             </p>
           </div>

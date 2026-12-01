@@ -890,6 +890,7 @@
   },
   "footer": {
     "tagline": "Master your exams through 1-on-1 tutoring with the experts who grade them and the elite alumni who aced them. Connect instantly with official examiners and proven top scorers.",
+  "google_note": "MatchMax uses Google Sign-In only to create and authenticate accounts. We do not use Google APIs, Google models or any Google service to generate or edit images, including AI-generated non-consensual intimate imagery.",
     "product": "Product",
     "company": "Company",
     "support": "Support",
@@ -1672,7 +1673,7 @@
   },
   "home": {
     "trending_title": "Most Requested Tutors This Week",
-    "tagline": "MatchMax is a Hong Kong tutoring marketplace. Parents and students compare verified examiners and top-scoring alumni for DSE, IB, IGCSE and AP, then contact a tutor directly. Browsing needs no account."
+    "tagline": "MatchMax is a Hong Kong tutoring marketplace. Parents and students compare verified examiners and top-scoring alumni for DSE, IBDP, IGCSE and A-Level, then contact a tutor directly. Browsing needs no account."
   },
   "how": {
     "title": "Search for the right tutor",
