@@ -971,6 +971,24 @@ function Landing() {
           </div>
         </section>
 
+        {/* Google OAuth brand verification: the app name and what the app does.
+            A heading and paragraph above the search bar get classified as
+            boilerplate by readability-style extractors and dropped; text that
+            follows the listings survives. Kept plain and short: this is an
+            about section, not a marketing band. */}
+        <section className="border-t border-border">
+          <div className="mx-auto max-w-[1600px] px-4 py-10 md:px-6 md:py-12">
+            <div className="max-w-3xl">
+              <h2 className="text-[22px] font-bold tracking-tight text-foreground">
+                {t("home.about_title")}
+              </h2>
+              <p className="mt-3 text-base leading-[1.6] text-muted-foreground">
+                {t("home.about_body")}
+              </p>
+            </div>
+          </div>
+        </section>
+
         <SiteFooter />
 
         {compareTutors.length > 0 && !compareOpen ? (

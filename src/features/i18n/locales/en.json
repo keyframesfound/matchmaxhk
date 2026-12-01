@@ -1674,7 +1674,9 @@
   "home": {
     "trending_title": "Most Requested Tutors This Week",
     "page_heading": "MatchMax",
-    "page_description": "Hong Kong's tutoring marketplace for DSE, IBDP, IGCSE and A-Level."
+    "page_description": "Hong Kong's tutoring marketplace for DSE, IBDP, IGCSE and A-Level.",
+    "about_title": "About MatchMax",
+    "about_body": "MatchMax is a Hong Kong tutoring marketplace. Parents and students compare verified examiners and top-scoring alumni for DSE, IBDP, IGCSE and A-Level, then contact a tutor directly. Browsing the directory needs no account. Google Sign-In is used only to create and authenticate an account, and no Google API, model or service is used to generate or edit images, including AI-generated non-consensual intimate imagery."
   },
   "how": {
     "title": "Search for the right tutor",
