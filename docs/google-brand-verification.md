@@ -189,15 +189,18 @@ Round 3 arrived with the same five messages even though all four URLs answered
 curl -s https://matchmax.hk/ | grep -c '<h1'   # 0
 ```
 
-The homepage had **no `<h1>` at all**. The visible `<h1>MatchMax</h1>` from
-round 1 had been reverted out of `src/routes/index.tsx` (it sat in an
-uncommitted diff), so the deployed build served nav chrome, then straight into
-"Most Requested Tutors This Week". With no heading and no purpose sentence, the
-reviewer read the page as: no app name (complaint 4), no stated purpose
-(complaint 3), and a generic app it could not evaluate, which trips the
-Google APIs ToS catch-all (complaint 5). Complaints 1 and 2 were already fixed
-by the `200` rewrites; the body was there to read, it just did not say what
-MatchMax is.
+The homepage had **no `<h1>` at all**. A visible heading had been written for
+round 1, but the build that answered this review served a document with zero
+headings, so the reviewer never saw it: the page ran nav chrome, then straight
+into "Most Requested Tutors This Week". With no heading and no purpose sentence,
+the page read as: no app name (complaint 4), no stated purpose (complaint 3),
+and a generic app it could not evaluate, which trips the Google APIs ToS
+catch-all (complaint 5). Complaints 1 and 2 were already fixed by the `200`
+rewrites; the body was there to read, it just did not say what MatchMax is.
+
+Why `/` has a body at all: `/` is not prerendered. `public/_redirects`
+rewrites it to `/en` with a **200**, and `/en` is in the `PAGES` list in
+`scripts/prerender.mjs`. A `301` there reproduces the round-2 failure.
 
 Fix, in `src/routes/index.tsx`: a server-rendered intro band above the feed,
 inside the 1600px rail, Display type (36 to 52px, 700, `-0.03em`):
