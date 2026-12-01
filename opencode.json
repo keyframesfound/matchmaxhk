@@ -11,35 +11,42 @@
     }
   },
   "mcp": {
-    "shadcn": {
-      "type": "local",
-      "command": [
-        "npx",
-        "shadcn@latest",
-        "mcp"
-      ],
-      "enabled": true
+    "timeout": {
+      "startup": 120000,
+      "catalog": 120000,
+      "execution": 600000
     },
-    "playwright": {
-      "type": "local",
-      "enabled": true,
-      "command": [
-        "npx",
-        "-y",
-        "@playwright/mcp@latest",
-        "--isolated",
-        "--storage-state",
-        "/Users/ryanyeung/Developer/matchmaxhk/tests/e2e/.auth/user.json",
-        "--browser",
-        "chrome",
-        "--headless",
-        "--viewport-size",
-        "1440x900",
-        "--console-level",
-        "error",
-        "--output-dir",
-        "/Users/ryanyeung/Developer/matchmaxhk/test-results/mcp"
-      ]
+    "servers": {
+      "shadcn": {
+        "type": "local",
+        "enabled": true,
+        "command": ["npx", "--no-install", "shadcn", "mcp"],
+        "cwd": "/Users/ryanyeung/Developer/matchmaxhk",
+        "timeout": 120000
+      },
+      "playwright": {
+        "type": "local",
+        "enabled": true,
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp@0.0.86",
+          "--isolated",
+          "--storage-state",
+          "/Users/ryanyeung/Developer/matchmaxhk/tests/e2e/.auth/user.json",
+          "--browser",
+          "chrome",
+          "--headless",
+          "--viewport-size",
+          "1440x900",
+          "--console-level",
+          "error",
+          "--output-dir",
+          "/Users/ryanyeung/Developer/matchmaxhk/test-results/mcp"
+        ],
+        "cwd": "/Users/ryanyeung/Developer/matchmaxhk",
+        "timeout": 120000
+      }
     }
   }
 }
