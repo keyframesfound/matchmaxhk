@@ -65,13 +65,17 @@ SPA shell first and only renders the policy after client-side routing.
 
 ## 4. Credentials
 
-The Web client used by Supabase keeps this redirect URI:
+Production Supabase is project `igtqwupxipvxkrinaxiw` (verified from the live
+network traffic and from the authorize endpoint). The Web client used by
+Supabase keeps this redirect URI:
 
 ```
-https://rzhxzblqmuznrploannp.supabase.co/auth/v1/callback
+https://igtqwupxipvxkrinaxiw.supabase.co/auth/v1/callback
 ```
 
-Leave it. Removing it breaks Google sign-in for every user.
+Leave it registered. Removing it breaks Google sign-in for every user.
+`rzhxzblqmuznrploannp` is the local/staging ref in `supabase/config.toml`, not
+production, and its callback does not belong in the production client.
 
 ## 5. Search Console
 
