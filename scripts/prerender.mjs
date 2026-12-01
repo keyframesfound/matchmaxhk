@@ -57,6 +57,14 @@ const PAGES = [
   "/en/cookies",
   "/en/copyright",
   "/en/legal/notes-terms",
+  // Bare legal URLs, rendered as real files rather than left to the _redirects
+  // rewrite. A reviewer (or a cached response from before the rewrite existed)
+  // must never be able to reach an empty app shell at the URL Google grades.
+  "/privacy-policy",
+  "/tos",
+  "/data-deletion",
+  "/cookies",
+  "/copyright",
 ];
 
 /** Server routes whose response is not HTML; written at the path itself. */
