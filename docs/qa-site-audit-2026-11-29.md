@@ -292,7 +292,7 @@ English but `matchmax.locale` still reads `zh-HK` (reproduced three times).
 `persistUrlLocaleChoice` is documented to treat the URL as the newest intent;
 on document loads it does not.
 
-### 7. Tutor application: 7 of 23 step-1 fields have no programmatic label
+### 7. Tutor application: 7 of 23 step-1 fields have no programmatic label — FIXED 2026-12-01
 Labels are siblings without `for`/id and inputs have no `aria-label`, so the
 accessible name is the placeholder. The a11y tree shows:
 
@@ -303,10 +303,34 @@ textbox "Fills automatically when you sign in with Google to submit"  # Email
 ```
 
 Also affected: City/locality, Time zone, Phone/WhatsApp, Graduation Year.
-`/en/business/join` has the same pattern: 6 of 17 fields unlabeled (its
+`/en/business/join` had the same pattern: 6 of 17 fields unlabeled (its
 validation summary at least uses `role="alert"`).
 
-### 8. Case-request validation is invisible to screen readers
+**Fixed** (`b0100092` tutor form, `7b429fad` case form). `Field` in the tutor
+application now mints a `useId`, hands it to the control as `id`, points the
+`<label htmlFor>` at it and wires `aria-describedby` to the error/hint; the
+Required/Optional flags moved out of the `<label>` and the error paragraph is
+`role="alert"`. `/business/join` got the seven missing input ids its `htmlFor`s
+already pointed at.
+
+Measured on the real accessibility tree (CDP `Accessibility.getFullAXTree`, not
+a `getByLabel` text match — `aria-hidden` only shows up there):
+
+```
+tutor application, step 1      before 1/7  ->  after 7/7 labelled
+business/join                  before 5/12 ->  after 11/12 (12th is the EDB
+                                                field, day-school only; verified
+                                                separately)
+case form, after clicking Next "Full nameRequired" -> "Full name"
+                               "WhatsApp numberRequired" -> "WhatsApp number"
+```
+
+Case form additionally: 13 error paragraphs carry `role="alert"`, and a failed
+Next/submit now moves focus to the first flagged control (preferring its
+`role="radiogroup"` wrapper so the question is announced, not just the option).
+Re-run with `node scripts/qa-ax-names.mjs <url> <regex>`.
+
+### 8. Case-request validation is invisible to screen readers — FIXED 2026-12-01
 The error `<p>` has no id, no `role="alert"`, no `aria-live`, and the input has
 no `aria-describedby`, so "Please enter a valid WhatsApp number" is never
 announced. The "Required" marker is inside the `<label>`, so the field's name
