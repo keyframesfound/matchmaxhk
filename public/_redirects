@@ -5,4 +5,12 @@
 # src/server.ts. Pages are no longer routed to the Worker (Workers Free gives
 # 10 ms CPU per invocation and a cold render needs ~900 ms), so the same 301 is
 # declared here. Locale URLs (/en, /zh, /cn) are real assets and are unaffected.
+# Locale-less legal URLs must land on the pre-rendered HTML. Without these
+# the asset layer answers with the SPA shell, which Google's brand-verification
+# reviewer reads as an empty page.
+/privacy-policy  /en/privacy-policy  301
+/tos             /en/tos             301
+/data-deletion   /en/data-deletion   301
+/cookies         /en/cookies         301
+/copyright       /en/copyright       301
 /  /en  301

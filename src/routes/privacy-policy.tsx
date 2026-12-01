@@ -389,6 +389,10 @@ const SECTIONS: { title: string; blocks: Block[] }[] = [
         kind: "p",
         text: "MatchMax's use and transfer of information received from Google APIs to any other app will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.",
       },
+      {
+        kind: "p",
+        text: "**What we do not do.** MatchMax does not use Google APIs, Google models or any Google service to generate, edit or distribute images of any kind. In particular, we do not use Google APIs for AI-generated non-consensual intimate imagery, and we do not process user images with Google AI services at all. The only Google service MatchMax uses is Google Sign-In, for authentication.",
+      },
     ],
   },
 ];
@@ -494,7 +498,7 @@ const ZH_SUMMARY: readonly ZhLegalItem[] = [
   },
   {
     heading: "14. Google 登入與 Google 使用者資料",
-    body: "以 Google 登入時，我們只會取得你的姓名、電郵、頭像網址及 Google 帳戶識別碼，用途僅限於建立帳戶、驗證身分及在你的個人檔案顯示資料；不會用於廣告、不會出售，亦不會用於訓練人工智能模型。你可隨時於 Google 帳戶的「第三方應用程式存取權」撤銷 MatchMax 的存取權，或於帳戶設定刪除帳戶及相關資料。我們對 Google API 資料的使用及轉移，均遵守 Google API Services User Data Policy（包括 Limited Use 要求）。",
+    body: "以 Google 登入時，我們只會取得你的姓名、電郵、頭像網址及 Google 帳戶識別碼，用途僅限於建立帳戶、驗證身分及在你的個人檔案顯示資料；不會用於廣告、不會出售，亦不會用於訓練人工智能模型。你可隨時於 Google 帳戶的「第三方應用程式存取權」撤銷 MatchMax 的存取權，或於帳戶設定刪除帳戶及相關資料。我們對 Google API 資料的使用及轉移，均遵守 Google API Services User Data Policy（包括 Limited Use 要求）。我們不會使用任何 Google API、Google 模型或 Google 服務生成、編輯或發佈任何影像，亦不會用於 AI 生成的非自願親密影像；MatchMax 唯一使用的 Google 服務是 Google 登入。",
   },
 ];
 

@@ -180,6 +180,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           },
         }),
         { name: "author", content: "MatchMax" },
+        { name: "application-name", content: "MatchMax" },
         { property: "og:site_name", content: "MatchMax" },
         { property: "og:type", content: "website" },
         { property: "og:url", content: canonicalUrl(activePath, locale) },

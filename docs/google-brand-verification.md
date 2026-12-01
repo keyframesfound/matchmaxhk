@@ -128,3 +128,21 @@ Users can also revoke our access at https://myaccount.google.com/permissions.
 - `src/routes/data-deletion.tsx` is the deletion page. It must stay in the
   `PAGES` list in `scripts/prerender.mjs`, or it degrades to the SPA shell.
 - `npm run check:i18n` must pass after any copy change (en, zh-HK, zh-CN).
+
+## Rejection round 1 (2026-12-01): causes and fixes
+
+| Complaint | Actual cause | Fix |
+| --- | --- | --- |
+| Privacy policy at `/privacy-policy` has insufficient content | The bare URL served the 28 KB SPA shell; only `/en/privacy-policy` was pre-rendered | `public/_redirects` now 301s `/privacy-policy`, `/tos`, `/data-deletion`, `/cookies`, `/copyright` to their `/en` pages |
+| Home page is behind a login page | No content was reachable without JavaScript at the URLs a reviewer hits | Bare URLs now land on pre-rendered HTML; homepage renders the marketplace server-side |
+| Home page does not explain the purpose | The only `<h1>` was `sr-only`; visible text never described the app | Visible `<h1>MatchMax</h1>` plus a purpose paragraph above the feed |
+| App name does not match the home page | Name existed only in `<title>`, `og:site_name` and JSON-LD, never in visible body text | Visible heading, plus `<meta name="application-name">` |
+| Google APIs ToS / AI NCII | Catch-all that fires when the reviewer cannot evaluate the app; the app uses Google only for Sign-In | Privacy §14 now states explicitly that no Google API, model or service is used for image generation or AI NCII |
+
+Re-run the gate against the bare URLs, which is what reviewers use:
+
+```sh
+curl -sL https://matchmax.hk/privacy-policy | grep -c "Limited Use"            # >= 1
+curl -sL https://matchmax.hk/              | grep -c "Browse verified examiners"  # >= 1
+curl -s  https://matchmax.hk/              | grep -o "<h1[^>]*>[^<]*</h1>"     # visible MatchMax
+```
