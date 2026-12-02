@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageIntro } from "@/components/layout/PageIntro";
 import { PublicPage } from "@/components/layout/PublicPage";
@@ -523,6 +523,8 @@ function PrivacyPolicyPage() {
               <LegalZhSummary items={ZH_SUMMARY} notice={ZH_NOTICE} title="中文摘要" />
             ) : null}
 
+            <GoogleDataSummary />
+
             <div className="border-b border-border pb-12 text-base leading-7 text-muted-foreground">
               <p className="whitespace-pre-wrap">{INTRO_TEXT}</p>
             </div>
@@ -585,5 +587,57 @@ function PrivacyPolicyPage() {
         </PageContainer>
       </section>
     </PublicPage>
+  );
+}
+
+/**
+ * Google brand verification (round 4): the Google user data disclosure at the
+ * top of the policy, so a reviewer sees what is collected, why, how it is
+ * stored and shared, and how to delete it without scrolling to Section 14
+ * (which stays the full text and the #google-sign-in anchor).
+ */
+function GoogleDataSummary() {
+  const { t } = useTranslation();
+  const items = [
+    t("privacy_google.collect"),
+    t("privacy_google.use"),
+    t("privacy_google.not_used"),
+    t("privacy_google.share"),
+    t("privacy_google.store"),
+    t("privacy_google.delete"),
+    t("privacy_google.limited_use"),
+  ];
+  return (
+    <section
+      aria-labelledby="google-data-summary"
+      className="rounded-[var(--radius-panel)] border border-border bg-card p-6"
+    >
+      <h2 id="google-data-summary" className="text-xl font-bold text-foreground">
+        {t("privacy_google.title")}
+      </h2>
+      <ul className="mt-4 list-disc space-y-2 pl-5 text-base leading-7 text-muted-foreground marker:text-[color:var(--brand-link)]">
+        {items.map((item) => (
+          <li key={item} className="pl-1">
+            {item}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+        <a href="#google-sign-in" className="text-[color:var(--brand-link)] hover:underline">
+          {t("privacy_google.full_link")}
+        </a>
+        <Link to="/data-deletion" className="text-[color:var(--brand-link)] hover:underline">
+          {t("privacy_google.deletion_link")}
+        </Link>
+        <a
+          href="https://myaccount.google.com/permissions"
+          target="_blank"
+          rel="noreferrer"
+          className="text-[color:var(--brand-link)] hover:underline"
+        >
+          {t("privacy_google.revoke_link")}
+        </a>
+      </p>
+    </section>
   );
 }

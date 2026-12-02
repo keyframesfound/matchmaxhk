@@ -836,9 +836,35 @@ function Landing() {
             <h1 className="text-[28px] font-bold tracking-tight text-foreground md:text-[36px]">
               {t("home.page_heading")}
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               {t("home.page_description")}
             </p>
+            {/* Google brand verification (round 4): Google's homepage rules ask
+                for the app's functionality, why it requests user data, and a
+                privacy-policy link, visible without login and above the fold.
+                The About block further down is kept; reviewers do not scroll a
+                long listing feed to find it. */}
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              {t("home.page_signin_note")}
+            </p>
+            <nav
+              aria-label={t("home.page_legal_aria")}
+              className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold sm:text-sm"
+            >
+              <Link to="/privacy-policy" className="text-[color:var(--brand-link)] hover:underline">
+                {t("home.page_link_privacy")}
+              </Link>
+              <Link to="/tos" className="text-[color:var(--brand-link)] hover:underline">
+                {t("home.page_link_terms")}
+              </Link>
+              <Link
+                to="/privacy-policy"
+                hash="google-sign-in"
+                className="text-[color:var(--brand-link)] hover:underline"
+              >
+                {t("home.page_link_google")}
+              </Link>
+            </nav>
           </div>
         </div>
 
