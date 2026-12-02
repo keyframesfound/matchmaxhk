@@ -1674,9 +1674,14 @@
   "home": {
     "trending_title": "Most Requested Tutors This Week",
     "page_heading": "MatchMax",
-    "page_description": "Hong Kong's tutoring marketplace for DSE, IBDP, IGCSE and A-Level.",
+    "page_description": "MatchMax is a Hong Kong tutoring marketplace. Parents and students find, compare and contact independent tutors for DSE, IBDP, IGCSE and A-Level, and buy study notes. Browsing is free and needs no account.",
     "about_title": "About MatchMax",
-    "about_body": "MatchMax is a Hong Kong tutoring marketplace. Parents and students compare verified examiners and top-scoring alumni for DSE, IBDP, IGCSE and A-Level, then contact a tutor directly. Browsing the directory needs no account. Google Sign-In is used only to create and authenticate an account, and no Google API, model or service is used to generate or edit images, including AI-generated non-consensual intimate imagery."
+    "about_body": "MatchMax is a Hong Kong tutoring marketplace. Parents and students compare verified examiners and top-scoring alumni for DSE, IBDP, IGCSE and A-Level, then contact a tutor directly. Browsing the directory needs no account. Google Sign-In is used only to create and authenticate an account, and no Google API, model or service is used to generate or edit images, including AI-generated non-consensual intimate imagery.",
+    "page_signin_note": "Sign in with Google is used only to create your MatchMax account and keep it secure. We receive your name, email address and profile picture, never your password, and we never use Google data for advertising, AI training or image generation.",
+    "page_legal_aria": "Privacy and terms",
+    "page_link_privacy": "Privacy Policy",
+    "page_link_terms": "Terms of Service",
+    "page_link_google": "How we use Google data"
   },
   "how": {
     "title": "Search for the right tutor",
@@ -6528,5 +6533,18 @@
     "rating": "Parent rating",
     "rating_value": "{{average}} from {{count}} reviews",
     "none_yet": "None yet"
+  },
+  "privacy_google": {
+    "title": "Google user data at a glance",
+    "collect": "What we collect: when you sign in with Google we receive only your name, email address (and whether Google verified it), profile picture URL and Google Account ID, using the non-sensitive email and profile scopes. We never receive your Google password and cannot access Gmail, Drive, Calendar, Contacts or any other Google service.",
+    "use": "How we use it: only to create your MatchMax account, sign you in, keep your session secure, and show your name and photo on your own profile.",
+    "not_used": "What we never do: we do not sell Google user data, use it for advertising, or use it to train AI or machine-learning models. We do not use any Google API, model or service to generate or edit images, including AI-generated non-consensual intimate imagery.",
+    "share": "Sharing: we do not share Google user data with third parties, except the service providers that host MatchMax and send account email, acting only on our instructions.",
+    "store": "Storage and retention: stored in our Supabase database (Singapore region) with row-level security, and kept only while your account exists.",
+    "delete": "Deletion: delete your account from Settings or follow our data deletion page, and we erase your Google user data. You can also revoke MatchMax's access in your Google Account at any time.",
+    "limited_use": "MatchMax's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+    "full_link": "Full details (Section 14)",
+    "deletion_link": "Data deletion",
+    "revoke_link": "Revoke access in your Google Account"
   }
 }

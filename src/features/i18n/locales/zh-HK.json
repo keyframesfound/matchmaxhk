@@ -1674,9 +1674,14 @@
   "home": {
     "trending_title": "本週最多家長查詢的導師",
     "page_heading": "MatchMax",
-    "page_description": "香港的補習配對平台，涵蓋 DSE、IBDP、IGCSE 及 A-Level。",
+    "page_description": "MatchMax 是香港的補習配對平台。家長和學生可以搜尋、比較及聯絡獨立導師（DSE、IBDP、IGCSE 及 A-Level），亦可購買學習筆記。瀏覽完全免費，毋須登入。",
     "about_title": "關於 MatchMax",
-    "about_body": "MatchMax 是香港的補習配對平台。家長與學生可按 DSE、IBDP、IGCSE 及 A-Level 比較經核實的考官及高分校友，並直接聯絡導師。瀏覽導師名錄無需註冊帳戶。Google 登入僅用於建立及驗證帳戶，我們不會使用任何 Google API、模型或服務生成或編輯影像，包括 AI 生成的非自願親密影像。"
+    "about_body": "MatchMax 是香港的補習配對平台。家長與學生可按 DSE、IBDP、IGCSE 及 A-Level 比較經核實的考官及高分校友，並直接聯絡導師。瀏覽導師名錄無需註冊帳戶。Google 登入僅用於建立及驗證帳戶，我們不會使用任何 Google API、模型或服務生成或編輯影像，包括 AI 生成的非自願親密影像。",
+    "page_signin_note": "「使用 Google 登入」只用於建立及保護你的 MatchMax 帳戶。我們只會收到你的姓名、電郵地址及頭像，不會收到密碼，亦絕不會把 Google 資料用於廣告、AI 訓練或生成圖像。",
+    "page_legal_aria": "私隱及條款",
+    "page_link_privacy": "私隱政策",
+    "page_link_terms": "服務條款",
+    "page_link_google": "我們如何使用 Google 資料"
   },
   "how": {
     "title": "點樣用 MatchMax",
@@ -6528,5 +6533,18 @@
     "rating": "家長評分",
     "rating_value": "{{count}} 個評價，平均 {{average}}",
     "none_yet": "暫時未有"
+  },
+  "privacy_google": {
+    "title": "Google 使用者資料一覽",
+    "collect": "我們收集甚麼：當你使用 Google 登入，我們只會透過非敏感的 email 及 profile 權限收到你的姓名、電郵地址（及 Google 是否已核實）、頭像網址及 Google 帳戶 ID。我們絕不會收到你的 Google 密碼，亦無法存取 Gmail、Drive、日曆、聯絡人或任何其他 Google 服務。",
+    "use": "用途：只用於建立你的 MatchMax 帳戶、登入、保障帳戶安全，以及在你自己的個人檔案顯示姓名和頭像。",
+    "not_used": "我們絕不會：出售 Google 使用者資料、將其用於廣告或訓練 AI／機器學習模型。我們不會使用任何 Google API、模型或服務生成或編輯圖像，包括 AI 生成的未經同意私密影像。",
+    "share": "分享：除代我們託管 MatchMax 及發送帳戶電郵、並只按我們指示行事的服務供應商外，我們不會與任何第三方分享 Google 使用者資料。",
+    "store": "儲存及保留：資料儲存在設有資料列安全保護的 Supabase 資料庫（新加坡地區），只在你的帳戶存在期間保留。",
+    "delete": "刪除：你可在設定刪除帳戶，或按資料刪除頁的步驟操作，我們會刪除你的 Google 使用者資料。你亦可隨時在 Google 帳戶撤銷 MatchMax 的存取權限。",
+    "limited_use": "MatchMax 對從 Google API 取得的資料之使用及轉移，均遵守 Google API 服務使用者資料政策，包括「有限使用」的規定。",
+    "full_link": "完整說明（第 14 條）",
+    "deletion_link": "刪除資料",
+    "revoke_link": "在 Google 帳戶撤銷存取權"
   }
 }

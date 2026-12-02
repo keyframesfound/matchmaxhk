@@ -274,3 +274,36 @@ compliance text; the hidden heading carries the same two signals without
 touching the layout. If Google rejects this shape, the next lever is to make the
 heading visible again at Headline scale (22 to 28px), not to remove it.
 
+
+## Rejection round 4 (2026-12-02): content moved above the fold
+
+Same five messages again. The live pages were readable by every client
+(no Cloudflare challenge for any user agent, all `200`), so the remaining gap
+was what a **human reviewer** sees on arrival, measured against Google's
+homepage requirements (accurately name the app, describe its functionality,
+explain why it requests user data, link the privacy policy, no login):
+
+- Above the fold the homepage only had the `MatchMax` h1 and one short line; the
+  About block and the Google note sat after ~1,600 words of listings.
+- The Google user data disclosure was Section 14, at the end of a 3,000-word
+  policy.
+
+Fixes:
+
+- `src/routes/index.tsx`: under the visible h1, `home.page_description` (what
+  MatchMax does, no account needed), `home.page_signin_note` (why Google
+  Sign-In, exactly what is received, never used for ads, AI training or image
+  generation) and visible links: Privacy Policy, Terms of Service, How we use
+  Google data (`/privacy-policy#google-sign-in`).
+- `src/routes/privacy-policy.tsx`: `GoogleDataSummary`, a "Google user data at
+  a glance" box at the top of the policy (collect, use, never, share, store,
+  delete, Limited Use), linking to Section 14, `/data-deletion` and Google's
+  revoke page. Section 14 and its anchor are unchanged.
+
+Gate, round 4:
+
+```sh
+curl -s https://matchmax.hk/en | grep -c "used only to create your MatchMax account"   # >= 1
+curl -s https://matchmax.hk/en | grep -c "How we use Google data"                      # >= 1
+curl -s https://matchmax.hk/en/privacy-policy | grep -c "Google user data at a glance"  # >= 1
+```
