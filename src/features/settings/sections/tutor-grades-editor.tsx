@@ -8,6 +8,7 @@ import { Bell, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -298,7 +299,7 @@ export function TutorGradesEditor() {
       ))}
 
       {gradesQuery.isLoading ? (
-        <div className="h-16 animate-pulse rounded-lg bg-[color:var(--ink)]/5" aria-hidden />
+        <Skeleton className="h-16 rounded-lg" />
       ) : grades.length === 0 ? (
         <p className="text-xs text-[color:var(--ink)]/60">{t("settings.my_tutor.grades_empty")}</p>
       ) : (
@@ -348,11 +349,10 @@ export function TutorGradesEditor() {
                   size="icon"
                   aria-label={t("settings.my_tutor.grades_delete")}
                   disabled={deleteOne.isPending}
+                  loading={deleteOne.isPending && deleteOne.variables === grade.id}
                   onClick={() => deleteOne.mutate(grade.id)}
                 >
-                  {deleteOne.isPending && deleteOne.variables === grade.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
+                  {deleteOne.isPending && deleteOne.variables === grade.id ? null : (
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   )}
                 </Button>
@@ -421,14 +421,10 @@ export function TutorGradesEditor() {
             type="button"
             variant="outline"
             size="sm"
-            disabled={addGrade.isPending}
+            loading={addGrade.isPending}
             onClick={() => addGrade.mutate(null)}
           >
-            {addGrade.isPending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            )}
+            {addGrade.isPending ? null : <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />}
             {t("settings.my_tutor.grades_add")}
           </Button>
           <Button

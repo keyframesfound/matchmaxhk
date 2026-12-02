@@ -648,7 +648,7 @@ function BusinessJoinPage() {
             ) : null}
             {autoSubmitStage === "fire" ? (
               <p className="flex items-start gap-2 rounded-sm border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 animate-pulse" aria-hidden />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 <span>{t("pending_submit.hydrating")}</span>
               </p>
             ) : null}

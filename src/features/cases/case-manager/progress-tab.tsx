@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ASSESSMENT_CATEGORIES,
   ASSESSMENT_NAME_MAX,
@@ -51,6 +51,38 @@ function useErrorToast() {
   const { t } = useTranslation();
   return (e: Error) =>
     toast.error(t(`progress.err_${e.message}`, { defaultValue: t("progress.err_generic") }));
+}
+
+/**
+ * The tab's own shape: the stat grid, the chart block, the two actions and the
+ * assessment list. Reserving the height keeps the drawer from jumping when the
+ * first load lands.
+ */
+function ProgressTabSkeleton() {
+  return (
+    <div aria-busy="true" className="mt-4 min-h-[28rem] space-y-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className="rounded-xl border border-border px-3 py-2">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="mt-2 h-4 w-10" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-52 w-full rounded-xl border border-border" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-8 w-32 rounded-[var(--radius-control)]" />
+        <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+      </div>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-32 w-full rounded-xl border border-border" />
+      </div>
+    </div>
+  );
 }
 
 function StatCard({ label, value }: { label: string; value: string }) {
@@ -219,8 +251,7 @@ function LogScoreDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("sor.admin_cancel")}
           </Button>
-          <Button disabled={save.isPending || !ready} onClick={() => save.mutate()}>
-            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+          <Button loading={save.isPending} disabled={!ready} onClick={() => save.mutate()}>
             {t("progress.log_submit")}
           </Button>
         </DialogFooter>
@@ -292,8 +323,7 @@ function TargetDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("sor.admin_cancel")}
           </Button>
-          <Button disabled={save.isPending || !valid} onClick={() => save.mutate()}>
-            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+          <Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()}>
             {t("progress.target_submit")}
           </Button>
         </DialogFooter>
@@ -308,7 +338,7 @@ export function ProgressTab({ caseId }: { caseId: string }) {
   const onError = useErrorToast();
   const queryClient = useQueryClient();
   const queryKey = ["case-progress", caseId];
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey,
     queryFn: () => getCaseProgress({ data: { caseId } }),
   });
@@ -326,7 +356,7 @@ export function ProgressTab({ caseId }: { caseId: string }) {
     onError,
   });
 
-  if (isLoading) return <Loader2 className="mt-4 h-5 w-5 animate-spin" aria-hidden />;
+  if (isPending) return <ProgressTabSkeleton />;
   if (isError || !data) {
     return <p className="mt-4 text-sm text-destructive">{t("progress.err_generic")}</p>;
   }

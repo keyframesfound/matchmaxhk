@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Puzzle } from "lucide-react";
+import { Puzzle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ConsolePanel } from "@/components/ui/console-panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   FIT_TAG_KEYS,
   FIT_TAG_OPTIONS,
@@ -125,9 +127,9 @@ function TagsForm({ caseId, state }: { caseId: string; state: CaseFitState }) {
         variant="outline"
         className="h-9 w-full font-semibold"
         disabled={mutation.isPending}
+        loading={mutation.isPending}
         onClick={() => mutation.mutate()}
       >
-        {mutation.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
         Save parent tags
       </Button>
     </div>
@@ -135,8 +137,9 @@ function TagsForm({ caseId, state }: { caseId: string; state: CaseFitState }) {
 }
 
 export function CaseFitPanel({ caseId }: { caseId: string }) {
+  const { t } = useTranslation();
   const fetchFit = useServerFn(getCaseFit);
-  const { data: state, isLoading } = useQuery({
+  const { data: state, isPending } = useQuery({
     queryKey: ["admin", "case-fit", caseId],
     queryFn: () => fetchFit({ data: { caseId } }),
   });
@@ -147,10 +150,19 @@ export function CaseFitPanel({ caseId }: { caseId: string }) {
         <Puzzle className="h-3.5 w-3.5" aria-hidden="true" />
         Fit (optional parent tags)
       </h2>
-      {isLoading || !state ? (
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
-        </p>
+      {isPending || !state ? (
+        <div className="mt-3 space-y-3" aria-busy="true">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <Skeleton className="h-3 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="space-y-1.5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-9 w-full rounded-xl" />
+            </div>
+          ))}
+          <Skeleton className="h-9 w-full rounded-xl" />
+        </div>
       ) : (
         <div className="mt-2 space-y-1">
           <HintLine state={state} />

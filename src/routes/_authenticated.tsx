@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/features/auth/useAuth";
-import { PageSkeleton } from "@/components/layout/PageSkeleton";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -35,7 +34,10 @@ function AuthedLayout() {
   }, [loading, user, navigate]);
 
   if (loading || !user) {
-    return <PageSkeleton />;
+    // A useAuth() resolve is usually well under 100ms; painting the marketing
+    // PageSkeleton here flashes a whole fake page at a signed-in user. Reserve
+    // the viewport with an empty shell instead.
+    return <div aria-busy="true" className="min-h-screen bg-background" />;
   }
   return <Outlet />;
 }

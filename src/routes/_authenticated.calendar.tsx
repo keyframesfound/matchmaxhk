@@ -7,7 +7,7 @@ import {
 } from "@/features/cases/tutor-timezone";
 import { useMyTutorTimezone } from "@/features/cases/use-my-tutor-timezone";
 import { useEffect, useMemo, useState } from "react";
-import { CircleHelp, Loader2, X } from "lucide-react";
+import { CircleHelp, X } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -36,6 +36,7 @@ import { ProfileStrengthSection } from "@/features/account/profile-strength-card
 import { EarningsPanel } from "@/features/cases/tutor/earnings-panel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * #461 amendment: the top-bar Calendar hub. Signed-out visitors go through
@@ -199,8 +200,13 @@ function FreshnessBanner({ confirmedAt }: { confirmedAt: string | null }) {
           ? t("calendar_hub.freshness_stale", { days: fresh.daysSinceConfirmed ?? 0 })
           : t("calendar_hub.freshness_never")}
       </p>
-      <Button type="button" size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
-        {confirm.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+      <Button
+        type="button"
+        size="sm"
+        disabled={confirm.isPending}
+        loading={confirm.isPending}
+        onClick={() => confirm.mutate()}
+      >
         {t("calendar_hub.freshness_cta")}
       </Button>
     </div>
@@ -389,7 +395,22 @@ function CalendarPage() {
           schedule.data.proposed.some((p) => p.role === "parent")) ? (
           <BlockedTimes slots={schedule.data.blockedSlots} />
         ) : null}
-        {isLoading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+        {isLoading ? (
+          <section className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-5">
+            <Skeleton className="h-5 w-36" />
+            <div className="divide-y divide-border">
+              {[0, 1].map((row) => (
+                <div
+                  key={row}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2.5"
+                >
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-4 w-28" />
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
         {(isError || schedule.isError) && (
           <p className="text-sm text-destructive">{t("calendar_hub.error")}</p>
         )}

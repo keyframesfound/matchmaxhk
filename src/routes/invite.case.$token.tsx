@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -114,11 +114,9 @@ function ByosInvitePage() {
                 <Button
                   className="w-full font-bold"
                   disabled={claim.isPending}
+                  loading={claim.isPending}
                   onClick={() => claim.mutate()}
                 >
-                  {claim.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                  ) : null}
                   {t("byos.claim")}
                 </Button>
               )}

@@ -537,7 +537,10 @@
     "step_upcoming": "not started"
   },
   "common": {
-    "loading": "Loading…",
+    "loading": {
+      "text": "Loading…",
+      "content": "Loading content"
+    },
     "error": "Something went wrong.",
     "back_home": "Back home",
     "draft_saved": "Draft saved",

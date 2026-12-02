@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { assessmentPct, hoursBars, summarizeProgress } from "@/features/cases/case-progress";
 import { getCaseProgressForStaff } from "@/features/cases/case-progress.functions";
 import type { TutorPerformance } from "@/features/cases/tutor-performance";
@@ -25,6 +25,31 @@ const PERF_VIEW_HEIGHT = 64;
 const PERF_PAD_X = 2;
 const PERF_BAR_GAP = 3;
 const PERF_MIN_BAR = 2;
+
+/** The panel's own shape: the progress card, then the tutor record card. */
+function StaffProgressSkeleton() {
+  return (
+    <div aria-busy="true" className="mt-2 min-h-[30rem] space-y-3">
+      <section className="space-y-2 rounded-[var(--radius-panel)] border border-border bg-card p-4">
+        <Skeleton className="h-4 w-32" />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {Array.from({ length: 5 }, (_, index) => (
+            <div key={index} className="rounded-xl border border-border px-3 py-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="mt-2 h-4 w-10" />
+            </div>
+          ))}
+        </div>
+        <Skeleton className="h-48 w-full rounded-xl border border-border" />
+      </section>
+      <section className="space-y-2 rounded-[var(--radius-panel)] border border-border bg-card p-4">
+        <Skeleton className="h-4 w-44" />
+        <Skeleton className="h-16 w-full rounded-xl border border-border" />
+        <Skeleton className="h-20 w-full rounded-xl border border-border" />
+      </section>
+    </div>
+  );
+}
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
@@ -123,7 +148,7 @@ function TutorPerformanceBody({ perf }: { perf: TutorPerformance }) {
  * Tutor-scoped, so it never exposes another case's family.
  */
 function TutorPerformanceSection({ caseId }: { caseId: string }) {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["tutor-performance", caseId],
     queryFn: () => getTutorPerformance({ data: { caseId } }),
   });
@@ -131,8 +156,11 @@ function TutorPerformanceSection({ caseId }: { caseId: string }) {
   return (
     <section className="space-y-2 rounded-[var(--radius-panel)] border border-border bg-card p-4">
       <h3 className="text-sm font-semibold">{TUTOR_PERF_COPY.title}</h3>
-      {isLoading ? (
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+      {isPending ? (
+        <div aria-busy="true" className="space-y-2">
+          <Skeleton className="h-16 w-full rounded-xl border border-border" />
+          <Skeleton className="h-20 w-full rounded-xl border border-border" />
+        </div>
       ) : isError || !data ? (
         <p className="text-sm text-destructive">{TUTOR_PERF_COPY.error}</p>
       ) : (
@@ -149,12 +177,12 @@ function TutorPerformanceSection({ caseId }: { caseId: string }) {
  */
 export function StaffProgressPanel({ caseId }: { caseId: string }) {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["case-progress-staff", caseId],
     queryFn: () => getCaseProgressForStaff({ data: { caseId } }),
   });
 
-  if (isLoading) return <Loader2 className="mt-2 h-5 w-5 animate-spin" aria-hidden />;
+  if (isPending) return <StaffProgressSkeleton />;
   if (isError || !data) {
     return <p className="mt-2 text-sm text-destructive">{t("progress.err_generic")}</p>;
   }

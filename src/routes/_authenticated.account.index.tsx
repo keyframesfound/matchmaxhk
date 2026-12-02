@@ -18,7 +18,6 @@ import {
   Eye,
   FilePlus2,
   Inbox,
-  Loader2,
   PackageCheck,
   Pencil,
   Plus,
@@ -31,6 +30,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/useAuth";
 import { SignupChecklistCard } from "@/features/account/signup-checklist";
@@ -106,6 +106,29 @@ const TEACH_PROMPT_KEY = "matchmax.account_teach_prompt_dismissed";
 
 const shortcutClass =
   "flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4 transition-[transform,border-color] duration-150 hover:border-[color:var(--brand-link)] active:scale-[0.99]";
+
+/**
+ * Skeleton list shaped like a row of marketplace cards (title, meta, trailing
+ * action), so a section loads at its settled height and never reflows.
+ */
+function RowsSkeleton({ rows, trailing = true }: { rows: number; trailing?: boolean }) {
+  return (
+    <ul className="space-y-3">
+      {Array.from({ length: rows }, (_, row) => (
+        <li
+          key={row}
+          className="flex items-center gap-4 rounded-xl border border-border bg-card p-4"
+        >
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-4 w-2/5" />
+            <Skeleton className="mt-2 h-3 w-3/5" />
+          </div>
+          {trailing ? <Skeleton className="h-8 w-8 rounded-lg" /> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function ShortcutRow({ title, desc }: { title: string; desc: string }) {
   return (
@@ -358,6 +381,9 @@ function AccountPage() {
       if (error) throw error;
       return (data as MyCaseRow[]) ?? [];
     },
+    // Cases are a plain list (no money, balance or permission state), so the
+    // rows already on screen stay painted while the list refetches.
+    placeholderData: (prev) => prev,
     enabled: Boolean(user),
   });
 
@@ -814,9 +840,7 @@ function AccountPage() {
                 )}
 
                 {materialsQuery.isLoading ? (
-                  <div className="flex h-32 items-center justify-center rounded-xl border border-border bg-card">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
-                  </div>
+                  <RowsSkeleton rows={3} />
                 ) : materials.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card p-10 text-center">
                     <FilePlus2 className="h-8 w-8 text-muted-foreground" aria-hidden />
@@ -921,9 +945,7 @@ function AccountPage() {
                 </div>
 
                 {gigsQuery.isLoading ? (
-                  <div className="flex h-32 items-center justify-center rounded-xl border border-border bg-card">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
-                  </div>
+                  <RowsSkeleton rows={3} />
                 ) : gigs.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card p-10 text-center">
                     <FilePlus2 className="h-8 w-8 text-muted-foreground" aria-hidden />
@@ -991,12 +1013,7 @@ function AccountPage() {
                       {t("account.orders_to_fulfill")}
                     </h3>
                     {gigOrdersQuery.isLoading ? (
-                      <div className="flex h-24 items-center justify-center rounded-xl border border-border bg-card">
-                        <Loader2
-                          className="h-5 w-5 animate-spin text-muted-foreground"
-                          aria-hidden
-                        />
-                      </div>
+                      <RowsSkeleton rows={2} />
                     ) : (
                       <ul className="space-y-3">
                         {gigOrders.map((order) => (
@@ -1018,9 +1035,7 @@ function AccountPage() {
                   {t("account.bought")}
                 </h2>
                 {boughtQuery.isLoading ? (
-                  <div className="flex h-32 items-center justify-center rounded-xl border border-border bg-card">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
-                  </div>
+                  <RowsSkeleton rows={3} />
                 ) : bought.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
                     {t("account.no_bought")}{" "}
@@ -1053,13 +1068,10 @@ function AccountPage() {
                             size="sm"
                             className="font-semibold"
                             disabled={downloadMutation.isPending}
+                            loading={downloadMutation.isPending}
                             onClick={() => downloadMutation.mutate(row.materialId)}
                           >
-                            {downloadMutation.isPending ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                            ) : (
-                              <Download className="mr-2 h-4 w-4" aria-hidden />
-                            )}
+                            <Download className="mr-2 h-4 w-4" aria-hidden />
                             {t("orders.download_button")}
                           </Button>
                         )}
@@ -1140,10 +1152,8 @@ function AccountPage() {
                 {activeRole === "parent" ? (
                   <LearnerPills learners={visibleLearners} value={learner} onChange={setLearner} />
                 ) : null}
-                {myCasesQuery.isLoading ? (
-                  <div className="flex h-24 items-center justify-center rounded-xl border border-border bg-card">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
-                  </div>
+                {myCasesQuery.isPending ? (
+                  <RowsSkeleton rows={3} trailing={false} />
                 ) : shownCases.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
                     {t("account.no_cases")}{" "}
@@ -1321,13 +1331,10 @@ function GigFulfillRow({ order }: { order: MyGigOrderRow }) {
                 size="sm"
                 className="font-semibold"
                 disabled={sourceUrl.isPending}
+                loading={sourceUrl.isPending}
                 onClick={() => sourceUrl.mutate()}
               >
-                {sourceUrl.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <Download className="mr-2 h-4 w-4" aria-hidden />
-                )}
+                <Download className="mr-2 h-4 w-4" aria-hidden />
                 {t("account.source_file_download")}
               </Button>
             ) : (
@@ -1365,11 +1372,9 @@ function GigFulfillRow({ order }: { order: MyGigOrderRow }) {
             variant="outline"
             className="font-semibold"
             disabled={deliver.isPending || fileTooLarge || (isFileBack && !file)}
+            loading={deliver.isPending}
             onClick={() => deliver.mutate()}
           >
-            {deliver.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : null}
             {isFileBack ? t("account.fulfill_deliver") : t("account.fulfill_complete")}
           </Button>
         </div>

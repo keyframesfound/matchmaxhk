@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   getStripeCheckoutConfig,
   startStripeCheckout,
@@ -70,6 +71,48 @@ function loadStripeJs(): Promise<StripeFactory> {
     });
   }
   return stripeJsLoader;
+}
+
+/**
+ * Placeholder for the pre-mount state. It copies the checkout page's own shape
+ * (summary, payment element, pay row) and reserves the payment form's height,
+ * so the pay button does not move down when Stripe mounts its element. Nothing
+ * here claims the order is paid: the skeleton waits for the server exactly as
+ * the live form does.
+ */
+function CheckoutSkeleton({ label }: { label: string }) {
+  return (
+    <div aria-busy="true" aria-label={label} className="space-y-4">
+      <section className="rounded-[var(--radius-panel)] border border-border bg-card p-6">
+        <div className="flex items-baseline justify-between gap-4">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-4 w-16" />
+        </div>
+        <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-4">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+      </section>
+
+      <section className="min-h-[420px] space-y-4 rounded-[var(--radius-panel)] border border-border bg-card p-6">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-full" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </div>
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+        <Skeleton className="h-3 w-40" />
+      </section>
+
+      <Skeleton className="h-11 w-full" />
+    </div>
+  );
 }
 
 function CheckoutPage() {
@@ -152,12 +195,7 @@ function CheckoutPage() {
           </div>
         ) : (
           <div className="mt-6">
-            {!ready ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                {t("checkout.loading")}
-              </p>
-            ) : null}
+            {!ready ? <CheckoutSkeleton label={t("checkout.loading")} /> : null}
             <div id="stripe-checkout" />
           </div>
         )}

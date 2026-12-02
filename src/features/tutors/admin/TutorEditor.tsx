@@ -1889,13 +1889,11 @@ export function TutorEditor({
             type="button"
             onClick={handleSubmit}
             disabled={isSaving}
+            loading={isSaving}
             className="h-9 font-bold text-xs"
           >
             {isSaving ? (
-              <>
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                Saving…
-              </>
+              "Saving…"
             ) : (
               <>
                 <Check className="mr-1.5 h-3.5 w-3.5" />
@@ -2366,11 +2364,9 @@ export function TutorEditor({
                         <Button
                           type="button"
                           disabled={!linkEmail.trim() || linkAccount.isPending}
+                          loading={linkAccount.isPending}
                           onClick={() => linkAccount.mutate({ email: linkEmail })}
                         >
-                          {linkAccount.isPending ? (
-                            <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                          ) : null}
                           Assign account
                         </Button>
                       </div>
@@ -3704,12 +3700,14 @@ export function TutorEditor({
 
             {/* Sticky Action Card */}
             <ConsolePanel padding="sm" className="space-y-3">
-              <Button type="submit" disabled={isSaving} className="w-full h-11 font-bold text-sm">
+              <Button
+                type="submit"
+                disabled={isSaving}
+                loading={isSaving}
+                className="w-full h-11 font-bold text-sm"
+              >
                 {isSaving ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Saving changes…
-                  </>
+                  "Saving changes…"
                 ) : (
                   <>
                     <Check className="mr-2 h-4 w-4" />

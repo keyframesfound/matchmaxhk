@@ -62,9 +62,10 @@ export function AchievementProofsSection() {
   const fetcher = useServerFn(getMyAchievementProofs);
   const uploader = useServerFn(uploadAchievementProof);
   const saver = useServerFn(saveMyAchievementProofs);
-  const { data, isLoading } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["achievement-proofs"],
     queryFn: () => fetcher(),
+    placeholderData: (previous) => previous,
   });
   const [pending, setPending] = useState<Record<number, string>>({});
   const [uploading, setUploading] = useState<number | null>(null);
@@ -133,7 +134,7 @@ export function AchievementProofsSection() {
         <h3 className="text-base font-bold">{t("settings.proofs.title")}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{t("settings.proofs.warning")}</p>
       </div>
-      {isLoading ? (
+      {isPending ? (
         <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
       ) : !data || data.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("settings.proofs.empty")}</p>
@@ -188,7 +189,8 @@ export function AchievementProofsSection() {
         <Button
           type="button"
           size="sm"
-          disabled={save.isPending || uploading !== null}
+          loading={save.isPending}
+          disabled={uploading !== null}
           onClick={() =>
             save.mutate(
               data.map((item, index) => {
@@ -201,9 +203,6 @@ export function AchievementProofsSection() {
             )
           }
         >
-          {save.isPending ? (
-            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />
-          ) : null}
           {t("settings.proofs.save")}
         </Button>
       ) : null}

@@ -537,7 +537,10 @@
     "step_upcoming": "未开始"
   },
   "common": {
-    "loading": "载入中…",
+    "loading": {
+      "text": "载入中…",
+      "content": "内容载入中"
+    },
     "error": "发生错误",
     "back_home": "返回首页",
     "draft_saved": "草稿已保存",

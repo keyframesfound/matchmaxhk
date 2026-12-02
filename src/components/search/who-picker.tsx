@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/useAuth";
 import { CHILD_LEVELS, ChildInput, type ChildLevel } from "@/features/children/children";
@@ -57,6 +58,7 @@ export function WhoPicker() {
     queryFn: () => listMyChildren(),
     enabled: Boolean(user),
     staleTime: 60_000,
+    placeholderData: (previous) => previous,
   });
   const children = user ? (childrenQuery.data ?? []) : [];
 
@@ -121,10 +123,8 @@ export function WhoPicker() {
   return (
     <div className="space-y-3">
       <div role="radiogroup" aria-label={t("learner.who_title")} className="flex flex-wrap gap-2">
-        {childrenQuery.isLoading && user
-          ? [0, 1].map((i) => (
-              <span key={i} className="h-9 w-28 animate-pulse rounded-full bg-muted" />
-            ))
+        {childrenQuery.isPending && user
+          ? [0, 1].map((i) => <Skeleton key={i} className="h-9 w-28 rounded-full" />)
           : null}
         {children.map((child) => {
           const ctx = learnerFromChild(child);

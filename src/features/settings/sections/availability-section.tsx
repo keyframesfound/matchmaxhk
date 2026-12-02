@@ -8,6 +8,7 @@ import { DatePicker, dateToIso, isoToDate } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/features/settings/option-card";
 import { useAuth } from "@/features/auth/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -164,10 +165,10 @@ export function AvailabilitySection() {
       title={t("settings.availability.title")}
       description={t("settings.availability.description")}
     >
-      {availabilityQuery.isLoading ? (
-        <div className="space-y-4" aria-hidden>
-          <div className="h-10 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
-          <div className="h-10 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
+      {availabilityQuery.isPending && Boolean(user) ? (
+        <div className="space-y-4">
+          <Skeleton className="h-10 rounded-xl" />
+          <Skeleton className="h-10 rounded-xl" />
         </div>
       ) : availabilityQuery.isError ? (
         <p className="text-sm font-medium text-destructive">{t("settings.load_error")}</p>

@@ -15,7 +15,6 @@ import {
   Download,
   FileUp,
   Image as ImageIcon,
-  Loader2,
   Pencil,
   Star,
   X,
@@ -405,12 +404,9 @@ function AdminMaterials() {
             variant="outline"
             onClick={() => payoutExportMutation.mutate(payoutMonth)}
             disabled={payoutExportMutation.isPending || !payoutMonth}
+            loading={payoutExportMutation.isPending}
           >
-            {payoutExportMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Download className="mr-2 h-4 w-4" aria-hidden />
-            )}
+            <Download className="mr-2 h-4 w-4" aria-hidden />
             Export payouts
           </Button>
           <Button onClick={() => setAddOpen(true)} className="font-bold">
@@ -451,6 +447,7 @@ function AdminMaterials() {
             Export batch CSV
           </Button>
           <Button
+            loading={runBatchMutation.isPending}
             onClick={() => runBatchMutation.mutate()}
             disabled={
               runBatchMutation.isPending ||
@@ -458,11 +455,7 @@ function AdminMaterials() {
               (payoutPreview.data?.needsManagerApproval === true && !approverId)
             }
           >
-            {runBatchMutation.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Check className="mr-2 h-4 w-4" aria-hidden />
-            )}
+            <Check className="mr-2 h-4 w-4" aria-hidden />
             Run Monday batch
           </Button>
         </div>
@@ -942,12 +935,13 @@ function AdminMaterials() {
               </Label>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={submitting || !legalAgreed} className="font-bold">
-                {submitting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <FileUp className="mr-2 h-4 w-4" aria-hidden />
-                )}
+              <Button
+                type="submit"
+                disabled={submitting || !legalAgreed}
+                loading={submitting}
+                className="font-bold"
+              >
+                <FileUp className="mr-2 h-4 w-4" aria-hidden />
                 {t("materials.upload_button")}
               </Button>
             </DialogFooter>
@@ -1204,6 +1198,7 @@ function GigReviewQueue() {
             <Button
               className="font-bold"
               disabled={rejectReason.trim().length < 3 || reviewMutation.isPending}
+              loading={reviewMutation.isPending}
               onClick={() =>
                 rejectTarget &&
                 reviewMutation.mutate({
@@ -1213,9 +1208,6 @@ function GigReviewQueue() {
                 })
               }
             >
-              {reviewMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
               {t("gigs.admin_review_reject_confirm")}
             </Button>
           </DialogFooter>
@@ -1492,6 +1484,7 @@ function ListingReviewQueue() {
             <Button
               className="font-bold"
               disabled={rejectReason.trim().length < 3 || reviewMutation.isPending}
+              loading={reviewMutation.isPending}
               onClick={() =>
                 rejectTarget &&
                 reviewMutation.mutate({
@@ -1501,9 +1494,6 @@ function ListingReviewQueue() {
                 })
               }
             >
-              {reviewMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
               {t("gigs.admin_review_reject_confirm")}
             </Button>
           </DialogFooter>

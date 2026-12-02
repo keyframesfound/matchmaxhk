@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/features/settings/option-card";
 import { useAuth } from "@/features/auth/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -82,11 +83,11 @@ export function ReferralsSection() {
       description={t("settings.referrals.description")}
     >
       {isLoading ? (
-        <div className="space-y-4" aria-hidden>
-          <div className="h-20 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
+        <div className="space-y-4">
+          <Skeleton className="h-20 rounded-xl" />
           <div className="grid gap-3 sm:grid-cols-3">
             {[0, 1, 2].map((index) => (
-              <div key={index} className="h-24 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
+              <Skeleton key={index} className="h-24 rounded-xl" />
             ))}
           </div>
         </div>

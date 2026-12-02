@@ -239,7 +239,7 @@ function CentreCaseRequestPage() {
       <div className="flex min-h-screen flex-col bg-background">
         <SiteHeader />
         <main className="flex flex-1 items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading your organization…</p>
+          <p className="text-sm text-muted-foreground">{t("common.loading.content")}</p>
         </main>
         <SiteFooter />
       </div>

@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lock, Star } from "lucide-react";
+import { Lock, Star } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
   REVIEW_COMMENT_MAX_PARENT,
@@ -185,9 +186,20 @@ export function RatingSheet({
         </DialogHeader>
 
         {state.isLoading ? (
-          <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {t("common.loading")}
+          <div className="space-y-4 py-2" aria-busy="true">
+            <span className="sr-only">{t("common.loading.content")}</span>
+            <div className="flex gap-2">
+              {[0, 1, 2, 3, 4].map((star) => (
+                <Skeleton key={star} className="h-8 w-8 rounded-full" />
+              ))}
+            </div>
+            <Skeleton className="h-3 w-40" />
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-20 w-full rounded-lg" />
+            <div className="flex justify-end gap-2">
+              <Skeleton className="h-8 w-16 rounded-lg" />
+              <Skeleton className="h-8 w-20 rounded-lg" />
+            </div>
           </div>
         ) : closed ? (
           <div className="space-y-3 py-2">
@@ -272,9 +284,9 @@ export function RatingSheet({
               <Button
                 size="sm"
                 disabled={rating < 1 || save.isPending}
+                loading={save.isPending}
                 onClick={() => save.mutate()}
               >
-                {save.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
                 {t("sor.rate_save")}
               </Button>
             </div>
@@ -365,8 +377,12 @@ export function DeskReportSheet({
             <Button size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
               {t("sor.rate_cancel")}
             </Button>
-            <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate()}>
-              {submit.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+            <Button
+              size="sm"
+              disabled={submit.isPending}
+              loading={submit.isPending}
+              onClick={() => submit.mutate()}
+            >
               {t("sor.desk_report_submit")}
             </Button>
           </div>

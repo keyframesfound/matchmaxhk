@@ -2983,14 +2983,13 @@ export function CaseRequestForm({
           <Button
             type="submit"
             disabled={submitMutation.isPending || autoSubmitStage === "fire"}
+            loading={submitMutation.isPending}
             variant="solid"
             color="blue"
             className="h-12 w-full rounded-sm px-8 font-bold sm:w-auto"
           >
             {autoSubmitStage === "fire" ? (
               t("pending_submit.hydrating")
-            ) : submitMutation.isPending ? (
-              t("case_form.submitting")
             ) : step < 3 ? (
               <>
                 {t("case_form.next")} <ArrowRight className="ml-2 h-5 w-5" />

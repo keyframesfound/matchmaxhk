@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CalendarDays, Lock, UserRoundPlus } from "lucide-react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { listMyConnections } from "@/features/connections/connections.functions";
 
 /**
@@ -18,12 +19,13 @@ export function ProfileConnectionsCard({ tutorVerified }: { tutorVerified: boole
   const connectionsQuery = useQuery({
     queryKey: ["connections", "hub"],
     queryFn: () => listMyConnections(),
+    placeholderData: (previous) => previous,
     staleTime: 30_000,
   });
   const items = tutorVerified ? (connectionsQuery.data?.items ?? []) : [];
   const connectedCount = items.filter((i) => i.status === "ACCEPTED").length;
   const pendingCount = items.filter((i) => i.status === "PENDING").length;
-  const loading = tutorVerified && connectionsQuery.isLoading;
+  const loading = tutorVerified && connectionsQuery.isPending;
 
   return (
     <section className="mt-8">
@@ -62,7 +64,7 @@ export function ProfileConnectionsCard({ tutorVerified }: { tutorVerified: boole
                 {t("connections.card_connections")}
               </p>
               {loading ? (
-                <p className="mt-1 h-4 w-24 animate-pulse rounded bg-[color:var(--foreground)]/10" />
+                <Skeleton className="mt-1 h-4 w-24" />
               ) : (
                 <p className="mt-1 text-xs leading-snug text-muted-foreground">
                   {t("connections.count_line", {

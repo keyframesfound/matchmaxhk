@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { getNotePriceGuide } from "@/features/materials/price-guide.functions";
 import { barPosition, priceVerdict, type PriceVerdict } from "@/features/materials/price-guide";
@@ -68,9 +69,7 @@ export function NotePriceGuidePanel({
 
   const guide = query.data;
   if (!guide) {
-    return query.isLoading ? (
-      <div className="h-24 animate-pulse rounded-xl border border-border bg-muted/30" />
-    ) : null;
+    return query.isLoading ? <Skeleton className="h-24 rounded-xl" /> : null;
   }
 
   const verdict = priceHkd != null ? priceVerdict(priceHkd, guide) : null;

@@ -3454,9 +3454,10 @@ export function ApplicationForm({ completePending = false }: { completePending?:
                         variant="outline"
                         size="sm"
                         disabled={cvPrefillBusy}
+                        loading={cvPrefillBusy}
                         onClick={loadCvPrefill}
                       >
-                        {cvPrefillBusy ? "Loading…" : "Check my Education CV"}
+                        Check my Education CV
                       </Button>
                     ) : (
                       cvPrefill.length > 0 && (

@@ -15,7 +15,6 @@ import {
   resolveMetaCopy,
 } from "@/features/i18n/seo";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   CompactSearchPill,
   SearchGroupProvider,
@@ -28,6 +27,7 @@ import {
   type TutorsSearchState,
 } from "@/components/search/tutors-search";
 import { PublicTutorCard } from "@/features/tutors/public-tutor-card";
+import { TutorCardSkeleton } from "@/features/tutors/tutor-card-skeleton";
 import { TutorSaveButton } from "@/features/tutors/saved-tutors";
 import { HomeNotesRow } from "@/features/materials/home-notes-row";
 import { HomePromoRow } from "@/features/home/home-promo-row";
@@ -346,9 +346,9 @@ function CurriculumTutorSection({
       {loading ? (
         <div className="-mx-4 flex gap-3 overflow-hidden px-4 md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:px-0 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: TUTORS_PER_PAGE }).map((_, index) => (
-            <Skeleton
+            <TutorCardSkeleton
               key={index}
-              className="h-[23rem] w-[min(80vw,380px)] shrink-0 rounded-[var(--radius-panel)] border border-border md:w-auto"
+              className="h-[23rem] w-[min(80vw,380px)] shrink-0 md:h-auto md:w-auto"
             />
           ))}
         </div>
@@ -401,6 +401,7 @@ function CurriculumTutorSection({
 // blocked (tracking is fire-and-forget).
 function TrendingTutorsSection({
   entries,
+  loading = false,
   priceSuffix,
   whatsappNumber,
   onOpen,
@@ -409,6 +410,8 @@ function TrendingTutorsSection({
   socialProofById,
 }: {
   entries: TrendingEntry[];
+  /** Reserves the rail's footprint while the source queries are in flight. */
+  loading?: boolean;
   priceSuffix: string;
   whatsappNumber: string;
   onOpen: (tutorCode: string) => void;
@@ -461,79 +464,87 @@ function TrendingTutorsSection({
         <h2 className="min-w-0 truncate text-xl font-bold tracking-tight text-[color:var(--ink)] md:text-2xl">
           {t("home.trending_title")}
         </h2>
-        <div className="ml-auto hidden shrink-0 items-center gap-1.5 md:flex">
-          <button
-            type="button"
-            aria-label={t("featured.prev")}
-            disabled={!railCanPrev}
-            onClick={() => scrollRail(-1)}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={t("featured.next")}
-            disabled={!railCanNext}
-            onClick={() => scrollRail(1)}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+        {!loading && entries.length > 0 ? (
+          <div className="ml-auto hidden shrink-0 items-center gap-1.5 md:flex">
+            <button
+              type="button"
+              aria-label={t("featured.prev")}
+              disabled={!railCanPrev}
+              onClick={() => scrollRail(-1)}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={t("featured.next")}
+              disabled={!railCanNext}
+              onClick={() => scrollRail(1)}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-[color:var(--ink)] transition-colors hover:bg-[color:var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <div
         ref={railRef}
         className="-mx-4 rail-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pt-1 pb-2"
       >
-        {entries.map((entry) => {
-          const { tutor } = entry;
-          const inquiry = getTutorInquiryAction(tutor, whatsappNumber, i18n.language);
-          return (
-            <div key={tutor.id} className="min-w-0 w-[min(80vw,380px)] shrink-0 snap-start">
-              <PublicTutorCard
-                hideTags
-                tutor={tutor}
-                engagement={entry.engagement}
-                priceSuffix={priceSuffix}
-                onOpen={onOpen}
-                socialProof={socialProofForTutor(socialProofById, tutor.id)}
-                compareSelected={compareSelectedIds.includes(tutor.id)}
-                onCompareToggle={() => onCompareToggle(tutor)}
-                footerAction={
-                  <>
-                    <TutorSaveButton tutorId={tutor.id} compact />
-                    {inquiry.kind === "status" ? (
-                      <span className="inline-flex h-9 items-center rounded-sm bg-[color:var(--ink)]/[0.06] px-4 text-[13px] font-bold text-[color:var(--ink)] @max-sm:h-8 @max-sm:px-3 @max-sm:text-xs">
-                        {inquiry.label}
-                      </span>
-                    ) : (
-                      // The CTA is the slot's direct last child (no wrapper) so the
-                      // card's 44px CTA height applies here like every other rail.
-                      <Button
-                        asChild
-                        className="h-9 rounded-sm bg-[color:var(--surface-invert)] px-4 text-[13px] font-bold text-[color:var(--surface-invert-fg)] hover:bg-[color:var(--surface-invert-hover)] @max-sm:h-8 @max-sm:px-3 @max-sm:text-xs"
-                      >
-                        <a
-                          href={inquiry.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void trackTutorEvent(tutor.id, "inquiry_click");
-                          }}
-                        >
-                          {inquiry.label}
-                        </a>
-                      </Button>
-                    )}
-                  </>
-                }
-              />
-            </div>
-          );
-        })}
+        {loading
+          ? Array.from({ length: TRENDING_TUTOR_LIMIT }).map((_, index) => (
+              <div key={index} className="min-w-0 w-[min(80vw,380px)] shrink-0 snap-start">
+                <TutorCardSkeleton className="h-full" />
+              </div>
+            ))
+          : entries.map((entry) => {
+              const { tutor } = entry;
+              const inquiry = getTutorInquiryAction(tutor, whatsappNumber, i18n.language);
+              return (
+                <div key={tutor.id} className="min-w-0 w-[min(80vw,380px)] shrink-0 snap-start">
+                  <PublicTutorCard
+                    hideTags
+                    tutor={tutor}
+                    engagement={entry.engagement}
+                    priceSuffix={priceSuffix}
+                    onOpen={onOpen}
+                    socialProof={socialProofForTutor(socialProofById, tutor.id)}
+                    compareSelected={compareSelectedIds.includes(tutor.id)}
+                    onCompareToggle={() => onCompareToggle(tutor)}
+                    footerAction={
+                      <>
+                        <TutorSaveButton tutorId={tutor.id} compact />
+                        {inquiry.kind === "status" ? (
+                          <span className="inline-flex h-9 items-center rounded-sm bg-[color:var(--ink)]/[0.06] px-4 text-[13px] font-bold text-[color:var(--ink)] @max-sm:h-8 @max-sm:px-3 @max-sm:text-xs">
+                            {inquiry.label}
+                          </span>
+                        ) : (
+                          // The CTA is the slot's direct last child (no wrapper) so the
+                          // card's 44px CTA height applies here like every other rail.
+                          <Button
+                            asChild
+                            className="h-9 rounded-sm bg-[color:var(--surface-invert)] px-4 text-[13px] font-bold text-[color:var(--surface-invert-fg)] hover:bg-[color:var(--surface-invert-hover)] @max-sm:h-8 @max-sm:px-3 @max-sm:text-xs"
+                          >
+                            <a
+                              href={inquiry.href}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void trackTutorEvent(tutor.id, "inquiry_click");
+                              }}
+                            >
+                              {inquiry.label}
+                            </a>
+                          </Button>
+                        )}
+                      </>
+                    }
+                  />
+                </div>
+              );
+            })}
       </div>
     </section>
   );
@@ -585,7 +596,7 @@ function Landing() {
     queryFn: () => fetchTopWeeklyTutors(3),
   });
 
-  const { data: trendingCandidates = [] } = useQuery({
+  const { data: trendingCandidates = [], isLoading: trendingCandidatesLoading } = useQuery({
     queryKey: ["landing", "trending_candidates"],
     queryFn: () => fetchTrendingTutorSummaries(TRENDING_CANDIDATE_LIMIT),
   });
@@ -597,6 +608,11 @@ function Landing() {
     queryKey: ["tutors", "published"],
     queryFn: fetchPublishedTutors,
   });
+
+  // The Most Requested rail needs both rows; reserve its footprint until both
+  // land so the section does not pop in and shove the promo row and curriculum
+  // rails down the page.
+  const trendingLoading = trendingCandidatesLoading || publishedTutorsLoading;
 
   // Issue #768: per-tutor demand + capacity stats for the Most Requested rail.
   // Same key as landingLoader's pre-warm, so a cold load renders from cache.
@@ -953,9 +969,10 @@ function Landing() {
               />
               {/* Issue #151 Option A: trending showcase; hidden entirely
                   (existing page) until 3+ tutors clear the guardrail. */}
-              {trendingEntries.length > 0 ? (
+              {trendingLoading || trendingEntries.length > 0 ? (
                 <TrendingTutorsSection
                   entries={trendingEntries}
+                  loading={trendingLoading}
                   priceSuffix={t("featured.per_hour")}
                   whatsappNumber={whatsappNumber}
                   onOpen={openTutorDetail}

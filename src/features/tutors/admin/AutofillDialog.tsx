@@ -2,7 +2,7 @@ import * as React from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileText, Loader2, Sparkles, WandSparkles } from "lucide-react";
+import { FileText, Sparkles, WandSparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -116,13 +116,10 @@ export function AutofillDialog({
                   size="sm"
                   className="h-7 text-[11px]"
                   disabled={loadApplication.isPending}
+                  loading={loadApplication.isPending}
                   onClick={() => loadApplication.mutate()}
                 >
-                  {loadApplication.isPending ? (
-                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                  ) : (
-                    <FileText className="mr-1 h-3 w-3" />
-                  )}
+                  <FileText className="mr-1 h-3 w-3" />
                   Load application data
                 </Button>
               ) : null}
@@ -179,14 +176,12 @@ export function AutofillDialog({
                   type="button"
                   size="sm"
                   disabled={generate.isPending || source.trim().length < 30}
+                  loading={generate.isPending}
                   onClick={() => generate.mutate()}
                   className="h-8 text-xs font-bold"
                 >
                   {generate.isPending ? (
-                    <>
-                      <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
-                      Generating…
-                    </>
+                    "Generating…"
                   ) : (
                     <>
                       <WandSparkles className="mr-1.5 h-3 w-3" />

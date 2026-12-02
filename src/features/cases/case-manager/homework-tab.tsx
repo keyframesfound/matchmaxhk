@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { hktClock, hktDayLabel } from "@/features/cases/case-schedule";
@@ -62,6 +62,37 @@ function useErrorToast() {
   const { t } = useTranslation();
   return (e: Error) =>
     toast.error(t(`homework.err_${e.message}`, { defaultValue: t("homework.err_generic") }));
+}
+
+/**
+ * The tab's own shape: the material pills, the three metrics, the assign
+ * action and the assignment cards.
+ */
+function HomeworkTabSkeleton() {
+  return (
+    <div aria-busy="true" className="mt-4 min-h-[26rem] space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={index} className="h-8 w-24 rounded-full border border-border" />
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="rounded-xl border border-border px-3 py-2">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="mt-2 h-4 w-12" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-3 w-56" />
+      <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-28 w-full rounded-xl border border-border" />
+        <Skeleton className="h-28 w-full rounded-xl border border-border" />
+      </div>
+    </div>
+  );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -183,8 +214,7 @@ function AssignDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("sor.admin_cancel")}
           </Button>
-          <Button disabled={save.isPending || !title.trim()} onClick={() => save.mutate()}>
-            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+          <Button loading={save.isPending} disabled={!title.trim()} onClick={() => save.mutate()}>
             {t("homework.assign_submit")}
           </Button>
         </DialogFooter>
@@ -239,8 +269,7 @@ function SubmitForm({
         value={link}
         onChange={(e) => setLink(e.target.value)}
       />
-      <Button type="button" size="sm" disabled={save.isPending} onClick={() => save.mutate()}>
-        {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+      <Button type="button" size="sm" loading={save.isPending} onClick={() => save.mutate()}>
         {t(item.submittedAt ? "homework.update_submission" : "homework.mark_submitted")}
       </Button>
     </div>
@@ -301,10 +330,10 @@ function ReviewForm({
       <Button
         type="button"
         size="sm"
-        disabled={save.isPending || !scoreValid}
+        loading={save.isPending}
+        disabled={!scoreValid}
         onClick={() => save.mutate()}
       >
-        {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
         {t("homework.mark_reviewed")}
       </Button>
     </div>
@@ -406,7 +435,7 @@ export function HomeworkTab({ caseId }: { caseId: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const queryKey = ["case-homework", caseId];
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey,
     queryFn: () => getCaseHomework({ data: { caseId } }),
   });
@@ -414,7 +443,7 @@ export function HomeworkTab({ caseId }: { caseId: string }) {
   const [filter, setFilter] = useState<MaterialFilter>("all");
   const refresh = () => void queryClient.invalidateQueries({ queryKey });
 
-  if (isLoading) return <Loader2 className="mt-4 h-5 w-5 animate-spin" aria-hidden />;
+  if (isPending) return <HomeworkTabSkeleton />;
   if (isError || !data) {
     return <p className="mt-4 text-sm text-destructive">{t("homework.err_generic")}</p>;
   }

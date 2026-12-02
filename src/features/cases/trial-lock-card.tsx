@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Info, Lock, Loader2, ShieldCheck, UserRoundCheck } from "lucide-react";
+import { Info, Lock, ShieldCheck, UserRoundCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -240,11 +240,9 @@ export function TrialLockDeskPanel({
                 variant="outline"
                 className="h-8"
                 disabled={closeMutation.isPending}
+                loading={closeMutation.isPending}
                 onClick={() => closeMutation.mutate("pre_l1")}
               >
-                {closeMutation.isPending ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : null}
                 {t("trial_lock.close_pre_l1")}
               </Button>
               <Button
@@ -294,11 +292,9 @@ export function TrialLockDeskPanel({
               variant="outline"
               className="h-8"
               disabled={clearMutation.isPending}
+              loading={clearMutation.isPending}
               onClick={() => clearMutation.mutate()}
             >
-              {clearMutation.isPending ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : null}
               {t("trial_lock.ops_release")}
             </Button>
           </div>

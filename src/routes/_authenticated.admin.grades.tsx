@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/useAuth";
 import {
   fetchCredentialEditQueue,
@@ -221,7 +222,7 @@ function AdminGrades() {
       </div>
 
       {queueQuery.isLoading ? (
-        <div className="h-40 animate-pulse rounded-xl bg-[color:var(--ink)]/5" aria-hidden />
+        <Skeleton className="h-40 rounded-xl" />
       ) : rows.length === 0 ? (
         <p className="rounded-xl border border-border bg-[color:var(--surface-subtle)] px-4 py-8 text-center text-sm text-muted-foreground">
           No pending grades. New slips submitted by tutors appear here, oldest first.
@@ -364,7 +365,7 @@ function AdminGrades() {
           </p>
         </div>
         {credQueueQuery.isLoading ? (
-          <div className="h-32 animate-pulse rounded-xl bg-[color:var(--ink)]/5" aria-hidden />
+          <Skeleton className="h-32 rounded-xl" />
         ) : (credQueueQuery.data ?? []).length === 0 ? (
           <p className="rounded-xl border border-border bg-[color:var(--surface-subtle)] px-4 py-6 text-center text-sm text-muted-foreground">
             No pending credential edits. Requests from verified tutors appear here, oldest first.

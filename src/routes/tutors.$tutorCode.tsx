@@ -499,7 +499,6 @@ export const Route = createFileRoute("/tutors/$tutorCode")({
     return { tutor, occupied };
   },
   pendingComponent: TutorProfileSkeleton,
-  pendingMs: 0,
   head: ({ loaderData, params }) => {
     const path = `/tutors/${params.tutorCode}`;
     const locale = currentSeoLocale();

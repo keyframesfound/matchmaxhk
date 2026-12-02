@@ -12,13 +12,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
   SCALE_PLACEHOLDERS,
@@ -119,8 +119,7 @@ function CheckpointRow({
         </p>
       </div>
       {canConfirm && checkpoint.verification === "tutor_unconfirmed" ? (
-        <Button type="button" size="sm" variant="outline" disabled={confirming} onClick={onConfirm}>
-          {confirming ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+        <Button type="button" size="sm" variant="outline" loading={confirming} onClick={onConfirm}>
           {t("progress.checkpoints.confirm")}
         </Button>
       ) : null}
@@ -138,7 +137,7 @@ export function ProgressCheckpointsSection({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const queryKey = ["case-progress-checkpoints", caseId];
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey,
     queryFn: () => listCaseProgressCheckpoints({ data: { caseId } }),
   });
@@ -160,7 +159,7 @@ export function ProgressCheckpointsSection({
     scale !== "" &&
     isValidScaleValue(scale, value) &&
     MONTH_PATTERN.test(month) &&
-    !isLoading;
+    !isPending;
 
   const add = useMutation({
     mutationFn: () => {
@@ -203,7 +202,37 @@ export function ProgressCheckpointsSection({
     },
   });
 
-  if (isLoading) return <Loader2 className="mt-4 h-5 w-5 animate-spin" aria-hidden />;
+  if (isPending) {
+    return (
+      <section
+        aria-busy="true"
+        className="mt-4 min-h-[24rem] space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-1.5">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-56" />
+          </div>
+          <Skeleton className="h-3 w-10" />
+        </div>
+        <Skeleton className="h-20 w-full rounded-[var(--radius-control)] border border-border" />
+        <div className="grid gap-2 sm:grid-cols-2">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="grid gap-1">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-9 w-full rounded-[var(--radius-control)] border border-border" />
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-1">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-9 w-full rounded-[var(--radius-control)] border border-border" />
+        </div>
+        <Skeleton className="h-8 w-24 rounded-[var(--radius-control)]" />
+        <Skeleton className="h-24 w-full rounded-[var(--radius-control)] border border-border" />
+      </section>
+    );
+  }
   if (isError || !data) {
     return <p className="mt-4 text-sm text-destructive">{t("progress.checkpoints.load_failed")}</p>;
   }
@@ -308,10 +337,10 @@ export function ProgressCheckpointsSection({
         <Button
           type="button"
           size="sm"
-          disabled={!canSubmit || add.isPending}
+          loading={add.isPending}
+          disabled={!canSubmit}
           onClick={() => add.mutate()}
         >
-          {add.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden /> : null}
           {t("progress.checkpoints.add")}
         </Button>
         {atCap ? (

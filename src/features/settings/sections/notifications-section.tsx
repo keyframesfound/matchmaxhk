@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { SettingsCard } from "@/features/settings/option-card";
 import {
@@ -139,9 +140,23 @@ export function NotificationsSection({ profile, updateProfile }: SettingsSection
           </div>
         </div>
       ) : (
-        <div className="space-y-4" aria-hidden>
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="h-10 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
+        // Shape of a loaded notification row: leading icon circle, two text
+        // lines of different widths, trailing timestamp stub.
+        <div className="divide-y divide-[color:var(--ink)]/10">
+          {rows.map((row) => (
+            <div
+              key={row.key}
+              className="flex items-center justify-between gap-6 py-4 first:pt-0 last:pb-0"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-40" />
+                  <Skeleton className="h-3 w-56" />
+                </div>
+              </div>
+              <Skeleton className="h-3 w-12 shrink-0" />
+            </div>
           ))}
         </div>
       )}

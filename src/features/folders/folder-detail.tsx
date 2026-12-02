@@ -155,7 +155,7 @@ export function FolderDetailPage({ note }: { note: PublicNote }) {
                 {t("shop.folder.whats_inside", { count: children.length })}
               </h2>
               {listingQuery.isLoading ? (
-                <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+                <p className="text-sm text-muted-foreground">{t("common.loading.text")}</p>
               ) : children.length === 0 ? (
                 <p className="rounded-md border border-border bg-card p-4 text-sm text-muted-foreground">
                   {t("shop.folder.empty")}

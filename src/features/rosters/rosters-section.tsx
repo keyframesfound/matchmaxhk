@@ -14,7 +14,6 @@ import {
   CircleDashed,
   ClipboardCopy,
   Link2,
-  Loader2,
   Plus,
   ShieldOff,
   UserPlus,
@@ -40,6 +39,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { renewalBadgeFor } from "@/features/cases/fee-milestones";
 import { ATTENDANCE_STATUSES, formatHktDateTime } from "@/features/rosters/roster-logic";
@@ -221,11 +221,9 @@ function CreateRosterDialog({
             color="blue"
             className="font-bold"
             disabled={!title.trim() || create.isPending}
+            loading={create.isPending}
             onClick={() => create.mutate()}
           >
-            {create.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : null}
             {t("rosters.create")}
           </Button>
         </div>
@@ -364,9 +362,9 @@ function AddStudentDialog({
             color="blue"
             className="font-bold"
             disabled={!name.trim() || !contact.trim() || add.isPending}
+            loading={add.isPending}
             onClick={() => add.mutate()}
           >
-            {add.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
             {t("rosters.add_submit")}
           </Button>
         </div>
@@ -702,12 +700,9 @@ function ClaimLinkActions({
           size="sm"
           className="font-semibold"
           disabled={createLink.isPending}
+          loading={createLink.isPending}
         >
-          {createLink.isPending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          ) : (
-            <Link2 className="mr-2 h-4 w-4" aria-hidden />
-          )}
+          <Link2 className="mr-2 h-4 w-4" aria-hidden />
           {hasActiveLink ? t("rosters.regenerate_link") : t("rosters.copy_parent_link")}
         </Button>
       </DropdownMenuTrigger>
@@ -795,9 +790,26 @@ function RosterDetailPanel({ rosterId, onBack }: { rosterId: string; onBack: () 
   });
 
   if (detailQuery.isLoading) {
+    // Detail shape: title block, Cap.57 notice row, then the student table so
+    // the panel keeps its height instead of collapsing to a spinner.
     return (
-      <div className="flex h-40 items-center justify-center rounded-xl border border-border bg-card">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+      <div className="min-h-40 space-y-4">
+        <div className="space-y-2">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-3 w-36" />
+        </div>
+        <Skeleton className="h-12 rounded-xl" />
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="border-b border-border bg-[color:var(--foreground)]/[0.03] px-4 py-3">
+            <Skeleton className="h-3 w-full" />
+          </div>
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="border-b border-border px-4 py-3 last:border-b-0">
+              <Skeleton className="h-4 w-full" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -1086,9 +1098,22 @@ function RosterListPanel({
 }) {
   const { t } = useTranslation();
   if (isLoading) {
+    // List shape: three roster cards (title + meta line + Manage pill) so the
+    // panel keeps its height instead of collapsing to a spinner.
     return (
-      <div className="flex h-40 items-center justify-center rounded-xl border border-border bg-card">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+      <div className="min-h-40 space-y-2">
+        {[0, 1, 2].map((row) => (
+          <div
+            key={row}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-4"
+          >
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-60" />
+            </div>
+            <Skeleton className="h-7 w-20 rounded-lg" />
+          </div>
+        ))}
       </div>
     );
   }

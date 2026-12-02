@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ExternalLink, Loader2, Plus } from "lucide-react";
+import { ExternalLink, Plus } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ import { contrabandMessage, screenContraband } from "@/features/trust/safety-scr
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MtrStationMultiSelect } from "@/components/ui/mtr-station-select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/features/settings/option-card";
 import { useAuth } from "@/features/auth/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -888,10 +889,19 @@ export function MyTutorProfileSection() {
       description={t("settings.my_tutor.description")}
     >
       {loading ? (
-        <div className="space-y-4" aria-hidden>
-          <div className="h-10 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
-          <div className="h-24 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
-          <div className="h-10 animate-pulse rounded-xl bg-[color:var(--ink)]/5" />
+        // Profile header shape: avatar circle, name, two meta lines, then the
+        // first two field groups so the panel keeps its height.
+        <div className="space-y-4">
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-14 w-14 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-3.5 w-56" />
+              <Skeleton className="h-3.5 w-32" />
+            </div>
+          </div>
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-10 rounded-xl" />
         </div>
       ) : tutorQuery.isError ? (
         <p className="text-sm font-medium text-destructive">{t("settings.load_error")}</p>
@@ -1198,10 +1208,7 @@ export function MyTutorProfileSection() {
                 {t("credEdits.pending_rule")}
               </p>
               {credEditsQuery.isLoading ? (
-                <div
-                  className="h-12 animate-pulse rounded-lg bg-[color:var(--ink)]/5"
-                  aria-hidden
-                />
+                <Skeleton className="h-12 rounded-lg" />
               ) : credEdits.length === 0 ? (
                 <p className="text-xs text-[color:var(--ink)]/60">{t("credEdits.pending_empty")}</p>
               ) : (
@@ -1434,17 +1441,11 @@ export function MyTutorProfileSection() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={form.subjects.length === 0 || suggestPending}
+                  loading={suggestPending}
+                  disabled={form.subjects.length === 0}
                   onClick={handleSuggestRate}
                 >
-                  {suggestPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                      {t("settings.my_tutor.suggest_a_rate")}
-                    </>
-                  ) : (
-                    t("settings.my_tutor.suggest_a_rate")
-                  )}
+                  {t("settings.my_tutor.suggest_a_rate")}
                 </Button>
               </div>
             </div>
@@ -2077,19 +2078,12 @@ export function MyTutorProfileSection() {
             </div>
           ) : null}
 
-          <Button
-            type="submit"
-            disabled={save.isPending || editsSubmitting}
-            className="font-medium"
-          >
-            {save.isPending || editsSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {editsSubmitting ? t("credEdits.submitting") : t("settings.my_tutor.saving")}
-              </>
-            ) : (
-              t("settings.my_tutor.save")
-            )}
+          <Button type="submit" loading={save.isPending || editsSubmitting} className="font-medium">
+            {save.isPending || editsSubmitting
+              ? editsSubmitting
+                ? t("credEdits.submitting")
+                : t("settings.my_tutor.saving")
+              : t("settings.my_tutor.save")}
           </Button>
 
           {/* #548: Impact & Pro-Bono preferences (saves through the channel
@@ -2208,8 +2202,7 @@ function ProBonoPreferencesCard({
             className="w-20"
           />
         </div>
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={save}>
-          {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+        <Button type="button" variant="outline" size="sm" loading={pending} onClick={save}>
           {t("settings.my_tutor.probono_save")}
         </Button>
       </div>

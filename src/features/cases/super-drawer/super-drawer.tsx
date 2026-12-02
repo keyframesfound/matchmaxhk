@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   Clock,
-  Loader2,
   Mic,
   Minus,
   NotebookPen,
@@ -141,7 +140,11 @@ export function SuperDrawer({
   // Stable per drawer session: a retry/double-tap reuses the SAME key.
   const clientRequestId = useRef<string>(crypto.randomUUID());
 
-  const { data: ctx, isLoading } = useQuery({
+  const {
+    data: ctx,
+    isPending,
+    isFetching,
+  } = useQuery({
     queryKey: ["super-drawer", "context", caseId],
     queryFn: () => getSuperDrawerContext({ data: { caseId } }),
   });
@@ -240,7 +243,7 @@ export function SuperDrawer({
       toast.error(t(`super_drawer.err_${e.message}`, { defaultValue: e.message })),
   });
 
-  const pending = sync.isPending || complete.isPending || isLoading;
+  const pending = sync.isPending || complete.isPending || isPending || isFetching;
   const tagRequired = !completeMode && selected.length === 0;
 
   const nextLessonValue = useMemo(() => {
@@ -528,9 +531,9 @@ export function SuperDrawer({
               type="button"
               className="w-full"
               disabled={pending || selected.length === 0}
+              loading={complete.isPending}
               onClick={() => complete.mutate()}
             >
-              {complete.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {t("super_drawer.complete_save")}
             </Button>
           ) : (
@@ -539,13 +542,10 @@ export function SuperDrawer({
                 type="button"
                 className="w-full"
                 disabled={pending || tagRequired}
+                loading={sync.isPending}
                 onClick={() => sync.mutate("full")}
               >
-                {sync.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Rocket className="h-4 w-4" />
-                )}
+                <Rocket className="h-4 w-4" />
                 {t("super_drawer.sync")}
               </Button>
               {tagRequired ? (

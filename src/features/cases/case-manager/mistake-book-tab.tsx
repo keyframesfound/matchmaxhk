@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Eye, EyeOff, ImagePlus, Loader2, PencilLine, Plus, Target, X } from "lucide-react";
+import { Check, Eye, EyeOff, ImagePlus, PencilLine, Plus, Target, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -464,8 +465,7 @@ function AddMistakeDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("mistakes.cancel")}
           </Button>
-          <Button disabled={!canSubmit || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+          <Button loading={save.isPending} disabled={!canSubmit} onClick={() => save.mutate()}>
             {t("mistakes.submit")}
           </Button>
         </DialogFooter>
@@ -520,8 +520,7 @@ function TipEditor({
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
           {t("mistakes.cancel")}
         </Button>
-        <Button type="button" size="sm" disabled={save.isPending} onClick={() => save.mutate()}>
-          {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+        <Button type="button" size="sm" loading={save.isPending} onClick={() => save.mutate()}>
           {t("mistakes.tip_save")}
         </Button>
       </div>
@@ -621,12 +620,10 @@ function MistakeCard({
             type="button"
             size="sm"
             variant="outline"
-            disabled={advance.isPending}
+            loading={advance.isPending}
             onClick={() => advance.mutate(next)}
           >
-            {advance.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            ) : next === "mastered" ? (
+            {next === "mastered" ? (
               <Check className="h-4 w-4" aria-hidden />
             ) : (
               <Target className="h-4 w-4" aria-hidden />
@@ -705,7 +702,7 @@ export function MistakeBookSection({ caseId }: { caseId: string }) {
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<MistakeFilters>(NO_MISTAKE_FILTERS);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["cases", "mistake-book", caseId],
     queryFn: () => getCaseMistakeBook({ data: { caseId } }),
   });
@@ -717,12 +714,41 @@ export function MistakeBookSection({ caseId }: { caseId: string }) {
   // Fail silent: a non-party / pre-migration read never blocks the workspace.
   if (isError) return null;
 
-  if (isLoading || !data) {
+  if (isPending || !data) {
     return (
-      <div className="space-y-2">
-        <div className="h-5 w-40 rounded bg-[color:var(--foreground)]/[0.06]" />
-        <div className="h-20 w-full rounded-xl border border-border" />
-      </div>
+      <section aria-busy="true" className="min-h-[20rem] space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="space-y-1.5">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-44" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+            <Skeleton className="h-8 w-24 rounded-[var(--radius-control)]" />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton
+              key={index}
+              className="h-10 w-36 rounded-[var(--radius-control)] border border-border"
+            />
+          ))}
+        </div>
+        <ul className="space-y-2">
+          {Array.from({ length: 3 }, (_, index) => (
+            <li key={index} className="rounded-xl border border-border p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-5 w-16 rounded-full border border-border" />
+                <Skeleton className="h-5 w-20 rounded-full border border-border" />
+              </div>
+              <Skeleton className="mt-2 h-3 w-full" />
+              <Skeleton className="mt-1.5 h-3 w-2/3" />
+            </li>
+          ))}
+        </ul>
+      </section>
     );
   }
 

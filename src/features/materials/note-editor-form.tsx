@@ -1353,9 +1353,9 @@ export function NoteEditorForm({ existing }: { existing?: MyMaterialsRow | null 
               type="button"
               variant="outline"
               disabled={importing || !linkInput.trim() || isLive}
+              loading={importing}
               onClick={() => void importLink()}
             >
-              {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
               {t("notes.upload.import_pdf")}
             </Button>
             <Button
@@ -1539,9 +1539,9 @@ export function NoteEditorForm({ existing }: { existing?: MyMaterialsRow | null 
             variant="outline"
             size="sm"
             disabled={aiBusy || (!mainSource && !firstDocExtra)}
+            loading={aiBusy}
             onClick={() => void runDetect(true)}
           >
-            {aiBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
             {aiBusy ? t("notes.ai.running") : t("notes.ai.detect")}
           </Button>
         </div>
@@ -2091,10 +2091,13 @@ export function NoteEditorForm({ existing }: { existing?: MyMaterialsRow | null 
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
         {!isLive ? (
-          <Button type="button" variant="outline" disabled={saving} onClick={() => run("draft")}>
-            {saving && saveMutation.variables === "draft" ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving}
+            loading={saving && saveMutation.variables === "draft"}
+            onClick={() => run("draft")}
+          >
             {t("notes.form.save_draft")}
           </Button>
         ) : (
@@ -2105,12 +2108,10 @@ export function NoteEditorForm({ existing }: { existing?: MyMaterialsRow | null 
           variant="solid"
           color="accent"
           disabled={saving}
+          loading={saving && saveMutation.variables === "submit"}
           aria-disabled={missing.length > 0 || blockedByContact || undefined}
           className={cn("font-bold", (missing.length > 0 || blockedByContact) && "opacity-70")}
         >
-          {saving && saveMutation.variables === "submit" ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          ) : null}
           {isLive ? t("notes.upload.save_live") : t("notes.form.submit_review")}
         </Button>
       </div>

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { GraduationCap, Loader2 } from "lucide-react";
+import { GraduationCap } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ConsolePanel } from "@/components/ui/console-panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MacroRow } from "@/features/cases/admin/ShortCasePanel";
 import { AttendanceForm } from "@/features/academy/attendance-form";
 import {
@@ -59,9 +61,9 @@ function EnableForm({ caseId, state }: { caseId: string; state: AcademyState }) 
         variant="outline"
         className="h-9 w-full font-semibold"
         disabled={enable.isPending}
+        loading={enable.isPending}
         onClick={() => enable.mutate()}
       >
-        {enable.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
         Turn on Managed
       </Button>
     </div>
@@ -200,6 +202,7 @@ function ManagedBody({ caseId, state }: { caseId: string; state: AcademyState })
 }
 
 export function AcademyPanel({ caseId }: { caseId: string }) {
+  const { t } = useTranslation();
   const fetchState = useServerFn(getAcademyState);
   const { data: state, isLoading } = useQuery({
     queryKey: ["admin", "academy", caseId],
@@ -213,9 +216,16 @@ export function AcademyPanel({ caseId }: { caseId: string }) {
         MatchMax Managed
       </h2>
       {isLoading || !state ? (
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
-        </p>
+        <div className="mt-3 space-y-3" aria-busy="true">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <div className="grid grid-cols-3 gap-2">
+            {[0, 1, 2].map((cell) => (
+              <Skeleton key={cell} className="h-16 rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-9 w-full rounded-xl" />
+          <Skeleton className="h-9 w-full rounded-xl" />
+        </div>
       ) : state.managed ? (
         <ManagedBody caseId={caseId} state={state} />
       ) : (

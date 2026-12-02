@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck2, Eye, GraduationCap, Loader2, ShieldAlert } from "lucide-react";
+import { CalendarCheck2, Eye, GraduationCap, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/useAuth";
 import {
   confirmRosterClaim,
@@ -143,8 +144,16 @@ function ClaimRosterPage() {
     );
   } else if (previewQuery.isLoading || authLoading || state === "loading") {
     body = (
-      <div className="flex h-40 items-center justify-center rounded-2xl border border-border bg-card">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <Skeleton className="h-6 w-48" />
+        <div className="mt-4 space-y-3">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-center justify-between gap-4">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   } else if (state !== "valid") {
@@ -225,9 +234,9 @@ function ClaimRosterPage() {
         <Button
           className="mt-5 w-full font-bold sm:w-auto"
           disabled={confirm.isPending || isEducatorViewer}
+          loading={confirm.isPending}
           onClick={() => confirm.mutate()}
         >
-          {confirm.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
           {t("claim_roster.confirm")}
         </Button>
         {isEducatorViewer ? (

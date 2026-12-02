@@ -8,7 +8,7 @@ import {
 } from "@/features/cases/tutor-timezone";
 import { useMyTutorTimezone } from "@/features/cases/use-my-tutor-timezone";
 import { CaseContactLine } from "@/features/cases/case-contact-line";
-import { Bell, CalendarClock, Check, Loader2, Sparkles, Star, X } from "lucide-react";
+import { Bell, CalendarClock, Check, Sparkles, Star, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ConsolePanel } from "@/components/ui/console-panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
   cancelLessonTutor,
@@ -244,12 +245,14 @@ function LessonRow({
       {(actions.confirm || actions.decline || actions.done || actions.cancel) && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {actions.confirm && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => confirm.mutate()}>
-              {confirm.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Check className="h-4 w-4" />
-              )}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              loading={confirm.isPending}
+              onClick={() => confirm.mutate()}
+            >
+              <Check className="h-4 w-4" />
               {t("sor.tutor_confirm")}
             </Button>
           )}
@@ -502,10 +505,10 @@ function SessionLogForm({ item }: { item: TutorCaseItem }) {
               </Button>
               <Button
                 size="sm"
-                disabled={Boolean(guard) || log.isPending}
+                disabled={Boolean(guard)}
+                loading={log.isPending}
                 onClick={() => log.mutate()}
               >
-                {log.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {t("experience.log_submit")}
               </Button>
             </div>
@@ -543,13 +546,10 @@ function TutorPlusBanner({ t }: { t: ReturnType<typeof useTranslation>["t"] }) {
         size="sm"
         variant="outline"
         disabled={interest.isPending}
+        loading={interest.isPending}
         onClick={() => interest.mutate()}
       >
-        {interest.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Bell className="h-4 w-4" />
-        )}
+        <Bell className="h-4 w-4" />
         {t("sor.tutor_plus_interested")}
       </Button>
     </div>
@@ -564,9 +564,10 @@ export function TutorCasesSection() {
   const timezone = useMyTutorTimezone();
   const invalidateTutorCases = () =>
     queryClient.invalidateQueries({ queryKey: ["sor", "tutor-cases"] });
-  const { data, isLoading } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["sor", "tutor-cases"],
     queryFn: getMyTutorCases,
+    placeholderData: (previous) => previous,
   });
   // #794 §2.3: one batched read of the private need badge per pro-bono case.
   const { data: needBadges = {} } = useQuery({
@@ -584,8 +585,23 @@ export function TutorCasesSection() {
             {t("sor.lesson_zone_tutor", { zone: timezoneLabel(timezone) })}
           </p>
         ) : null}
-        {isLoading ? (
-          <p className="p-4 text-sm text-muted-foreground">{t("sor.loading")}</p>
+        {isPending ? (
+          <div className="space-y-4 p-4" aria-busy="true">
+            <span className="sr-only">{t("common.loading.content")}</span>
+            {[0, 1].map((card) => (
+              <div
+                key={card}
+                className="rounded-xl border border-[color:var(--ink)]/10 p-4"
+                aria-hidden="true"
+              >
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-3 w-64" />
+                  <Skeleton className="h-3 w-40" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : (data?.length ?? 0) === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t("sor.tutor_cases_empty")}</p>
         ) : (

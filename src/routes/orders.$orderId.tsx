@@ -20,6 +20,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -70,6 +71,84 @@ export const Route = createFileRoute("/orders/$orderId")({
 });
 
 const WHATSAPP_FALLBACK = ""; // no number configured → the WhatsApp button hides
+
+/**
+ * Placeholder for the order fetch. It builds the real page frame at the real
+ * heights (heading, reference card, status block, timeline, summary rail) so
+ * the page does not jump when the order lands. It never states an order status:
+ * the status timeline settles only when the server answers.
+ */
+function OrderPageSkeleton({ label }: { label: string }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-[color:var(--background)]">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6">
+        <div aria-busy="true" aria-label={label}>
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="mt-1 h-5 w-32" />
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+            <section className="space-y-6">
+              {/* Reference card: reference and amount label/value rows + hint. */}
+              <div className="rounded-2xl border border-border bg-card p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-2">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-6 w-40" />
+                  </div>
+                  <div className="space-y-2">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-6 w-20" />
+                  </div>
+                </div>
+                <div className="mt-3 space-y-2">
+                  <Skeleton className="h-4 w-full max-w-md" />
+                  <Skeleton className="h-4 w-56" />
+                </div>
+              </div>
+
+              {/* Next action (continue payment / delivery). */}
+              <div className="space-y-3 rounded-2xl border border-border bg-card p-6">
+                <Skeleton className="h-4 w-full max-w-sm" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+
+              {/* Status timeline rows. */}
+              <div className="rounded-2xl border border-border bg-card p-6">
+                <Skeleton className="h-6 w-28" />
+                <div className="mt-4 space-y-3">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <div key={index} className="flex items-center gap-3">
+                      <Skeleton className="h-6 w-6 rounded-full" />
+                      <Skeleton className="h-4 w-48" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <aside className="space-y-4">
+              <div className="rounded-2xl border border-border bg-card p-5">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="mt-2 h-5 w-4/5" />
+                <div className="mt-3 space-y-2 border-t border-border pt-3">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-3/4" />
+                </div>
+                <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-3">
+                  <Skeleton className="h-3 w-14" />
+                  <Skeleton className="h-5 w-16" />
+                </div>
+              </div>
+              <Skeleton className="h-11 w-full rounded-[var(--radius-control)]" />
+            </aside>
+          </div>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
 
 function OrderPage() {
   const { orderId } = Route.useParams() as { orderId: string };
@@ -231,15 +310,7 @@ function OrderPage() {
   }
 
   if (orderQuery.isLoading || !orderData) {
-    return (
-      <div className="flex min-h-screen flex-col bg-[color:var(--background)]">
-        <SiteHeader />
-        <main className="mx-auto flex w-full max-w-3xl flex-1 items-center justify-center px-4">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
-        </main>
-        <SiteFooter />
-      </div>
-    );
+    return <OrderPageSkeleton label={t("common.loading.content")} />;
   }
 
   const order: MyOrder = orderData;
@@ -372,7 +443,7 @@ function OrderPage() {
                 <p className="text-sm text-muted-foreground">{t("notes_option_a.trust_callout")}</p>
                 <Button
                   className="w-full font-bold"
-                  disabled={continuePayment.isPending}
+                  loading={continuePayment.isPending}
                   onClick={() => continuePayment.mutate()}
                 >
                   {t("notes_option_a.continue_payment")}
@@ -510,14 +581,12 @@ function OrderPage() {
                   {order.disputeStatus !== "open" && (
                     <Button
                       variant="outline"
-                      disabled={receivedMutation.isPending}
+                      loading={receivedMutation.isPending}
                       onClick={() => receivedMutation.mutate()}
                     >
-                      {receivedMutation.isPending ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                      ) : (
+                      {!receivedMutation.isPending ? (
                         <Check className="mr-2 h-4 w-4" aria-hidden />
-                      )}
+                      ) : null}
                       {t("orders.received_button")}
                     </Button>
                   )}
@@ -641,14 +710,12 @@ function OrderPage() {
                   variant="solid"
                   color="accent"
                   className="w-full font-bold"
-                  disabled={downloadMutation.isPending}
+                  loading={downloadMutation.isPending}
                   onClick={() => downloadMutation.mutate()}
                 >
-                  {downloadMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                  ) : (
+                  {!downloadMutation.isPending ? (
                     <Download className="mr-2 h-4 w-4" aria-hidden />
-                  )}
+                  ) : null}
                   {t("orders.download_button")}
                 </Button>
               )}
@@ -762,8 +829,8 @@ function OrderPage() {
             </Button>
             <Button
               className="font-bold"
+              loading={disputeUploading}
               disabled={
-                disputeUploading ||
                 disputeReason === "" ||
                 disputeDetail.trim().length < 10 ||
                 Boolean(disputeEvidence && disputeEvidence.size > 5 * 1024 * 1024)
@@ -777,9 +844,6 @@ function OrderPage() {
                 });
               }}
             >
-              {disputeUploading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
               {t("orders.dispute_submit")}
             </Button>
           </DialogFooter>

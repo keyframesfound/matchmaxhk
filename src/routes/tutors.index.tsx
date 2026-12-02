@@ -41,6 +41,7 @@ import { FULL_FIT, compareFit, parentTutorFit } from "@/features/cases/schedule-
 import { ScheduleSyncContext, ScheduleSyncPanel } from "@/features/cases/schedule-fit-ui";
 import { useParentScheduleSync } from "@/features/cases/use-schedule-fit";
 import { PublicTutorCard } from "@/features/tutors/public-tutor-card";
+import { TutorCardsSkeleton } from "@/features/tutors/tutor-card-skeleton";
 import { TutorSaveButton } from "@/features/tutors/saved-tutors";
 import { CompareBar, CompareDialog, useTutorCompare } from "@/features/tutors/compare-tutors";
 import {
@@ -1056,11 +1057,10 @@ function TutorsDirectory() {
                 ) : null}
 
                 {isLoading && (
-                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {Array.from({ length: 8 }).map((_, i) => (
-                      <Skeleton key={i} className="h-[23rem] rounded-[10px] border border-border" />
-                    ))}
-                  </div>
+                  <TutorCardsSkeleton
+                    count={8}
+                    className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+                  />
                 )}
 
                 {!isLoading && filtered.length === 0 && educationFiltered && (

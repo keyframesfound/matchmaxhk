@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Loader2,
   MessageSquareQuote,
   Sprout,
   Users,
@@ -132,11 +131,9 @@ function ChannelProfilePage() {
               variant="outline"
               size="sm"
               disabled={profileQuery.isFetching}
+              loading={profileQuery.isFetching}
               onClick={() => void profileQuery.refetch()}
             >
-              {profileQuery.isFetching && (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
-              )}
               {t("channel.retry")}
             </Button>
           </div>
@@ -606,11 +603,9 @@ function OverviewTab({
             <Button
               variant="outline"
               disabled={requestAffil.pending || !affiliationSlug}
+              loading={requestAffil.pending}
               onClick={requestAffil.mutate}
             >
-              {requestAffil.pending && (
-                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
-              )}
               {t("channel.affiliation_request")}
             </Button>
           </div>

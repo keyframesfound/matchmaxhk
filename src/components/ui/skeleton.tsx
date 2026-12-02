@@ -8,9 +8,12 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   className?: string;
   /** Controls whether the skeleton overlay is rendered. */
   loading?: boolean;
+  /** Accessible name for the placeholder. Pass a translated string at the
+   *  call site; omitted, the attribute is not rendered. */
+  label?: string;
 }
 
-function Skeleton({ loading = true, children, className, ...props }: SkeletonProps) {
+function Skeleton({ loading = true, children, className, label, ...props }: SkeletonProps) {
   if (!loading && children) {
     return <>{children}</>;
   }
@@ -21,7 +24,7 @@ function Skeleton({ loading = true, children, className, ...props }: SkeletonPro
         <div className="invisible">{children}</div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 animate-pulse rounded-[inherit] bg-muted-foreground/20"
+          className="absolute inset-0 animate-pulse rounded-[inherit] bg-muted-foreground/20 motion-reduce:animate-none"
         />
       </div>
     );
@@ -30,8 +33,11 @@ function Skeleton({ loading = true, children, className, ...props }: SkeletonPro
   return (
     <div
       aria-busy="true"
-      aria-label="Loading content"
-      className={cn("animate-pulse rounded-md bg-muted-foreground/20", className)}
+      aria-label={label}
+      className={cn(
+        "animate-pulse rounded-md bg-muted-foreground/20 motion-reduce:animate-none",
+        className,
+      )}
       {...props}
     />
   );

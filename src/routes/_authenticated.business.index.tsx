@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import {
@@ -98,6 +99,7 @@ export const Route = createFileRoute("/_authenticated/business/")({
 type ConsoleTab = "overview" | "courses" | "cases" | "team" | "profile";
 
 function BusinessOverview() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { tab: searchTab } = Route.useSearch();
   const tab: ConsoleTab = (searchTab as ConsoleTab) ?? "overview";
@@ -167,7 +169,7 @@ function BusinessOverview() {
       <div className="flex min-h-screen flex-col bg-muted/40">
         <SiteHeader />
         <main className="flex flex-1 items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading your business account…</p>
+          <p className="text-sm text-muted-foreground">{t("common.loading.content")}</p>
         </main>
       </div>
     );
@@ -696,6 +698,7 @@ function RequestsPanel({
   organizationId: string;
   organizationStatus: "pending" | "active" | "suspended";
 }) {
+  const { t } = useTranslation();
   const casesFn = useServerFn(getOrganizationCases);
   const { data: cases = [], isLoading } = useQuery({
     queryKey: ["organization-cases", organizationId],
@@ -727,7 +730,7 @@ function RequestsPanel({
       )}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading requests…</p>
+        <p className="text-sm text-muted-foreground">{t("common.loading.content")}</p>
       ) : cases.length === 0 ? (
         <EmptyState
           icon={ClipboardList}

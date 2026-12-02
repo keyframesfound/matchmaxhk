@@ -2,20 +2,14 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
-import {
-  BadgePercent,
-  Check,
-  Copy,
-  Loader2,
-  MessageSquareQuote,
-  Repeat1,
-  Wallet,
-} from "lucide-react";
+import { BadgePercent, Check, Copy, MessageSquareQuote, Repeat1, Wallet } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ConsolePanel } from "@/components/ui/console-panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   convertShortCaseToStandard,
   getShortCaseState,
@@ -157,6 +151,7 @@ function hoursLabel(hours: number): string {
 }
 
 export function ShortCasePanel({ caseId }: { caseId: string }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const ensureFn = useServerFn(getShortCaseState);
   const [count, setCount] = useState("");
@@ -275,9 +270,29 @@ export function ShortCasePanel({ caseId }: { caseId: string }) {
       </div>
 
       {isLoading || !state ? (
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
-        </p>
+        <div className="mt-3 space-y-3" aria-busy="true">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-9 w-full rounded-xl" />
+            </div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-3 w-32" />
+              <Skeleton className="h-9 w-full rounded-xl" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-9 w-full rounded-xl" />
+          </div>
+          <div className="space-y-1.5">
+            <Skeleton className="h-3 w-40" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+          </div>
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-9 w-full rounded-xl" />
+        </div>
       ) : state.cohortBlocked ? (
         <p className="mt-3 rounded-xl border border-[color:var(--warning)]/30 bg-[color:var(--warning)]/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-[color:var(--warning)]">
           Study-group or cohort case: the short-case flag must not apply. Group cases stay on the
@@ -384,9 +399,9 @@ export function ShortCasePanel({ caseId }: { caseId: string }) {
             size="sm"
             className="h-9 w-full font-semibold"
             disabled={!canEnable}
+            loading={setMutation.isPending}
             onClick={() => setMutation.mutate({ isShortCase: true })}
           >
-            {setMutation.isPending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
             Mark as short case (20% package fee)
           </Button>
         </div>
@@ -437,12 +452,10 @@ export function ShortCasePanel({ caseId }: { caseId: string }) {
               size="sm"
               variant="outline"
               className="mt-2 h-8 w-full text-xs font-semibold"
-              disabled={!state.invoiceReady || state.openFee !== null || invoiceMutation.isPending}
+              disabled={!state.invoiceReady || state.openFee !== null}
+              loading={invoiceMutation.isPending}
               onClick={() => invoiceMutation.mutate()}
             >
-              {invoiceMutation.isPending ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : null}
               Invoice short-case fee
             </Button>
           </div>
@@ -476,11 +489,9 @@ export function ShortCasePanel({ caseId }: { caseId: string }) {
                   variant="destructive"
                   className="h-8 flex-1 text-xs font-semibold"
                   disabled={convertMutation.isPending}
+                  loading={convertMutation.isPending}
                   onClick={() => convertMutation.mutate()}
                 >
-                  {convertMutation.isPending ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : null}
                   Confirm convert
                 </Button>
                 <Button

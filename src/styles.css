@@ -1,6 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@800&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -177,11 +174,12 @@ html {
   --font-heading: var(--font-sans);
   --font-body: var(--font-sans);
   --font-display: var(--font-sans);
-  /* Closest free alternative to Modica Pro Bold (footer wordmark). Wordmarks
-   * are the sanctioned exception to the 400/500 weight rule (owner decision):
-   * footer = Poppins 800, header label = legacy Open Sans 700. */
-  --font-wordmark: "Poppins", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-wordmark-nav: "Open Sans", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  /* Wordmarks are the sanctioned exception to the 400/500 weight rule (owner
+   * decision), but not to the one-family rule: the Poppins 800 / legacy
+   * Open Sans 700 fallback faces are dropped so both tokens resolve to the
+   * single loaded family and can never reintroduce a second webfont. */
+  --font-wordmark: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark-nav: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   /* Brand raw */
   --brand-navy: #0f1419;

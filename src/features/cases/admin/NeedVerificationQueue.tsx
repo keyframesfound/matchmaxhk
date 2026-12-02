@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   decideNeedVerification,
   listNeedVerificationQueue,
@@ -105,7 +106,25 @@ export function NeedVerificationQueue() {
       </div>
 
       {queueQuery.isLoading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-[color:var(--ink)]/5" aria-hidden />
+        <div className="overflow-hidden rounded-xl border border-border" aria-busy="true">
+          <div className="h-9 border-b border-border bg-[color:var(--surface-subtle)]" />
+          <div className="divide-y divide-border">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex items-start gap-3 px-3 py-3" aria-hidden="true">
+                <div className="flex-1 space-y-1.5">
+                  <Skeleton className="h-3.5 w-40" />
+                  <Skeleton className="h-3 w-56" />
+                </div>
+                <Skeleton className="mt-0.5 h-4 w-4 rounded-sm" />
+                <Skeleton className="mt-0.5 h-3 w-24" />
+                <div className="flex gap-2">
+                  <Skeleton className="h-8 w-20 rounded-xl" />
+                  <Skeleton className="h-8 w-20 rounded-xl" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       ) : rows.length === 0 ? (
         <p className="rounded-xl border border-border bg-[color:var(--surface-subtle)] px-4 py-6 text-center text-sm text-muted-foreground">
           Nothing waiting for review.

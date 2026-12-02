@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CASE_FILE_ACCEPT, uploadCaseFile } from "@/features/cases/case-file-upload";
 import { CASE_FILE_MAX_MB } from "@/features/cases/case-files";
 import {
@@ -146,7 +147,7 @@ export function CaseFilesPanel({
     filter !== "all" ? filter : canCreateMaterial(role, chosen) ? chosen : preferred;
   const canUpload = canCreateMaterial(role, destination);
   const destinations = CATEGORY_ORDER.filter((category) => canCreateMaterial(role, category));
-  const { data, isLoading, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: ["case-files", caseId],
     queryFn: () => listCaseFiles({ data: { caseId } }),
   });
@@ -166,8 +167,26 @@ export function CaseFilesPanel({
     },
   });
 
+  if (isPending) {
+    return (
+      <section
+        aria-busy="true"
+        className="min-h-[10rem] space-y-2 rounded-[var(--radius-panel)] border border-border p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-9 w-28 rounded-[var(--radius-control)]" />
+        </div>
+        <Skeleton className="h-3 w-64" />
+        <Skeleton className="h-3 w-48" />
+        <Skeleton className="h-9 w-full rounded-[var(--radius-control)]" />
+        <Skeleton className="h-9 w-full rounded-[var(--radius-control)]" />
+      </section>
+    );
+  }
+
   // A non-party gets `null`; the tray is private to the case, so render nothing.
-  if (isLoading || isError || !data) return null;
+  if (isError || !data) return null;
 
   const visible = data.filter((file) => matchesMaterialFilter(file.category, filter));
 
@@ -215,10 +234,9 @@ export function CaseFilesPanel({
               variant="outline"
               size="default"
               className="h-9"
-              disabled={upload.isPending}
+              loading={upload.isPending}
               onClick={() => inputRef.current?.click()}
             >
-              {upload.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
               {t(upload.isPending ? "case_files.uploading" : "case_files.upload")}
             </Button>
           </div>

@@ -5,7 +5,7 @@ import {
   isDefaultTutorZone,
   timezoneLabel,
 } from "@/features/cases/tutor-timezone";
-import { CalendarPlus, FileUp, Flag, Loader2, UserPlus } from "lucide-react";
+import { CalendarPlus, FileUp, Flag, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ConsolePanel } from "@/components/ui/console-panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   createSorCase,
@@ -152,7 +153,32 @@ export function SorCasePanel({ caseId }: { caseId: string }) {
   if (isLoading) {
     return (
       <ConsolePanel title={t("sor.admin_panel_title")}>
-        <Loader2 className="m-4 h-4 w-4 animate-spin" />
+        <div className="space-y-5 p-4" aria-busy="true">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-6 w-28 rounded-full" />
+            <Skeleton className="h-4 w-40" />
+          </div>
+          <div className="space-y-3 border-t border-[color:var(--ink)]/10 pt-4">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-9 w-full rounded-xl" />
+            <Skeleton className="h-9 w-full rounded-xl" />
+          </div>
+          <div className="space-y-3 border-t border-[color:var(--ink)]/10 pt-4">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-9 w-64 rounded-xl" />
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-8 w-32 rounded-xl" />
+              <Skeleton className="h-8 w-32 rounded-xl" />
+              <Skeleton className="h-8 w-32 rounded-xl" />
+            </div>
+          </div>
+          <div className="space-y-2 border-t border-[color:var(--ink)]/10 pt-4">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+        </div>
       </ConsolePanel>
     );
   }
@@ -509,21 +535,19 @@ function ExperienceLogsSection({ caseId }: { caseId: string }) {
                 size="sm"
                 variant="ghost"
                 className="ml-auto h-7 px-2 text-xs"
-                disabled={revoke.isPending}
+                loading={revoke.isPending}
                 onClick={() => revoke.mutate(l.id)}
               >
-                {revoke.isPending ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                ) : null}
                 {t("experience.desk_revoke")}
               </Button>
             )}
           </li>
         ))}
         {isPending && (
-          <li className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-            {t("experience.desk_title")}…
+          <li className="flex items-center gap-2 py-1" aria-hidden="true">
+            <Skeleton className="h-3 w-3 rounded-full" />
+            <Skeleton className="h-3 w-40" />
+            <Skeleton className="h-4 w-16 rounded-full" />
           </li>
         )}
         {isError && <li className="text-xs text-destructive">{error.message}</li>}
@@ -585,9 +609,10 @@ function CaseFlagsSection({ caseId }: { caseId: string }) {
           </li>
         ))}
         {flagsPending && (
-          <li className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
-            {t("sor.flags_title")}…
+          <li className="flex items-center gap-2 py-1" aria-hidden="true">
+            <Skeleton className="h-3 w-3 rounded-full" />
+            <Skeleton className="h-3 w-48" />
+            <Skeleton className="h-4 w-12 rounded-full" />
           </li>
         )}
         {flagsError && <li className="text-xs text-destructive">{flagsErr.message}</li>}
@@ -621,16 +646,13 @@ function CaseFlagsSection({ caseId }: { caseId: string }) {
           variant="outline"
           size="sm"
           className="justify-self-start"
-          disabled={!flagReason || addFlag.isPending}
+          disabled={!flagReason}
+          loading={addFlag.isPending}
           onClick={() =>
             addFlag.mutate({ reason: flagReason as CaseFlagReason, note: flagNote.trim() || null })
           }
         >
-          {addFlag.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          ) : (
-            <Flag className="h-4 w-4" aria-hidden />
-          )}
+          <Flag className="h-4 w-4" aria-hidden />
           {t("sor.flags_add")}
         </Button>
       </div>
@@ -733,12 +755,14 @@ function AdminLessonRow({
           maxLength={300}
           onChange={(e) => setLocation(e.target.value)}
         />
-        <Button size="sm" variant="outline" disabled={!date || busy} onClick={() => log.mutate()}>
-          {log.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <CalendarPlus className="h-4 w-4" />
-          )}
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!date || busy}
+          loading={log.isPending}
+          onClick={() => log.mutate()}
+        >
+          <CalendarPlus className="h-4 w-4" />
           {t("sor.admin_lesson_log")}
         </Button>
       </div>
@@ -1060,8 +1084,7 @@ function CreateCaseDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("sor.admin_cancel")}
           </Button>
-          <Button disabled={!tutorId || create.isPending} onClick={() => create.mutate()}>
-            {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          <Button disabled={!tutorId} loading={create.isPending} onClick={() => create.mutate()}>
             {t("sor.admin_create")}
           </Button>
         </div>
@@ -1128,10 +1151,10 @@ function ImportDialog({
             {t("sor.admin_cancel")}
           </Button>
           <Button
-            disabled={preview.rows.length === 0 || run.isPending}
+            disabled={preview.rows.length === 0}
+            loading={run.isPending}
             onClick={() => run.mutate()}
           >
-            {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {t("sor.admin_import_run")}
           </Button>
         </div>

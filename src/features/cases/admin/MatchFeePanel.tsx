@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Loader2, ShieldAlert, UserRoundCheck, Wallet, X } from "lucide-react";
+import { ShieldAlert, UserRoundCheck, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConsolePanel } from "@/components/ui/console-panel";
 import { InitialAvatar } from "@/components/ui/initial-avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -316,9 +317,21 @@ export function MatchFeePanel({ caseRow, onPatched }: { caseRow: CaseRow; onPatc
           {query.trim().length >= 2 ? (
             <div className="mt-2 space-y-1.5">
               {searching ? (
-                <p className="flex items-center gap-2 px-1 py-1 text-xs text-muted-foreground">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching…
-                </p>
+                <div className="space-y-1.5" aria-busy="true">
+                  {[0, 1].map((row) => (
+                    <div
+                      key={row}
+                      className="flex items-center gap-3 rounded-xl border border-[color:var(--ink)]/[0.07] px-3 py-2"
+                      aria-hidden="true"
+                    >
+                      <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
+                      <div className="flex-1 space-y-1.5">
+                        <Skeleton className="h-3 w-32" />
+                        <Skeleton className="h-3 w-48" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               ) : hits.length === 0 ? (
                 <p className="px-1 py-1 text-xs text-muted-foreground">
                   No tutors match “{query.trim()}”.
@@ -447,9 +460,9 @@ export function MatchFeePanel({ caseRow, onPatched }: { caseRow: CaseRow; onPatc
                 size="sm"
                 className="h-9 shrink-0 font-bold"
                 disabled={pending}
+                loading={recordFeeMutation.isPending}
                 onClick={markFeeCollected}
               >
-                {pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
                 Fee collected
               </Button>
             </div>
@@ -480,10 +493,12 @@ export function MatchFeePanel({ caseRow, onPatched }: { caseRow: CaseRow; onPatc
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Don't assign</AlertDialogCancel>
-            <Button className="font-bold" disabled={matchMutation.isPending} onClick={confirmAck}>
-              {matchMutation.isPending ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : null}
+            <Button
+              className="font-bold"
+              disabled={matchMutation.isPending}
+              loading={matchMutation.isPending}
+              onClick={confirmAck}
+            >
               Assign anyway
             </Button>
           </AlertDialogFooter>

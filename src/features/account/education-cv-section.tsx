@@ -479,16 +479,13 @@ export function EducationCvSection({
                   {t("cv.cancel")}
                 </Button>
                 <Button
+                  loading={saveRecord.isPending}
                   disabled={
-                    saveRecord.isPending ||
                     form.institutionOrIssuer.trim().length === 0 ||
                     form.titleOrProgram.trim().length === 0
                   }
                   onClick={() => saveRecord.mutate()}
                 >
-                  {saveRecord.isPending && (
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
-                  )}
                   {t("cv.save")}
                 </Button>
               </div>
@@ -566,7 +563,7 @@ function SnapshotForm({
           {t("cv.share_toggle")}
         </label>
         <Button
-          disabled={busy}
+          loading={busy}
           onClick={() =>
             onSubmit({
               currentLevel: level || null,
@@ -577,7 +574,6 @@ function SnapshotForm({
             })
           }
         >
-          {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
           {t("cv.save")}
         </Button>
       </div>

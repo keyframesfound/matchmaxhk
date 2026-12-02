@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { statementShareUrl } from "@/features/cases/statement-share";
 import {
   RESCHEDULE_NOTE_MAX,
@@ -43,6 +44,34 @@ function useErrorToast() {
   const { t } = useTranslation();
   return (e: Error) =>
     toast.error(t(`billing.err_${e.message}`, { defaultValue: t("billing.err_generic") }));
+}
+
+/**
+ * The tab's own shape: pending rows, the upcoming list, the settlement slot,
+ * the statement months and the tutor protection card.
+ */
+function BillingTabSkeleton() {
+  return (
+    <div aria-busy="true" className="mt-4 min-h-[32rem] space-y-5">
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="h-20 w-full rounded-xl border border-border" />
+      </div>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-10 w-full rounded-xl border border-border" />
+        <Skeleton className="h-10 w-full rounded-xl border border-border" />
+      </div>
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-3 w-64" />
+        <Skeleton className="h-40 w-full rounded-xl border border-border" />
+        <Skeleton className="h-40 w-full rounded-xl border border-border" />
+        <Skeleton className="h-4 w-44" />
+      </div>
+      <Skeleton className="h-28 w-full rounded-xl border border-border" />
+    </div>
+  );
 }
 
 function useWhen() {
@@ -115,8 +144,7 @@ function RescheduleDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("sor.admin_cancel")}
           </Button>
-          <Button disabled={save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+          <Button loading={save.isPending} onClick={() => save.mutate()}>
             {t("billing.request_submit")}
           </Button>
         </DialogFooter>
@@ -338,7 +366,10 @@ export function BillingTab({
     onScheduleChanged();
   };
 
-  if (isLoading) return <Loader2 className="mt-4 h-5 w-5 animate-spin" aria-hidden />;
+  // Deliberately still gated on the first load, with no placeholder data: this
+  // query decides statement amounts and the upcoming booked lessons, so a
+  // stale body must never stand in for a fresh one.
+  if (isLoading) return <BillingTabSkeleton />;
   if (isError || !data) {
     return <p className="mt-4 text-sm text-destructive">{t("billing.err_generic")}</p>;
   }

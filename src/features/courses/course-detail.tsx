@@ -168,7 +168,7 @@ export function CourseDetailPage({ note }: { note: PublicNote }) {
                 </p>
               ) : null}
               {listingQuery.isLoading ? (
-                <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+                <p className="text-sm text-muted-foreground">{t("common.loading.text")}</p>
               ) : publicLessons.length === 0 ? (
                 <p className="rounded-md border border-border bg-card p-4 text-sm text-muted-foreground">
                   {t("shop.course.locked_empty")}

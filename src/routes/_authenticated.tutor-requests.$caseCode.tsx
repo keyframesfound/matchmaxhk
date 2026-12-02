@@ -19,7 +19,6 @@ import {
   Check,
   Clock,
   GraduationCap,
-  Loader2,
   MapPin,
   Share2,
   ShieldCheck,
@@ -211,6 +210,7 @@ function CaseApplyControl({
       color="blue"
       className={`shrink-0 ${genderMismatch ? "opacity-50" : undefined}`}
       disabled={applyPending || genderMismatch}
+      loading={applyPending}
       title={genderMismatch ? t("case_board.gender_mismatch_warning") : undefined}
       onClick={() => {
         if (externalBlock) {
@@ -243,7 +243,6 @@ function CaseApplyControl({
         onApply();
       }}
     >
-      {applyPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
       {revealCentre
         ? t("case_board.centre_confirm_reveal")
         : t("caseApplications.apply", { defaultValue: "Apply" })}

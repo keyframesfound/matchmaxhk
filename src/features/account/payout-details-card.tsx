@@ -147,11 +147,9 @@ export function PayoutDetailsCard() {
             <Button
               type="submit"
               className="font-bold"
+              loading={save.isPending}
               disabled={!value.trim() || !payee.trim() || save.isPending}
             >
-              {save.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
               {t("studio.payout_save")}
             </Button>
             {editing ? (

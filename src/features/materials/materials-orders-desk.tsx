@@ -740,6 +740,7 @@ export function MaterialsOrdersDesk() {
             <Button
               className="font-bold"
               disabled={refundReason.trim().length < 3 || gigRefundMutation.isPending}
+              loading={gigRefundMutation.isPending}
               onClick={() =>
                 refundTarget &&
                 gigRefundMutation.mutate({
@@ -748,9 +749,6 @@ export function MaterialsOrdersDesk() {
                 })
               }
             >
-              {gigRefundMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
               {t("gigs.admin_desk_refund_confirm")}
             </Button>
           </DialogFooter>
@@ -921,6 +919,7 @@ export function MaterialsOrdersDesk() {
                   );
                 })()
               }
+              loading={decideDisputeMutation.isPending}
               onClick={() =>
                 disputeTarget &&
                 decideDisputeMutation.mutate({
@@ -932,9 +931,6 @@ export function MaterialsOrdersDesk() {
                 })
               }
             >
-              {decideDisputeMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : null}
               {t("orders.desk_dispute_approve")}
             </Button>
           </DialogFooter>
