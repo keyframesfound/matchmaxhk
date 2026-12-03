@@ -119,7 +119,14 @@ export function ConsoleTh({
     <th
       scope={scope}
       aria-sort={sort}
-      className={cn(cellPadding[density].th, align === "right" && "text-right", className)}
+      className={cn(
+        cellPadding[density].th,
+        // The UA stylesheet sets th { font-weight: bold }, so the weight must be
+        // set on the th itself; font-medium on thead is only inherited and loses.
+        "font-medium",
+        align === "right" && "text-right",
+        className,
+      )}
       {...props}
     >
       {showIndicator ? (
