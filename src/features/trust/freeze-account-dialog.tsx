@@ -20,25 +20,43 @@ import { Textarea } from "@/components/ui/textarea";
 export function FreezeAccountDialog({
   pending,
   onConfirm,
+  open: openProp,
+  onOpenChange,
+  hideTrigger = false,
 }: {
   pending: boolean;
   onConfirm: (note: string) => void;
+  /** Controlled mode. Omit both props and the dialog owns its open state. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Suppress the built-in trigger when a row menu opens the dialog instead. */
+  hideTrigger?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [note, setNote] = useState("");
+  const open = openProp ?? internalOpen;
   const ready = note.trim().length >= 3;
+
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setInternalOpen(next);
+    if (!next) setNote("");
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-8 border-destructive/50 px-3 text-xs font-bold text-destructive"
-          disabled={pending}
-        >
-          {pending ? "Freezing…" : "Freeze & Suspend"}
-        </Button>
-      </DialogTrigger>
+      {hideTrigger ? null : (
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-8 border-destructive/50 px-3 text-xs font-bold text-destructive"
+            disabled={pending}
+          >
+            {pending ? "Freezing…" : "Freeze & Suspend"}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Freeze and suspend this account?</DialogTitle>
