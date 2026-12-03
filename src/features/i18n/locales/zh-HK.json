@@ -2637,6 +2637,7 @@
     "desk_not_payable": "不可支付 — 款項仍在保管中",
     "desk_payable": "可支付 — 排入每月月結",
     "desk_refunded_amount": "已從保管款項退款 HK${{amount}}",
+    "desk_release": "放款",
     "desk_dispute_badge": "爭議待處理",
     "desk_dispute_review": "處理爭議",
     "desk_rubric_title": "評核清單（三項都要回答）",

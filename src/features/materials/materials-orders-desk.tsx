@@ -6,7 +6,6 @@ import {
   Check,
   Download,
   Eye,
-  Loader2,
   MoreHorizontal,
   Search,
   Undo2,
@@ -605,13 +604,18 @@ export function MaterialsOrdersDesk() {
                             variant="outline"
                             size="sm"
                             onClick={() => releaseMutation.mutate(order.id)}
+                            disabled={
+                              releaseMutation.isPending && releaseMutation.variables !== order.id
+                            }
+                            loading={
+                              releaseMutation.isPending && releaseMutation.variables === order.id
+                            }
                           >
-                            {releaseMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                            ) : (
+                            {releaseMutation.isPending &&
+                            releaseMutation.variables === order.id ? null : (
                               <Check className="h-4 w-4" aria-hidden />
                             )}
-                            Release
+                            {t("orders.desk_release")}
                           </Button>
                         )}
                         <DropdownMenu>
@@ -751,7 +755,11 @@ export function MaterialsOrdersDesk() {
                             {order.gigDeliveryType === "file_back" && (
                               <DropdownMenuItem
                                 className="cursor-pointer text-xs"
-                                disabled={!order.buyerSourcePath || sourceMutation.isPending}
+                                disabled={
+                                  !order.buyerSourcePath ||
+                                  (sourceMutation.isPending &&
+                                    sourceMutation.variables !== order.id)
+                                }
                                 onClick={() => sourceMutation.mutate(order.id)}
                               >
                                 <Download className="mr-2 h-4 w-4" aria-hidden />

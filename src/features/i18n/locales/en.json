@@ -2637,6 +2637,7 @@
     "desk_not_payable": "Not payable: funds on hold",
     "desk_payable": "Payable in the monthly payout run",
     "desk_refunded_amount": "Refunded HK${{amount}} from hold",
+    "desk_release": "Release",
     "desk_dispute_badge": "Dispute open",
     "desk_dispute_review": "Review dispute",
     "desk_rubric_title": "Marking rubric (answer all three)",
