@@ -1,3 +1,4 @@
+import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,6 +13,7 @@ import {
   type GridDay,
 } from "@/features/tutors/availability-grid-model";
 import { PREFERRED_TIME_WINDOWS, type PreferredTimeWindow } from "@/features/tutors/queries";
+import { isGridNavKey, nextGridIndex } from "@/lib/grid-focus";
 import { cn } from "@/lib/utils";
 
 /**
@@ -170,6 +172,19 @@ export function EditableAvailabilityGrid({
   onChange: (next: Record<GridDay, GridCellState[]>) => void;
 }) {
   const { t } = useTranslation();
+  // One tab stop for the matrix; the arrow keys move inside it.
+  const [active, setActive] = useState(0);
+  const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const rows = GRID_SLOTS.length;
+  const cols = GRID_DAYS.length;
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!isGridNavKey(event.key)) return;
+    event.preventDefault();
+    const next = nextGridIndex(index, event.key, rows, cols);
+    setActive(next);
+    cellRefs.current[next]?.focus();
+  };
 
   const cycleCell = (day: GridDay, slotIndex: number) => {
     const next = emptyAvailabilityGrid();
@@ -208,12 +223,19 @@ export function EditableAvailabilityGrid({
                 >
                   {gridSlotLabel(slot, t)}
                 </th>
-                {GRID_DAYS.map((day) => {
+                {GRID_DAYS.map((day, dayIndex) => {
                   const state = grid[day][slotIndex];
+                  const cellIndex = slotIndex * cols + dayIndex;
                   return (
                     <td key={day} className="h-9">
                       <button
                         type="button"
+                        ref={(node) => {
+                          cellRefs.current[cellIndex] = node;
+                        }}
+                        tabIndex={cellIndex === active ? 0 : -1}
+                        onFocus={() => setActive(cellIndex)}
+                        onKeyDown={(event) => handleKeyDown(event, cellIndex)}
                         aria-label={`${t(`profile.grid_day_${day}`)} ${gridSlotLabel(slot, t)}: ${t(STATE_LABEL_KEYS[state])}`}
                         onClick={() => cycleCell(day, slotIndex)}
                         className={cn(
