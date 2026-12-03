@@ -81,7 +81,7 @@ function ScheduleSlotGrid({ sync }: { sync: ScheduleSync }) {
   return (
     <SlotGrid
       label={t("settings.grid.title")}
-      renderCell={({ day, period, key }) => {
+      renderCell={({ day, period, key, index }, { tabIndex, onFocus, onKeyDown }) => {
         const on = sync.open.has(key);
         const state = slotState(key, sync.schedule);
         const stateLabel = state ? t(`schedule_state.${state}`) : null;
@@ -89,6 +89,10 @@ function ScheduleSlotGrid({ sync }: { sync: ScheduleSync }) {
         return (
           <button
             type="button"
+            data-slot-cell={index}
+            tabIndex={tabIndex}
+            onFocus={onFocus}
+            onKeyDown={onKeyDown}
             aria-pressed={on}
             aria-label={[t(`case_intake.day_${day}`), t(`case_intake.period_${period}`), stateLabel]
               .filter(Boolean)

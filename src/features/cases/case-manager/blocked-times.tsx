@@ -51,11 +51,15 @@ export function BlockedTimes({ slots }: { slots: readonly PrefSlot[] }) {
       <SlotGrid
         label={t("schedule_fit.blocked_title")}
         pendingKeys={pendingKeys}
-        renderCell={({ day, period, key }, { pending }) => {
+        renderCell={({ day, period, key, index }, { pending, tabIndex, onFocus, onKeyDown }) => {
           const on = blocked.has(key);
           return (
             <button
               type="button"
+              data-slot-cell={index}
+              tabIndex={tabIndex}
+              onFocus={onFocus}
+              onKeyDown={onKeyDown}
               aria-pressed={on}
               aria-busy={pending || undefined}
               aria-label={[

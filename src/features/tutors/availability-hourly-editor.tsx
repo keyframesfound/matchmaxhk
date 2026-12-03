@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -10,6 +10,7 @@ import {
   type GridDay,
   type HourlyOpenHours,
 } from "@/features/tutors/availability-grid-model";
+import { isGridNavKey, nextGridIndex } from "@/lib/grid-focus";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,6 +40,19 @@ export function HourlyAvailabilityEditor({
 }) {
   const { t } = useTranslation();
   const drag = useRef<{ target: boolean } | null>(null);
+  // One tab stop for the whole matrix, arrow keys inside it.
+  const [active, setActive] = useState(0);
+  const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const rows = HOURLY_GRID_HOURS;
+  const cols = GRID_DAYS.length;
+
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (!isGridNavKey(event.key)) return;
+    event.preventDefault();
+    const next = nextGridIndex(index, event.key, rows, cols);
+    setActive(next);
+    cellRefs.current[next]?.focus();
+  }
 
   // A drag ends wherever the pointer is released, even outside the grid.
   useEffect(() => {
@@ -96,12 +110,19 @@ export function HourlyAvailabilityEditor({
                   >
                     {hourlyHourLabel(hour)}
                   </th>
-                  {GRID_DAYS.map((day) => {
+                  {GRID_DAYS.map((day, dayIndex) => {
                     const isOpen = value[day].includes(hour);
+                    const cellIndex = index * cols + dayIndex;
                     return (
                       <td key={day} className="h-6">
                         <button
                           type="button"
+                          ref={(node) => {
+                            cellRefs.current[cellIndex] = node;
+                          }}
+                          tabIndex={cellIndex === active ? 0 : -1}
+                          onFocus={() => setActive(cellIndex)}
+                          onKeyDown={(event) => handleKeyDown(event, cellIndex)}
                           disabled={disabled}
                           aria-pressed={isOpen}
                           aria-label={`${t(`profile.grid_day_${day}`)} ${hourlyRangeLabel(hour)}`}
