@@ -5,11 +5,23 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { formatDistanceToNow } from "date-fns";
-import { Ban, Clock, Download, Flame, Inbox, MessageCircle, Search, Trash2, X } from "lucide-react";
+import {
+  Ban,
+  Clock,
+  Download,
+  Flame,
+  Inbox,
+  MessageCircle,
+  MoreHorizontal,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
+  ConsoleRowHeader,
   ConsoleTable,
   ConsoleTableBody,
   ConsoleTableEmpty,
@@ -32,6 +44,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -52,7 +65,6 @@ import {
   DESK_LANGUAGE_LABEL,
   FEE_WAIVED_PILL_CLASS,
   MODE_LABEL,
-  PRIORITY_PILL_CLASS,
   START_LABEL,
   STATUS_LABEL,
   STATUS_PILL_CLASS,
@@ -271,6 +283,9 @@ function AdminCases() {
   };
 
   const openCase = openId ? (cases.find((row) => row.id === openId) ?? null) : null;
+  // The confirm dialog names the case it is about to destroy, so a misclicked
+  // row is identifiable from the dialog alone.
+  const deletingCase = deletingId ? (cases.find((row) => row.id === deletingId) ?? null) : null;
 
   // #816 §2.5: the hold rule and the audit row now live server-side, so the
   // batch cannot move a locked case and every case it does move is recorded.
@@ -771,7 +786,7 @@ function AdminCases() {
                 </div>
               ) : null}
 
-              <ConsoleTable tableClassName="text-left">
+              <ConsoleTable label="Case requests" tableClassName="text-left">
                 <ConsoleTableHead>
                   <tr>
                     <ConsoleTh>
@@ -783,10 +798,10 @@ function AdminCases() {
                       />
                     </ConsoleTh>
                     <ConsoleTh>Case</ConsoleTh>
-                    <ConsoleTh>Parent Contact</ConsoleTh>
-                    <ConsoleTh>Subjects & Level</ConsoleTh>
-                    <ConsoleTh>Format & District</ConsoleTh>
-                    <ConsoleTh>Budget</ConsoleTh>
+                    <ConsoleTh>Parent contact</ConsoleTh>
+                    <ConsoleTh>Subjects & level</ConsoleTh>
+                    <ConsoleTh>Format & district</ConsoleTh>
+                    <ConsoleTh align="right">Budget</ConsoleTh>
                     <ConsoleTh>Priority</ConsoleTh>
                     <ConsoleTh>Status</ConsoleTh>
                     <ConsoleTh>Tags</ConsoleTh>
@@ -840,7 +855,7 @@ function AdminCases() {
                             aria-label={`Select case ${row.case_code}`}
                           />
                         </ConsoleTd>
-                        <ConsoleTd>
+                        <ConsoleRowHeader>
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-sm font-semibold text-[color:var(--ink)]">
                               {row.case_code}
@@ -858,19 +873,6 @@ function AdminCases() {
                                 {t("caseDesk.fee_waived_badge", { defaultValue: "Fee waived" })}
                               </span>
                             ) : null}
-                            {(() => {
-                              const tier = normalizePriorityTier(row.priority_tier);
-                              return (
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold",
-                                    PRIORITY_PILL_CLASS[tier],
-                                  )}
-                                >
-                                  {tier === "UNASSIGNED" ? t("desk.priority.UNASSIGNED") : tier}
-                                </span>
-                              );
-                            })()}
                             {row.start_timing === "asap" && (
                               <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-400">
                                 <Flame className="mr-0.5 h-3 w-3" aria-hidden="true" />
@@ -916,7 +918,7 @@ function AdminCases() {
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
                             {formatDistanceToNow(new Date(row.created_at), { addSuffix: true })}
                           </p>
-                        </ConsoleTd>
+                        </ConsoleRowHeader>
                         <ConsoleTd>
                           <div className="text-sm font-semibold text-[color:var(--ink)]">
                             {row.contact_name}
@@ -959,7 +961,10 @@ function AdminCases() {
                             {row.district ?? "Any area"}
                           </div>
                         </ConsoleTd>
-                        <ConsoleTd className="text-xs font-semibold text-[color:var(--ink)]">
+                        <ConsoleTd
+                          align="numeric"
+                          className="text-xs font-semibold text-[color:var(--ink)]"
+                        >
                           {budgetBounds.min === null && budgetBounds.max === null ? (
                             <span className="font-normal text-muted-foreground">Not set</span>
                           ) : (
@@ -1046,17 +1051,35 @@ function AdminCases() {
                               variant="outline"
                               onClick={() => setOpenId(row.id)}
                               className="h-8 text-xs"
+                              aria-label={`Open case ${row.case_code}`}
                             >
                               Open
                             </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => setDeletingId(row.id)}
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            {/* Destructive work is rare next to Open, so it
+                                lives behind the row menu instead of on the row.
+                                The batch bar covers bulk deletion. */}
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-8 text-muted-foreground"
+                                  aria-label={`More actions for case ${row.case_code}`}
+                                >
+                                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-44">
+                                <DropdownMenuItem
+                                  onSelect={() => setDeletingId(row.id)}
+                                  className="text-destructive focus:text-destructive"
+                                  aria-label={`Delete case ${row.case_code}`}
+                                >
+                                  <Trash2 className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                                  Delete case
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </ConsoleTd>
                       </tr>
@@ -1122,7 +1145,9 @@ function AdminCases() {
       <AlertDialog open={Boolean(deletingId)} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent className="border-[color:var(--ink)]/15 bg-[color:var(--surface)] text-[color:var(--ink)]">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Case Request?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {deletingCase ? `Delete case ${deletingCase.case_code}?` : "Delete case?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               This permanently removes the case and its internal notes. This action cannot be
               undone.
@@ -1134,7 +1159,7 @@ function AdminCases() {
               onClick={() => deletingId && removeMutation.mutate(deletingId)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete Case
+              Delete case
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

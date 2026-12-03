@@ -4,7 +4,7 @@ import { Check, ClipboardCopy, ImageIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTranslation } from "react-i18next";
-import { useState, type ReactNode } from "react";
+import { Children, createElement, isValidElement, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import type { HelpArticle } from "@/features/help/content";
@@ -332,32 +332,100 @@ function HelpDiagramPlaceholder({ title, body }: { title: string; body: string }
   );
 }
 
+const HELP_TABLE_CELL =
+  "border-t border-border px-3 py-2.5 align-top leading-6 text-muted-foreground";
+const HELP_TABLE_ROW_HEADER =
+  "border-t border-border px-3 py-2.5 align-top font-medium leading-6 text-foreground";
+
+/** Children of a rendered markdown element, read without trusting its prop type. */
+function elementChildren(element: { props: unknown }): ReactNode {
+  return (element.props as { children?: ReactNode } | undefined)?.children;
+}
+
+/**
+ * GFM renders every body cell as `td`. Authored help tables carry the row's
+ * subject in column one (minutes, risk category, fee situation), so promote
+ * that cell to a `th scope="row"` row header and leave the rest as data.
+ */
+function withRowHeaders(children: ReactNode): ReactNode {
+  return Children.map(children, (section) => {
+    if (!isValidElement(section) || section.type !== "tbody") return section;
+    return createElement(
+      "tbody",
+      null,
+      Children.map(elementChildren(section), (row) => {
+        if (!isValidElement(row) || row.type !== "tr") return row;
+        return createElement(
+          "tr",
+          null,
+          Children.map(elementChildren(row), (cell, column) => {
+            if (column !== 0 || !isValidElement(cell)) return cell;
+            return createElement(
+              "th",
+              { scope: "row", className: HELP_TABLE_ROW_HEADER },
+              elementChildren(cell),
+            );
+          }),
+        );
+      }),
+    );
+  });
+}
+
+/** Nearest h2 to h4 above a source line, used to name the table's scroll region. */
+function sectionHeadingFor(markdown: string, line: number | undefined): string | undefined {
+  if (!line) return undefined;
+  const rows = markdown.split(/\r?\n/);
+  let inFence = false;
+  let heading: string | undefined;
+  for (let index = 0; index < Math.min(line - 1, rows.length); index += 1) {
+    const row = rows[index];
+    if (row.trimStart().startsWith("```")) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const match = /^#{2,4}\s+(.+?)\s*#*$/.exec(row);
+    if (match) heading = match[1].replace(/`/g, "").trim();
+  }
+  return heading;
+}
+
 /** Article-body markdown renderer with help-centre typography and heading anchors. */
 export function HelpMarkdown({ children }: { children: string }) {
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       components={{
-        table: ({ children: tableChildren }) => (
-          <div className="help-table-scroll -mx-1 overflow-x-auto px-1">
-            <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
-              {tableChildren}
-            </table>
-          </div>
-        ),
+        table: ({ children: tableChildren, node }) => {
+          // The section heading above the table names the scroll region, so a
+          // keyboard user hears which table they just entered.
+          const label = sectionHeadingFor(children, node?.position?.start.line);
+          return (
+            <div
+              className="help-table-scroll relative -mx-1 overflow-x-auto px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] focus-visible:ring-offset-2"
+              tabIndex={0}
+              role={label ? "region" : undefined}
+              aria-label={label}
+            >
+              <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+                {withRowHeaders(tableChildren)}
+              </table>
+            </div>
+          );
+        },
         thead: ({ children: headChildren }) => (
           <thead className="border-b border-border">{headChildren}</thead>
         ),
         th: ({ children: thChildren }) => (
-          <th className="whitespace-nowrap px-3 py-2.5 text-[11px] font-medium text-muted-foreground">
+          <th
+            scope="col"
+            className="whitespace-nowrap px-3 py-2.5 text-[12px] font-medium text-[color:var(--muted-foreground)]"
+          >
             {thChildren}
           </th>
         ),
-        td: ({ children: tdChildren }) => (
-          <td className="border-t border-border px-3 py-2.5 align-top leading-6 text-muted-foreground">
-            {tdChildren}
-          </td>
-        ),
+        td: ({ children: tdChildren }) => <td className={HELP_TABLE_CELL}>{tdChildren}</td>,
         pre: ({ children: preChildren }) => {
           // Fenced blocks with a `copy` / `diagram` info string render as
           // interactive help-centre widgets; anything else stays a code block.

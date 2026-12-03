@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Gift, HandCoins, Info, Pencil, X } from "lucide-react";
+import { Gift, HandCoins, Info, MoreHorizontal, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,13 +14,27 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   ConsoleTable,
   ConsoleTableBody,
   ConsoleTableEmpty,
   ConsoleTableHead,
   ConsoleTableSkeletonRows,
+  ConsoleRowHeader,
   ConsoleTd,
   ConsoleTh,
 } from "@/components/ui/console-table";
@@ -117,6 +132,38 @@ function parseAmountToCents(raw: string): number | null {
   return Math.round(value * 100);
 }
 
+// Rare bounty actions live in a menu so each row exposes exactly one primary
+// control. The trigger and the item both name the row they belong to.
+function BountyActionsMenu({
+  tutorName,
+  onEditAmount,
+}: {
+  tutorName: string;
+  onEditAmount: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="text-muted-foreground hover:text-[color:var(--ink)]"
+          aria-label={`Actions for ${tutorName}`}
+        >
+          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onClick={onEditAmount} className="cursor-pointer text-xs">
+          <Pencil className="mr-2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+          Edit bounty amount
+          <span className="sr-only"> for {tutorName}</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function AdminReferrals() {
   const { hasAnyRole, loading } = useAuth();
   const navigate = useNavigate();
@@ -126,6 +173,9 @@ function AdminReferrals() {
   );
   const [amountInput, setAmountInput] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | BountyStatus>("all");
+  const [applicationFilter, setApplicationFilter] = useState<
+    "all" | ReferredApplicationRow["status"]
+  >("all");
   const [sortDir, setSortDir] = useState<"newest" | "oldest">("newest");
 
   const {
@@ -273,6 +323,14 @@ function AdminReferrals() {
     );
   }, [referredTutors, statusFilter, sortDir]);
 
+  const visibleApplications = useMemo(
+    () =>
+      applicationFilter === "all"
+        ? referredApplications
+        : referredApplications.filter((row) => row.status === applicationFilter),
+    [referredApplications, applicationFilter],
+  );
+
   function openAmountDialog(tutor: ReferredTutorRow) {
     setAmountInput(tutor.bounty ? (tutor.bounty.amount_cents / 100).toFixed(2) : "");
     setAmountDialog({ tutorId: tutor.id, bountyId: tutor.bounty?.id });
@@ -376,14 +434,20 @@ function AdminReferrals() {
             Card created: {sortDir === "newest" ? "newest first" : "oldest first"}
           </button>
         </div>
-        <ConsoleTable tableClassName="text-left" minTableWidth="62rem">
+        <ConsoleTable
+          label="Referred tutors with referral bounties"
+          tableClassName="text-left"
+          minTableWidth="62rem"
+        >
           <ConsoleTableHead>
             <tr>
               <ConsoleTh>Referred tutor</ConsoleTh>
               <ConsoleTh>Referred by</ConsoleTh>
-              <ConsoleTh>Card created</ConsoleTh>
+              <ConsoleTh sort={sortDir === "newest" ? "descending" : "ascending"}>
+                Card created
+              </ConsoleTh>
               <ConsoleTh>Source case</ConsoleTh>
-              <ConsoleTh>Bounty</ConsoleTh>
+              <ConsoleTh align="right">Bounty</ConsoleTh>
               <ConsoleTh align="right">Actions</ConsoleTh>
             </tr>
           </ConsoleTableHead>
@@ -416,12 +480,12 @@ function AdminReferrals() {
                 key={row.id}
                 className="transition-colors hover:bg-[color:var(--surface-subtle)]/40"
               >
-                <ConsoleTd>
+                <ConsoleRowHeader>
                   <div className="font-bold text-[color:var(--ink)]">{row.display_name}</div>
                   <div className="mt-0.5 font-mono text-xs text-muted-foreground">
                     {row.tutor_code}
                   </div>
-                </ConsoleTd>
+                </ConsoleRowHeader>
                 <ConsoleTd>
                   <div className="text-sm font-bold text-[color:var(--ink)]">
                     {row.referrer?.display_name ?? "—"}
@@ -454,16 +518,18 @@ function AdminReferrals() {
                 <ConsoleTd>
                   {row.bounty ? (
                     <div className="space-y-1">
-                      <span
-                        className={cn(
-                          "inline-block rounded-full px-2.5 py-0.5 text-xs font-bold",
-                          BOUNTY_STATUS_PILL[row.bounty.status].className,
-                        )}
-                      >
-                        {BOUNTY_STATUS_PILL[row.bounty.status].label}
-                      </span>
-                      <div className="text-sm font-bold text-[color:var(--ink)]">
+                      <div className="text-right text-sm font-bold tabular-nums text-[color:var(--ink)]">
                         {formatHkd(row.bounty.amount_cents)}
+                      </div>
+                      <div>
+                        <Badge
+                          className={cn(
+                            "border-transparent",
+                            BOUNTY_STATUS_PILL[row.bounty.status].className,
+                          )}
+                        >
+                          {BOUNTY_STATUS_PILL[row.bounty.status].label}
+                        </Badge>
                       </div>
                       {row.bounty.paid_at ? (
                         <div className="text-xs text-muted-foreground">
@@ -478,28 +544,16 @@ function AdminReferrals() {
                 <ConsoleTd align="right">
                   <div className="flex items-center justify-end gap-2">
                     {!row.bounty ? (
-                      <Button
-                        size="sm"
-                        className="h-8 gap-1.5 text-xs font-bold"
-                        onClick={() => openAmountDialog(row)}
-                      >
-                        <HandCoins className="h-3.5 w-3.5" />
+                      <Button size="sm" className="font-bold" onClick={() => openAmountDialog(row)}>
+                        <HandCoins className="h-3.5 w-3.5" aria-hidden="true" />
                         Record 1st case
+                        <span className="sr-only"> for {row.display_name}</span>
                       </Button>
                     ) : row.bounty.status === "pending" ? (
                       <>
                         <Button
                           size="sm"
-                          variant="outline"
-                          className="h-8 w-8 p-0"
-                          aria-label="Edit bounty amount"
-                          onClick={() => openAmountDialog(row)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="h-8 text-xs font-bold"
+                          className="font-bold"
                           disabled={amountPending}
                           onClick={() =>
                             updateBounty.mutate({
@@ -509,29 +563,30 @@ function AdminReferrals() {
                           }
                         >
                           Mark ready for payout
+                          <span className="sr-only"> for {row.display_name}</span>
                         </Button>
+                        <BountyActionsMenu
+                          tutorName={row.display_name}
+                          onEditAmount={() => openAmountDialog(row)}
+                        />
                       </>
                     ) : row.bounty.status === "ready_for_payout" ? (
                       <>
                         <Button
                           size="sm"
-                          variant="outline"
-                          className="h-8 w-8 p-0"
-                          aria-label="Edit bounty amount"
-                          onClick={() => openAmountDialog(row)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="h-8 text-xs font-bold"
+                          className="font-bold"
                           disabled={amountPending}
                           onClick={() =>
                             updateBounty.mutate({ bountyId: row.bounty!.id, status: "paid" })
                           }
                         >
                           Mark paid
+                          <span className="sr-only"> for {row.display_name}</span>
                         </Button>
+                        <BountyActionsMenu
+                          tutorName={row.display_name}
+                          onEditAmount={() => openAmountDialog(row)}
+                        />
                       </>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
@@ -553,60 +608,111 @@ function AdminReferrals() {
             Join Requests to make the bounty trackable.
           </p>
         </div>
-        <ConsoleTable tableClassName="text-left" minTableWidth="44rem">
+        <div className="flex flex-wrap items-center gap-2">
+          <label
+            htmlFor="application-status-filter"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Application status
+          </label>
+          <Select
+            value={applicationFilter}
+            onValueChange={(value) =>
+              setApplicationFilter(value as "all" | ReferredApplicationRow["status"])
+            }
+          >
+            <SelectTrigger
+              id="application-status-filter"
+              className="h-10 w-44 border-[color:var(--ink)]/15 bg-[color:var(--surface)] text-sm"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="accepted">Accepted</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <ConsoleTable
+          label="Referred tutor applications"
+          tableClassName="text-left"
+          minTableWidth="52rem"
+        >
           <ConsoleTableHead>
             <tr>
               <ConsoleTh>Applicant</ConsoleTh>
               <ConsoleTh>Referred by</ConsoleTh>
               <ConsoleTh>Status</ConsoleTh>
               <ConsoleTh>Submitted</ConsoleTh>
+              <ConsoleTh align="right">Actions</ConsoleTh>
             </tr>
           </ConsoleTableHead>
           <ConsoleTableBody>
-            {applicationsLoading && <ConsoleTableSkeletonRows columns={4} />}
+            {applicationsLoading && <ConsoleTableSkeletonRows columns={5} />}
             {applicationsError && (
               <ConsoleTableEmpty
-                colSpan={4}
+                colSpan={5}
                 icon={X}
                 title="Could not load referred applications"
                 description="Please try again."
               />
             )}
-            {!applicationsLoading && !applicationsError && referredApplications.length === 0 && (
+            {!applicationsLoading && !applicationsError && visibleApplications.length === 0 && (
               <ConsoleTableEmpty
-                colSpan={4}
+                colSpan={5}
                 icon={Gift}
-                title="No referred applications yet"
-                description="Applications that arrive via /join?ref=… links will appear here."
+                title={
+                  applicationFilter === "all"
+                    ? "No referred applications yet"
+                    : "No applications in this status"
+                }
+                description={
+                  applicationFilter === "all"
+                    ? "Applications that arrive via /join?ref=… links will appear here."
+                    : "Try another application-status filter."
+                }
               />
             )}
-            {referredApplications.map((row) => (
-              <tr
-                key={row.id}
-                className="transition-colors hover:bg-[color:var(--surface-subtle)]/40"
-              >
-                <ConsoleTd>
-                  <div className="font-bold text-[color:var(--ink)]">{row.data.name || "—"}</div>
-                  <div className="mt-0.5 text-xs text-muted-foreground">{row.data.email}</div>
-                </ConsoleTd>
-                <ConsoleTd className="text-sm text-[color:var(--ink)]">
-                  {row.referrer?.display_name ?? "—"}
-                </ConsoleTd>
-                <ConsoleTd>
-                  <span
-                    className={cn(
-                      "inline-block rounded-full px-2.5 py-0.5 text-xs font-bold capitalize",
-                      APPLICATION_STATUS_PILL[row.status],
-                    )}
-                  >
-                    {row.status}
-                  </span>
-                </ConsoleTd>
-                <ConsoleTd className="text-xs text-muted-foreground">
-                  {formatDate(row.created_at)}
-                </ConsoleTd>
-              </tr>
-            ))}
+            {visibleApplications.map((row) => {
+              const applicantName = row.data.name || row.data.email || "this applicant";
+              return (
+                <tr
+                  key={row.id}
+                  className="transition-colors hover:bg-[color:var(--surface-subtle)]/40"
+                >
+                  <ConsoleRowHeader>
+                    <div className="font-bold text-[color:var(--ink)]">{row.data.name || "—"}</div>
+                    <div className="mt-0.5 text-xs text-muted-foreground">{row.data.email}</div>
+                  </ConsoleRowHeader>
+                  <ConsoleTd className="text-sm text-[color:var(--ink)]">
+                    {row.referrer?.display_name ?? "—"}
+                  </ConsoleTd>
+                  <ConsoleTd>
+                    <Badge
+                      className={cn(
+                        "border-transparent capitalize",
+                        APPLICATION_STATUS_PILL[row.status],
+                      )}
+                    >
+                      {row.status}
+                    </Badge>
+                  </ConsoleTd>
+                  <ConsoleTd className="text-xs text-muted-foreground">
+                    {formatDate(row.created_at)}
+                  </ConsoleTd>
+                  <ConsoleTd align="right">
+                    <Button asChild variant="ghost" size="sm" className="font-bold">
+                      <Link to="/admin/join-requests" search={{ application: row.id }}>
+                        View application
+                        <span className="sr-only"> from {applicantName}</span>
+                      </Link>
+                    </Button>
+                  </ConsoleTd>
+                </tr>
+              );
+            })}
           </ConsoleTableBody>
         </ConsoleTable>
       </section>

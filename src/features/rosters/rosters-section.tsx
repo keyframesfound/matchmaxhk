@@ -27,6 +27,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  ConsoleRowHeader,
+  ConsoleTable,
+  ConsoleTableBody,
+  ConsoleTableHead,
+  ConsoleTd,
+  ConsoleTh,
+} from "@/components/ui/console-table";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -665,10 +673,13 @@ function ClaimLinkActions({
   roster,
   studentId,
   hasActiveLink,
+  inline = false,
 }: {
   roster: RosterDetail;
   studentId: string;
   hasActiveLink: boolean;
+  /** Renders as an inline text link (student cell exception) instead of a button. */
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -695,16 +706,27 @@ function ClaimLinkActions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="font-semibold"
-          disabled={createLink.isPending}
-          loading={createLink.isPending}
-        >
-          <Link2 className="mr-2 h-4 w-4" aria-hidden />
-          {hasActiveLink ? t("rosters.regenerate_link") : t("rosters.copy_parent_link")}
-        </Button>
+        {inline ? (
+          <button
+            type="button"
+            disabled={createLink.isPending}
+            className="inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-[color:var(--brand-link)] hover:underline focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] focus-visible:outline-none disabled:cursor-not-allowed"
+          >
+            <Link2 className="h-3.5 w-3.5" aria-hidden />
+            {hasActiveLink ? t("rosters.regenerate_link") : t("rosters.copy_parent_link")}
+          </button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="font-semibold"
+            disabled={createLink.isPending}
+            loading={createLink.isPending}
+          >
+            <Link2 className="mr-2 h-4 w-4" aria-hidden />
+            {hasActiveLink ? t("rosters.regenerate_link") : t("rosters.copy_parent_link")}
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem onClick={() => createLink.mutate()}>
@@ -757,13 +779,6 @@ function StudentActions({
           {t("rosters.take_attendance")}
         </Button>
       ) : null}
-      {roster.roster.canManage && student.linkStatus === "pending_link" ? (
-        <ClaimLinkActions
-          roster={roster}
-          studentId={student.id}
-          hasActiveLink={student.hasActiveClaimLink}
-        />
-      ) : null}
       {roster.roster.canManage && student.linkStatus === "linked" ? (
         <Button
           variant="ghost"
@@ -783,6 +798,7 @@ function RosterDetailPanel({ rosterId, onBack }: { rosterId: string; onBack: () 
   const { t } = useTranslation();
   const [checkinOpen, setCheckinOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [studentFilter, setStudentFilter] = useState("");
   const detailQuery = useQuery({
     queryKey: ["rosters", "detail", rosterId],
     queryFn: () => getRoster({ data: { rosterId } }),
@@ -829,6 +845,17 @@ function RosterDetailPanel({ rosterId, onBack }: { rosterId: string; onBack: () 
     student.packageLessonCount
       ? `${student.completedLessonCount}/${student.packageLessonCount}`
       : String(student.completedLessonCount);
+
+  // One filter feeds the desktop table and the mobile cards so the two views
+  // can never disagree. Matches the student name, or the parent contact on file.
+  const filterQuery = studentFilter.trim().toLowerCase();
+  const visibleStudents = filterQuery
+    ? roster.students.filter(
+        (student) =>
+          student.displayName.toLowerCase().includes(filterQuery) ||
+          student.parentContact.toLowerCase().includes(filterQuery),
+      )
+    : roster.students;
 
   return (
     <div className="space-y-4">
@@ -895,114 +922,157 @@ function RosterDetailPanel({ rosterId, onBack }: { rosterId: string; onBack: () 
         </div>
       ) : (
         <>
-          {/* Desktop table (§4.1 columns) */}
-          <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-border bg-[color:var(--foreground)]/[0.03] text-xs font-semibold text-muted-foreground">
-                  <th className="px-4 py-3">{t("rosters.col_student")}</th>
-                  <th className="px-4 py-3">{t("rosters.col_parent")}</th>
-                  <th className="px-4 py-3">{t("rosters.col_lessons")}</th>
-                  <th className="px-4 py-3 text-right">{t("rosters.col_action")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {roster.students.map((student) => (
-                  <tr key={student.id} className="border-b border-border last:border-b-0">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-[color:var(--ink)]">{student.displayName}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {t(
-                          student.sourceTag === "matchmax_matched"
-                            ? "rosters.tag_matched"
-                            : "rosters.tag_self",
-                        )}
-                        {" · "}
-                        {t(`rosters.engagement_${student.engagementType}`)}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      {student.linkStatus === "linked" ? (
-                        <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                          {t("rosters.parent_linked")}
-                        </span>
-                      ) : (
-                        <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                          {t("rosters.parent_pending")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-mono text-sm text-[color:var(--ink)]">
-                        {lessonsLabel(student)}
-                      </div>
-                      {renewalBadgeFor(student.packageLessonCount, student.completedLessonCount)
-                        ?.showBadge ? (
-                        <p className="mt-0.5 text-xs font-semibold text-amber-700">
-                          {t("rosters.package_renewal", {
-                            remaining: renewalBadgeFor(
-                              student.packageLessonCount,
-                              student.completedLessonCount,
-                            )?.remaining,
-                          })}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end">
-                        <StudentActions
-                          roster={roster}
-                          student={student}
-                          onTakeAttendance={() => setCheckinOpen(true)}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="w-full space-y-1.5 sm:max-w-xs">
+            <Label htmlFor="roster-student-filter">{t("search_panel.search")}</Label>
+            <Input
+              id="roster-student-filter"
+              type="search"
+              value={studentFilter}
+              maxLength={80}
+              onChange={(e) => setStudentFilter(e.target.value)}
+              placeholder={t("rosters.col_student")}
+              className="h-11"
+            />
           </div>
 
-          {/* Mobile cards (375px) — CTA pinned bottom */}
-          <div className="space-y-2 md:hidden">
-            {roster.students.map((student) => (
-              <div key={student.id} className="rounded-xl border border-border bg-card p-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-semibold text-[color:var(--ink)]">{student.displayName}</p>
-                  {student.linkStatus === "linked" ? (
-                    <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                      {t("rosters.parent_linked")}
-                    </span>
-                  ) : (
-                    <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                      {t("rosters.parent_pending")}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t("rosters.col_lessons")}: {lessonsLabel(student)}
-                </p>
-                {renewalBadgeFor(student.packageLessonCount, student.completedLessonCount)
-                  ?.showBadge ? (
-                  <p className="mt-1 text-xs font-semibold text-amber-700">
-                    {t("rosters.package_renewal", {
-                      remaining: renewalBadgeFor(
-                        student.packageLessonCount,
-                        student.completedLessonCount,
-                      )?.remaining,
-                    })}
-                  </p>
-                ) : null}
-                <div className="mt-2.5">
-                  <StudentActions
-                    roster={roster}
-                    student={student}
-                    onTakeAttendance={() => setCheckinOpen(true)}
-                  />
-                </div>
+          {visibleStudents.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card p-10 text-center">
+              <p className="text-sm text-muted-foreground">
+                {t("help.no_results_title", { query: studentFilter.trim() })}
+              </p>
+              <Button
+                variant="outline"
+                className="font-semibold"
+                onClick={() => setStudentFilter("")}
+              >
+                {t("search_panel.clear_search")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              {/* Desktop table (§4.1 columns): student identity carries the only
+                  parent state an educator acts on (send the link). */}
+              <ConsoleTable
+                label={t("rosters.student_count", { count: roster.students.length })}
+                className="hidden md:block"
+              >
+                <ConsoleTableHead>
+                  <tr>
+                    <ConsoleTh>{t("rosters.col_student")}</ConsoleTh>
+                    <ConsoleTh align="right">{t("rosters.col_lessons")}</ConsoleTh>
+                    <ConsoleTh align="right">{t("rosters.col_action")}</ConsoleTh>
+                  </tr>
+                </ConsoleTableHead>
+                <ConsoleTableBody>
+                  {visibleStudents.map((student) => (
+                    <tr key={student.id}>
+                      <ConsoleRowHeader>
+                        <p className="font-semibold text-[color:var(--ink)]">
+                          {student.displayName}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {t(
+                            student.sourceTag === "matchmax_matched"
+                              ? "rosters.tag_matched"
+                              : "rosters.tag_self",
+                          )}
+                          {" · "}
+                          {t(`rosters.engagement_${student.engagementType}`)}
+                        </p>
+                        {student.linkStatus === "pending_link" ? (
+                          roster.roster.canManage ? (
+                            <div className="mt-1">
+                              <ClaimLinkActions
+                                roster={roster}
+                                studentId={student.id}
+                                hasActiveLink={student.hasActiveClaimLink}
+                                inline
+                              />
+                            </div>
+                          ) : (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {t("rosters.parent_pending")}
+                            </p>
+                          )
+                        ) : null}
+                      </ConsoleRowHeader>
+                      <ConsoleTd align="numeric">
+                        <span className="text-sm text-[color:var(--ink)]">
+                          {lessonsLabel(student)}
+                        </span>
+                        {renewalBadgeFor(student.packageLessonCount, student.completedLessonCount)
+                          ?.showBadge ? (
+                          <p className="mt-0.5 text-xs font-semibold text-amber-700">
+                            {t("rosters.package_renewal", {
+                              remaining: renewalBadgeFor(
+                                student.packageLessonCount,
+                                student.completedLessonCount,
+                              )?.remaining,
+                            })}
+                          </p>
+                        ) : null}
+                      </ConsoleTd>
+                      <ConsoleTd>
+                        <div className="flex justify-end">
+                          <StudentActions
+                            roster={roster}
+                            student={student}
+                            onTakeAttendance={() => setCheckinOpen(true)}
+                          />
+                        </div>
+                      </ConsoleTd>
+                    </tr>
+                  ))}
+                </ConsoleTableBody>
+              </ConsoleTable>
+
+              {/* Mobile cards (375px) — CTA pinned bottom */}
+              <div className="space-y-2 md:hidden">
+                {visibleStudents.map((student) => (
+                  <div key={student.id} className="rounded-xl border border-border bg-card p-3.5">
+                    <p className="font-semibold text-[color:var(--ink)]">{student.displayName}</p>
+                    {student.linkStatus === "pending_link" ? (
+                      roster.roster.canManage ? (
+                        <div className="mt-1">
+                          <ClaimLinkActions
+                            roster={roster}
+                            studentId={student.id}
+                            hasActiveLink={student.hasActiveClaimLink}
+                            inline
+                          />
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {t("rosters.parent_pending")}
+                        </p>
+                      )
+                    ) : null}
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t("rosters.col_lessons")}: {lessonsLabel(student)}
+                    </p>
+                    {renewalBadgeFor(student.packageLessonCount, student.completedLessonCount)
+                      ?.showBadge ? (
+                      <p className="mt-1 text-xs font-semibold text-amber-700">
+                        {t("rosters.package_renewal", {
+                          remaining: renewalBadgeFor(
+                            student.packageLessonCount,
+                            student.completedLessonCount,
+                          )?.remaining,
+                        })}
+                      </p>
+                    ) : null}
+                    <div className="mt-2.5">
+                      <StudentActions
+                        roster={roster}
+                        student={student}
+                        onTakeAttendance={() => setCheckinOpen(true)}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </>
       )}
 

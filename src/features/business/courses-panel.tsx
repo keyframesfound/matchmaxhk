@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Pagination } from "@/components/ui/pagination";
@@ -158,6 +159,12 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
   }, [usage]);
 
   const data = courses ?? [];
+
+  const statusCounts = useMemo(() => {
+    const rows = courses ?? [];
+    const live = rows.filter((course) => course.is_published).length;
+    return { all: rows.length, live, draft: rows.length - live };
+  }, [courses]);
 
   const handleTogglePublished = async (course: Course, next: boolean) => {
     const { error } = await supabase
@@ -304,18 +311,12 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
       {
         accessorKey: "is_published",
         enableSorting: false,
-        header: () => <span className="text-xs font-medium text-muted-foreground">Status</span>,
-        cell: ({ row }) => (
-          <span
-            className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
-              row.original.is_published
-                ? "bg-emerald-50 text-emerald-700 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-400/20"
-                : "bg-gray-100 text-muted-foreground ring-gray-500/10 dark:bg-gray-500/10 dark:text-[color:var(--muted-foreground)] dark:ring-gray-400/20"
-            }`}
-          >
-            {row.original.is_published ? "Published" : "Unpublished"}
-          </span>
-        ),
+        filterFn: (row, _id, value: string) =>
+          value === "live" ? row.original.is_published : !row.original.is_published,
+        header: () => <span className="sr-only">Status</span>,
+        // Exception only: live is the normal state, so it earns no badge.
+        cell: ({ row }) =>
+          row.original.is_published ? null : <Badge variant="warning">Draft</Badge>,
       },
       {
         accessorKey: "price",
@@ -328,7 +329,7 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
           <button
             type="button"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="-mx-1 inline-flex items-center gap-1 rounded-md px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-[color:var(--ink)]"
+            className="-mx-1 flex w-full items-center justify-end gap-1 rounded-md px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-[color:var(--ink)]"
           >
             Price
             <SortIcon sorted={column.getIsSorted()} />
@@ -348,7 +349,7 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
           <button
             type="button"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            className="-mx-1 inline-flex items-center gap-1 rounded-md px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-[color:var(--ink)]"
+            className="-mx-1 flex w-full items-center justify-end gap-1 rounded-md px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-[color:var(--ink)]"
           >
             Views
             <SortIcon sorted={column.getIsSorted()} />
@@ -471,6 +472,13 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
   });
 
   const titleFilter = (table.getColumn("title")?.getFilterValue() as string) ?? "";
+  const statusFilter =
+    (table.getColumn("is_published")?.getFilterValue() as "live" | "draft" | undefined) ?? "all";
+  const trimmedQuery = titleFilter.trim();
+  const statusPhrase = statusFilter === "all" ? "" : `${statusFilter} `;
+  const emptyMessage = trimmedQuery
+    ? `No ${statusPhrase}courses match “${trimmedQuery}”.`
+    : `No ${statusPhrase}courses yet.`;
   const selectedCount = table.getFilteredSelectedRowModel().rows.length;
   const totalCount = table.getFilteredRowModel().rows.length;
   const pageCount = table.getPageCount();
@@ -536,19 +544,56 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                value={titleFilter}
-                onChange={(event) => table.getColumn("title")?.setFilterValue(event.target.value)}
-                placeholder="Search courses..."
-                className="h-9 w-56 pl-8 text-sm"
-                aria-label="Search courses by title or subject"
-              />
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={titleFilter}
+                  onChange={(event) => table.getColumn("title")?.setFilterValue(event.target.value)}
+                  placeholder="Search courses..."
+                  className="h-9 w-56 pl-8 text-sm"
+                  aria-label="Search courses by title or subject"
+                />
+              </div>
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Filter courses by status"
+              >
+                {(
+                  [
+                    { value: "all", label: "All", count: statusCounts.all },
+                    { value: "live", label: "Live", count: statusCounts.live },
+                    { value: "draft", label: "Draft", count: statusCounts.draft },
+                  ] as const
+                ).map((option) => {
+                  const active = statusFilter === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        table
+                          .getColumn("is_published")
+                          ?.setFilterValue(option.value === "all" ? undefined : option.value)
+                      }
+                      className={cn(
+                        "rounded-full border px-3 py-1 text-xs font-medium tabular-nums transition-colors",
+                        active
+                          ? "border-[color:var(--ink)] bg-[color:var(--ink)] text-[color:var(--surface)]"
+                          : "border-[color:var(--ink)]/15 text-muted-foreground hover:text-[color:var(--ink)]",
+                      )}
+                    >
+                      {option.label} {option.count}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">
               {totalCount} {totalCount === 1 ? "course" : "courses"}
@@ -589,27 +634,40 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
           )}
 
           <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card">
-            <Table>
+            <Table label="Courses">
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow
                     key={headerGroup.id}
                     className="border-b border-border bg-muted/40 hover:bg-muted/40"
                   >
-                    {headerGroup.headers.map((header) => (
-                      <TableHead
-                        key={header.id}
-                        className={cn(
-                          "h-9",
-                          header.column.id === "select" && "w-10 pl-4",
-                          header.column.id === "actions" && "w-12 pr-4",
-                        )}
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(header.column.columnDef.header, header.getContext())}
-                      </TableHead>
-                    ))}
+                    {headerGroup.headers.map((header) => {
+                      const sorted = header.column.getIsSorted();
+                      const ariaSort = header.column.getCanSort()
+                        ? sorted === "asc"
+                          ? "ascending"
+                          : sorted === "desc"
+                            ? "descending"
+                            : "none"
+                        : undefined;
+                      return (
+                        <TableHead
+                          key={header.id}
+                          aria-sort={ariaSort}
+                          className={cn(
+                            "h-9",
+                            header.column.id === "select" && "w-10 pl-4",
+                            header.column.id === "actions" && "w-12 pr-4",
+                            (header.column.id === "price" || header.column.id === "views") &&
+                              "text-right",
+                          )}
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(header.column.columnDef.header, header.getContext())}
+                        </TableHead>
+                      );
+                    })}
                   </TableRow>
                 ))}
               </TableHeader>
@@ -628,6 +686,8 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
                             "py-3",
                             cell.column.id === "select" && "pl-4",
                             cell.column.id === "actions" && "pr-4",
+                            (cell.column.id === "price" || cell.column.id === "views") &&
+                              "text-right",
                           )}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -639,9 +699,20 @@ export function CoursesPanel({ onLimitReached }: { onLimitReached?: () => void }
                   <TableRow className="hover:bg-transparent">
                     <TableCell
                       colSpan={columns.length}
-                      className="h-24 text-center text-sm text-muted-foreground"
+                      className="px-4 py-10 text-center text-sm text-muted-foreground"
                     >
-                      No courses match your search.
+                      <p>{emptyMessage}</p>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-2"
+                        onClick={() => {
+                          table.getColumn("title")?.setFilterValue(undefined);
+                          table.getColumn("is_published")?.setFilterValue(undefined);
+                        }}
+                      >
+                        Clear filters
+                      </Button>
                     </TableCell>
                   </TableRow>
                 )}

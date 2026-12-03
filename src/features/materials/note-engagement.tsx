@@ -35,6 +35,7 @@ import { REVIEW_COMMENT_MAX } from "@/features/materials/note-reviews";
 import { formatBytes } from "@/features/materials/note-file-tools";
 import { formatMaterialTypeLabel } from "@/features/materials/queries";
 import { getBoughtMaterials } from "@/features/materials/checkout.functions";
+import { CompareTable, type CompareTableRow } from "@/features/materials/compare-table";
 import type { PublicNote } from "@/features/materials/notes.functions";
 
 /**
@@ -424,6 +425,67 @@ export function SimilarNotesSection({
     ...(note ? [note] : []),
     ...similar.filter((s) => picked.includes(s.id)),
   ];
+  const compareRows: CompareTableRow[] = [
+    {
+      key: "price",
+      numeric: true,
+      label: t("notes.engage.compare_price"),
+      values: compared.map((n) => (n.priceHkd === 0 ? t("notes.card.free") : `HK$${n.priceHkd}`)),
+    },
+    {
+      key: "type",
+      label: t("notes.engage.compare_type"),
+      values: compared.map((n) => formatMaterialTypeLabel(n.materialType, t)),
+    },
+    {
+      key: "curriculum",
+      label: t("notes.engage.compare_curriculum"),
+      values: compared.map((n) => n.curriculumTag || "-"),
+    },
+    {
+      key: "subject",
+      label: t("notes.engage.compare_subject"),
+      values: compared.map((n) => n.subjectTag ?? "-"),
+    },
+    {
+      key: "category",
+      label: t("notes.engage.compare_category"),
+      values: compared.map((n) => (n.subcategory ? t(`notes.subcategory.${n.subcategory}`) : "-")),
+    },
+    {
+      key: "pages",
+      numeric: true,
+      label: t("notes.engage.compare_pages"),
+      values: compared.map((n) => (n.pageCount != null ? String(n.pageCount) : "-")),
+    },
+    {
+      key: "language",
+      label: t("notes.engage.compare_language"),
+      values: compared.map((n) =>
+        n.contentLanguage ? t(`notes.language.${n.contentLanguage}`) : "-",
+      ),
+    },
+    {
+      key: "rating",
+      label: t("notes.engage.compare_rating"),
+      values: compared.map((n) =>
+        n.rating && n.rating.count > 0
+          ? `★ ${n.rating.average?.toFixed(1)} (${n.rating.count})`
+          : "-",
+      ),
+    },
+    {
+      key: "sold",
+      numeric: true,
+      label: t("notes.engage.compare_sold"),
+      values: compared.map((n) => String(n.soldCount)),
+    },
+    {
+      key: "tutor",
+      label: t("notes.engage.compare_tutor"),
+      values: compared.map((n) => n.tutorName),
+    },
+  ];
 
   return (
     <section className={cn("space-y-4", className)}>
@@ -486,76 +548,23 @@ export function SimilarNotesSection({
             <DialogTitle>{t("notes.engage.compare_title")}</DialogTitle>
             <DialogDescription>{t("notes.engage.compare_description")}</DialogDescription>
           </DialogHeader>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-sm">
-              <tbody>
-                {(
-                  [
-                    ["title_row", (n: (typeof compared)[number]) => n.title],
-                    [
-                      "price",
-                      (n: (typeof compared)[number]) =>
-                        n.priceHkd === 0 ? t("notes.card.free") : `HK$${n.priceHkd}`,
-                    ],
-                    [
-                      "type",
-                      (n: (typeof compared)[number]) => formatMaterialTypeLabel(n.materialType, t),
-                    ],
-                    ["curriculum", (n: (typeof compared)[number]) => n.curriculumTag || "-"],
-                    ["subject", (n: (typeof compared)[number]) => n.subjectTag ?? "-"],
-                    [
-                      "category",
-                      (n: (typeof compared)[number]) =>
-                        n.subcategory ? t(`notes.subcategory.${n.subcategory}`) : "-",
-                    ],
-                    [
-                      "pages",
-                      (n: (typeof compared)[number]) =>
-                        n.pageCount != null ? String(n.pageCount) : "-",
-                    ],
-                    [
-                      "language",
-                      (n: (typeof compared)[number]) =>
-                        n.contentLanguage ? t(`notes.language.${n.contentLanguage}`) : "-",
-                    ],
-                    [
-                      "rating",
-                      (n: (typeof compared)[number]) =>
-                        n.rating && n.rating.count > 0
-                          ? `★ ${n.rating.average?.toFixed(1)} (${n.rating.count})`
-                          : "-",
-                    ],
-                    ["sold", (n: (typeof compared)[number]) => String(n.soldCount)],
-                    ["tutor", (n: (typeof compared)[number]) => n.tutorName],
-                  ] as const
-                ).map(([key, value]) => (
-                  <tr key={key} className="border-b border-border last:border-0">
-                    <th className="w-28 py-2 pr-3 align-top text-xs font-semibold text-muted-foreground">
-                      {t(`notes.engage.compare_${key}`)}
-                    </th>
-                    {compared.map((n, index) => (
-                      <td
-                        key={n.id}
-                        className={cn("py-2 pr-3 align-top", index === 0 && "font-semibold")}
-                      >
-                        {key === "title_row" ? (
-                          <Link
-                            to="/notes/$slug"
-                            params={{ slug: n.slug ?? n.id }}
-                            className="text-[color:var(--brand-link)] hover:underline"
-                          >
-                            {value(n)}
-                          </Link>
-                        ) : (
-                          value(n)
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <CompareTable
+            label={t("notes.engage.compare_title")}
+            columns={compared.map((n, index) => ({
+              id: n.id,
+              emphasis: index === 0,
+              title: (
+                <Link
+                  to="/notes/$slug"
+                  params={{ slug: n.slug ?? n.id }}
+                  className="text-[color:var(--brand-link)] hover:underline"
+                >
+                  {n.title}
+                </Link>
+              ),
+            }))}
+            rows={compareRows}
+          />
         </DialogContent>
       </Dialog>
     </section>

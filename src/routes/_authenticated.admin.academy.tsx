@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { AlertTriangle, CalendarDays, Search } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import {
+  ConsoleRowHeader,
   ConsoleTable,
   ConsoleTableBody,
   ConsoleTableEmpty,
@@ -12,6 +14,7 @@ import {
   ConsoleTd,
   ConsoleTh,
 } from "@/components/ui/console-table";
+import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/useAuth";
 import { getAcademyCalendar, type CalendarLesson } from "@/features/academy/managed.functions";
 
@@ -57,7 +60,7 @@ function LessonRow({ l }: { l: CalendarLesson }) {
       <ConsoleTd className="whitespace-nowrap text-xs">
         {timeOf(l.startsAt)} · {l.durationMin}m
       </ConsoleTd>
-      <ConsoleTd className="text-xs">
+      <ConsoleRowHeader className="text-xs">
         {l.caseCode ? (
           <Link
             to="/admin/cases"
@@ -74,7 +77,7 @@ function LessonRow({ l }: { l: CalendarLesson }) {
             Managed
           </span>
         ) : null}
-      </ConsoleTd>
+      </ConsoleRowHeader>
       <ConsoleTd className="text-xs text-muted-foreground">{l.tutorName ?? "—"}</ConsoleTd>
       <ConsoleTd className="text-xs text-muted-foreground">
         {l.attendance ? (ATTENDANCE_LABEL[l.attendance] ?? l.attendance) : l.status}
@@ -92,6 +95,7 @@ function LessonRow({ l }: { l: CalendarLesson }) {
 function AdminAcademy() {
   const { user } = useAuth();
   const [days, setDays] = useState(7);
+  const [search, setSearch] = useState("");
   const query = useQuery({
     queryKey: ["admin", "academy-calendar", days],
     queryFn: () => getAcademyCalendar({ data: { days } }),
@@ -99,7 +103,15 @@ function AdminAcademy() {
   });
   const lessons = query.data?.lessons ?? [];
   const occupancy = query.data?.occupancy ?? [];
-  const byDay = lessons.reduce<Map<string, CalendarLesson[]>>((map, l) => {
+  const term = search.trim().toLowerCase();
+  const visibleLessons = term
+    ? lessons.filter(
+        (l) =>
+          (l.tutorName ?? "").toLowerCase().includes(term) ||
+          (l.caseCode ?? "").toLowerCase().includes(term),
+      )
+    : lessons;
+  const byDay = visibleLessons.reduce<Map<string, CalendarLesson[]>>((map, l) => {
     const key = dayKey(l.startsAt);
     return new Map(map).set(key, [...(map.get(key) ?? []), l]);
   }, new Map());
@@ -138,7 +150,27 @@ function AdminAcademy() {
         </div>
       ) : null}
 
-      <ConsoleTable>
+      <div className="flex flex-col gap-2 sm:max-w-sm">
+        <label htmlFor="academy-search" className="sr-only">
+          Search by tutor or case reference
+        </label>
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            id="academy-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search tutor or case reference"
+            className="h-9 pl-9 text-sm"
+          />
+        </div>
+      </div>
+
+      <ConsoleTable label={`Academy calendar, next ${days} days`}>
         <ConsoleTableHead>
           <tr>
             <ConsoleTh>Time</ConsoleTh>
@@ -150,17 +182,54 @@ function AdminAcademy() {
         <ConsoleTableBody>
           {query.isLoading ? (
             <ConsoleTableSkeletonRows rows={5} columns={4} />
+          ) : query.isError ? (
+            <tr>
+              <td colSpan={4} className="px-5 py-10">
+                <div className="flex max-w-md flex-col items-start gap-1.5 text-left">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+                    <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                    The academy calendar did not load.
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    The schedule failed to load, so this is not an empty window. Nothing was
+                    changed.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => void query.refetch()}
+                    disabled={query.isFetching}
+                  >
+                    {query.isFetching ? "Retrying" : "Try again"}
+                  </Button>
+                </div>
+              </td>
+            </tr>
           ) : lessons.length === 0 ? (
             <ConsoleTableEmpty colSpan={4} icon={CalendarDays} title="No lessons in this window" />
+          ) : visibleLessons.length === 0 ? (
+            <ConsoleTableEmpty
+              colSpan={4}
+              icon={Search}
+              title={`No slots match "${search.trim()}"`}
+              description="Try a tutor name or a case reference."
+              action={
+                <Button variant="ghost" size="sm" onClick={() => setSearch("")}>
+                  Clear search
+                </Button>
+              }
+            />
           ) : (
             [...byDay.entries()].flatMap(([day, rows]) => [
               <tr key={day}>
-                <ConsoleTd
+                <ConsoleTh
+                  scope="colgroup"
                   colSpan={4}
-                  className="bg-[color:var(--surface-subtle)] text-xs font-semibold"
+                  className="border-t border-[color:var(--ink)]/10 bg-[color:var(--surface-subtle)]/60 text-left text-xs font-medium text-[color:var(--muted-foreground)]"
                 >
                   {day}
-                </ConsoleTd>
+                </ConsoleTh>
               </tr>,
               ...rows.map((l) => <LessonRow key={l.id} l={l} />),
             ])

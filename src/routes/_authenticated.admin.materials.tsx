@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -10,18 +10,34 @@ import {
 } from "@/features/materials/payout-batch.functions";
 import { payoutPreviewCsv } from "@/features/materials/payout-batch";
 import {
+  AlertTriangle,
   BookOpen,
   Check,
   Download,
+  Eye,
+  EyeOff,
   FileUp,
   Image as ImageIcon,
+  MoreHorizontal,
   Pencil,
+  Search,
   Star,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +57,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  ConsoleRowHeader,
   ConsoleTable,
   ConsoleTableBody,
   ConsoleTableEmpty,
@@ -81,6 +98,7 @@ import { MATERIAL_TYPES, NOTE_CURRICULA } from "@/features/materials/lifecycle";
 import { getSubjectOptionsForCategory } from "@/features/tutors/subjects";
 import { useAuth } from "@/features/auth/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/materials")({
   head: () => ({
@@ -99,6 +117,82 @@ type AdminTutorOption = { id: string; display_name: string; tutor_code: string }
  * "no preset chosen" state rides this sentinel and maps back to "". */
 const REJECT_NONE_VALUE = "__none__";
 
+/* "Needs review" is the set still waiting on a person: a staff decision on a
+ * submission, or the seller acting on a rejection. Everything else in the
+ * table is settled. */
+function listingNeedsAttention(row: AdminMaterialRow) {
+  return row.status === "pending_review" || row.status === "rejected";
+}
+
+const LISTING_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "needs_review", label: "Needs review" },
+  { value: "draft", label: "Draft" },
+] as const;
+
+type ListingFilter = (typeof LISTING_FILTERS)[number]["value"];
+
+const LISTING_STATUS_BADGES: Record<
+  string,
+  { label: string; variant: "success" | "warning" | "danger" | "outline" }
+> = {
+  published: { label: "Published", variant: "success" },
+  pending_review: { label: "Pending review", variant: "warning" },
+  draft: { label: "Draft", variant: "warning" },
+  rejected: { label: "Rejected", variant: "danger" },
+  hidden: { label: "Hidden", variant: "outline" },
+};
+
+const COMMISSION_STATES = [
+  { value: "pending", label: "Pending" },
+  { value: "invoiced", label: "Invoiced" },
+  { value: "settled", label: "Settled" },
+] as const;
+
+/**
+ * An outage must never read as "nothing to do", so a failed fetch gets a
+ * destructive, left-aligned panel with a retry, not the muted empty state.
+ * Mirrors the reports desk (admin.reports.tsx) so every console table fails
+ * the same way.
+ */
+function QueryErrorRow({
+  colSpan,
+  title,
+  retrying,
+  onRetry,
+}: {
+  colSpan: number;
+  title: string;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-5 py-10">
+        <div className="flex max-w-md flex-col items-start gap-1.5 text-left">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            {title} did not load.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The fetch failed, so this is not an empty table. Nothing was changed.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            disabled={retrying}
+            onClick={onRetry}
+          >
+            {retrying ? "Retrying" : "Try again"}
+          </Button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 /**
  * Issue #131/#133/#134: admin management for the study-materials marketplace.
  * One table of every listing (publish toggle, star rating, commission
@@ -116,6 +210,8 @@ function AdminMaterials() {
   const [editing, setEditing] = useState<AdminMaterialRow | null>(null);
   const [legalAgreed, setLegalAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [listingFilter, setListingFilter] = useState<ListingFilter>("all");
+  const [listingSearch, setListingSearch] = useState("");
   const [form, setForm] = useState({
     tutorId: "",
     title: "",
@@ -154,6 +250,29 @@ function AdminMaterials() {
     },
     enabled: Boolean(user),
   });
+
+  const listingCounts = useMemo(() => {
+    const rows = materialsQuery.data ?? [];
+    return {
+      all: rows.length,
+      needs_review: rows.filter(listingNeedsAttention).length,
+      draft: rows.filter((row) => row.status === "draft").length,
+    };
+  }, [materialsQuery.data]);
+
+  const visibleListings = useMemo(() => {
+    const search = listingSearch.trim().toLowerCase();
+    return (materialsQuery.data ?? []).filter((row) => {
+      if (listingFilter === "needs_review" && !listingNeedsAttention(row)) return false;
+      if (listingFilter === "draft" && row.status !== "draft") return false;
+      if (!search) return true;
+      return (
+        row.title.toLowerCase().includes(search) ||
+        (row.tutors?.display_name ?? "").toLowerCase().includes(search) ||
+        (row.tutors?.tutor_code ?? "").toLowerCase().includes(search)
+      );
+    });
+  }, [materialsQuery.data, listingFilter, listingSearch]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "materials"] });
 
@@ -381,52 +500,29 @@ function AdminMaterials() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm text-[color:var(--ink)]/65">
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <BookOpen className="h-4 w-4" aria-hidden />
           {materialsQuery.data
             ? `${materialsQuery.data.length} listing${materialsQuery.data.length === 1 ? "" : "s"}`
             : ""}
         </p>
-        <div className="flex items-center gap-2">
-          {/* Review blocker fix: payout export is scoped to one month of
-              delivered_at (HKT); defaults to the current month. */}
-          <Label htmlFor="payout-month" className="sr-only">
-            Payout month
-          </Label>
-          <Input
-            id="payout-month"
-            type="month"
-            value={payoutMonth}
-            onChange={(e) => setPayoutMonth(e.target.value)}
-            className="h-9 w-[10.5rem]"
-          />
-          <Button
-            variant="outline"
-            onClick={() => payoutExportMutation.mutate(payoutMonth)}
-            disabled={payoutExportMutation.isPending || !payoutMonth}
-            loading={payoutExportMutation.isPending}
-          >
-            <Download className="mr-2 h-4 w-4" aria-hidden />
-            Export payouts
-          </Button>
-          <Button onClick={() => setAddOpen(true)} className="font-bold">
-            <FileUp className="mr-2 h-4 w-4" aria-hidden />
-            Add listing
-          </Button>
-        </div>
+        <Button onClick={() => setAddOpen(true)}>
+          <FileUp className="mr-2 h-4 w-4" aria-hidden />
+          Add listing
+        </Button>
       </div>
 
       {/* #784 §2.2: Monday FPS run preview — who clears the HK$50 minimum,
           what they are owed, and where it goes. Read-only by design. */}
-      <section className="mt-6 rounded-xl border border-border bg-card p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+      <section className="mt-6 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold">Weekly FPS payout run (preview)</h2>
             <p className="text-xs text-muted-foreground">
               {payoutPreview.isLoading
                 ? "Loading…"
                 : payoutPreview.isError
-                  ? "Could not load the payout preview."
+                  ? "Read-only preview of the Monday FPS run."
                   : `${payoutPreview.data?.dueCount ?? 0} seller(s) due · HK$${(
                       payoutPreview.data?.dueTotalHkd ?? 0
                     ).toFixed(
@@ -438,29 +534,52 @@ function AdminMaterials() {
                     }`}
             </p>
           </div>
-          <Button
-            variant="outline"
-            onClick={downloadPayoutPreview}
-            disabled={!payoutPreview.data || (payoutPreview.data?.dueCount ?? 0) === 0}
-          >
-            <Download className="mr-2 h-4 w-4" aria-hidden />
-            Export batch CSV
-          </Button>
-          <Button
-            loading={runBatchMutation.isPending}
-            onClick={() => runBatchMutation.mutate()}
-            disabled={
-              runBatchMutation.isPending ||
-              (payoutPreview.data?.dueCount ?? 0) === 0 ||
-              (payoutPreview.data?.needsManagerApproval === true && !approverId)
-            }
-          >
-            <Check className="mr-2 h-4 w-4" aria-hidden />
-            Run Monday batch
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Payout export is scoped to one month of delivered_at (HKT);
+                defaults to the current month. */}
+            <Label htmlFor="payout-month" className="sr-only">
+              Payout month
+            </Label>
+            <Input
+              id="payout-month"
+              type="month"
+              value={payoutMonth}
+              onChange={(e) => setPayoutMonth(e.target.value)}
+              className="h-9 w-[10.5rem]"
+            />
+            <Button
+              variant="outline"
+              onClick={() => payoutExportMutation.mutate(payoutMonth)}
+              disabled={payoutExportMutation.isPending || !payoutMonth}
+              loading={payoutExportMutation.isPending}
+            >
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+              Export payouts
+            </Button>
+            <Button
+              variant="outline"
+              onClick={downloadPayoutPreview}
+              disabled={!payoutPreview.data || (payoutPreview.data?.dueCount ?? 0) === 0}
+            >
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+              Export batch CSV
+            </Button>
+            <Button
+              loading={runBatchMutation.isPending}
+              onClick={() => runBatchMutation.mutate()}
+              disabled={
+                runBatchMutation.isPending ||
+                (payoutPreview.data?.dueCount ?? 0) === 0 ||
+                (payoutPreview.data?.needsManagerApproval === true && !approverId)
+              }
+            >
+              <Check className="mr-2 h-4 w-4" aria-hidden />
+              Run Monday batch
+            </Button>
+          </div>
         </div>
         {payoutPreview.data?.needsManagerApproval ? (
-          <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-xs">
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-xs">
             <p className="font-medium text-[color:var(--ink)]">
               This batch includes HK${(payoutPreview.data?.adjustmentHkd ?? 0).toFixed(2)} of
               adjustments, above the HK$500 approval threshold. A second admin must approve it
@@ -502,7 +621,7 @@ function AdminMaterials() {
             </div>
           </div>
         ) : null}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             value={batchNote}
             onChange={(e) => setBatchNote(e.target.value)}
@@ -510,43 +629,62 @@ function AdminMaterials() {
             className="h-9 w-64"
           />
         </div>
-        {(payoutPreview.data?.rows.length ?? 0) > 0 ? (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted-foreground">
-                <tr>
-                  <th className="py-1 pr-3 font-medium">Seller</th>
-                  <th className="py-1 pr-3 font-medium">Balance</th>
-                  <th className="py-1 pr-3 font-medium">Due</th>
-                  <th className="py-1 pr-3 font-medium">Method</th>
-                  <th className="py-1 font-medium">Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(payoutPreview.data?.rows ?? []).map((row) => (
-                  <tr key={row.userId} className="border-t border-border">
-                    <td className="py-1.5 pr-3">
+        <ConsoleTable label="Weekly FPS payout preview" scrollRegion={false}>
+          <ConsoleTableHead>
+            <tr>
+              <ConsoleTh>Seller</ConsoleTh>
+              <ConsoleTh align="right">Due</ConsoleTh>
+              <ConsoleTh>Method</ConsoleTh>
+            </tr>
+          </ConsoleTableHead>
+          <ConsoleTableBody>
+            {payoutPreview.isLoading ? (
+              <ConsoleTableSkeletonRows columns={3} />
+            ) : payoutPreview.isError ? (
+              <QueryErrorRow
+                colSpan={3}
+                title="The payout preview"
+                retrying={payoutPreview.isFetching}
+                onRetry={() => void payoutPreview.refetch()}
+              />
+            ) : (payoutPreview.data?.rows.length ?? 0) === 0 ? (
+              <ConsoleTableEmpty
+                colSpan={3}
+                title="Nobody is due this run"
+                description="Nothing clears the HK$50 minimum, so there is no transfer this run."
+              />
+            ) : (
+              (payoutPreview.data?.rows ?? []).map((row) => (
+                <tr key={row.userId}>
+                  <ConsoleRowHeader>
+                    <span className="block font-semibold text-[color:var(--ink)]">
                       {row.sellerName || "Unknown"}
-                      {row.tutorCode ? (
-                        <span className="ml-1 text-xs text-muted-foreground">{row.tutorCode}</span>
-                      ) : null}
-                    </td>
-                    <td className="py-1.5 pr-3">HK${row.balanceHkd.toFixed(2)}</td>
-                    <td className="py-1.5 pr-3 font-semibold">HK${row.dueHkd.toFixed(2)}</td>
-                    <td className="py-1.5 pr-3">{row.method ?? "—"}</td>
-                    <td className="py-1.5 text-xs text-muted-foreground">
-                      {row.missingDetails
-                        ? "No payout details"
-                        : row.belowMinimum
-                          ? "Rolls over"
-                          : ""}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
+                    </span>
+                    {row.tutorCode ? (
+                      <span className="block text-xs text-muted-foreground">{row.tutorCode}</span>
+                    ) : null}
+                  </ConsoleRowHeader>
+                  <ConsoleTd align="numeric">
+                    <span className="block font-semibold">HK${row.dueHkd.toFixed(2)}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Balance HK${row.balanceHkd.toFixed(2)}
+                    </span>
+                  </ConsoleTd>
+                  <ConsoleTd>
+                    <span className="block">{row.method ?? "—"}</span>
+                    {row.missingDetails ? (
+                      <span className="block text-xs font-medium text-destructive">
+                        No payout details
+                      </span>
+                    ) : row.belowMinimum ? (
+                      <span className="block text-xs text-muted-foreground">Rolls over</span>
+                    ) : null}
+                  </ConsoleTd>
+                </tr>
+              ))
+            )}
+          </ConsoleTableBody>
+        </ConsoleTable>
       </section>
 
       {/* -----------------------------------------------------------------
@@ -570,135 +708,264 @@ function AdminMaterials() {
       ------------------------------------------------------------------ */}
       <ImpactShopGrantPanel />
 
-      <ConsoleTable>
-        <ConsoleTableHead>
-          <ConsoleTh className="w-[30%]">Title</ConsoleTh>
-          <ConsoleTh>Tutor</ConsoleTh>
-          <ConsoleTh>Price</ConsoleTh>
-          <ConsoleTh>Rating</ConsoleTh>
-          <ConsoleTh>Commission</ConsoleTh>
-          <ConsoleTh>Status</ConsoleTh>
-          <ConsoleTh className="text-right">Actions</ConsoleTh>
-        </ConsoleTableHead>
-        <ConsoleTableBody>
-          {materialsQuery.isLoading ? (
-            <ConsoleTableSkeletonRows columns={7} />
-          ) : (materialsQuery.data ?? []).length === 0 ? (
-            <ConsoleTableEmpty
-              colSpan={7}
-              title="No listings yet"
-              description="No study materials uploaded yet."
-            />
-          ) : (
-            (materialsQuery.data ?? []).map((row) => (
-              <tr key={row.id} className="border-b border-border last:border-b-0">
-                <ConsoleTd className="max-w-[16rem]">
-                  <span className="block truncate font-semibold text-[color:var(--ink)]">
-                    {row.title}
-                  </span>
-                  <span className="text-xs text-[color:var(--ink)]/55">
-                    {formatMaterialTypeLabel(row.material_type, t)}
-                    {row.word_count != null
-                      ? ` · ${t("notes.card.word_count", { count: row.word_count })}`
-                      : ""}
-                  </span>
-                </ConsoleTd>
-                <ConsoleTd>
-                  <span className="text-sm">{row.tutors?.display_name ?? "—"}</span>
-                  <span className="block text-xs text-[color:var(--ink)]/55">
-                    {row.tutors?.tutor_code ?? ""}
-                  </span>
-                </ConsoleTd>
-                <ConsoleTd>${Number(row.price_hkd).toFixed(0)}</ConsoleTd>
-                <ConsoleTd>
-                  <span className="inline-flex items-center gap-1 text-sm">
-                    <Star
-                      className={
-                        row.admin_star_rating
-                          ? "h-4 w-4 fill-amber-400 text-amber-500"
-                          : "h-4 w-4 text-muted-foreground"
-                      }
-                      aria-hidden
-                    />
-                    {row.admin_star_rating ? Number(row.admin_star_rating).toFixed(1) : "—"}
-                  </span>
-                </ConsoleTd>
-                <ConsoleTd>
-                  <Select
-                    value={row.commission_status}
-                    onValueChange={(v) =>
-                      updateMutation.mutate({
-                        materialId: row.id,
-                        commissionStatus: v as "pending" | "invoiced" | "settled",
-                      })
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="Commission status"
-                      className="h-8 min-h-8 w-auto px-2 text-xs"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">Pending</SelectItem>
-                      <SelectItem value="invoiced">Invoiced</SelectItem>
-                      <SelectItem value="settled">Settled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </ConsoleTd>
-                <ConsoleTd>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full max-w-sm">
+            <label htmlFor="materials-search" className="sr-only">
+              Search listings
+            </label>
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                id="materials-search"
+                type="search"
+                value={listingSearch}
+                onChange={(e) => setListingSearch(e.target.value)}
+                placeholder="Search title, tutor or code"
+                className="h-9 pl-9 text-sm"
+              />
+            </div>
+          </div>
+          {!materialsQuery.isLoading && !materialsQuery.isError && listingCounts.all > 0 ? (
+            <div role="group" aria-label="Filter listings" className="flex items-center gap-1.5">
+              {LISTING_FILTERS.map((option) => {
+                const active = listingFilter === option.value;
+                return (
                   <button
+                    key={option.value}
                     type="button"
-                    onClick={() =>
-                      updateMutation.mutate({
-                        materialId: row.id,
-                        isPublished: row.status !== "published",
-                      })
-                    }
-                    className={
-                      row.status === "published"
-                        ? "rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-700"
-                        : row.status === "pending_review"
-                          ? "rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-700"
-                          : "rounded-md bg-slate-500/10 px-2 py-0.5 text-xs font-medium text-muted-foreground"
-                    }
+                    aria-pressed={active}
+                    onClick={() => setListingFilter(option.value)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] focus-visible:ring-offset-2",
+                      active
+                        ? "border-transparent bg-[color:var(--accent)] text-[color:var(--ink)]"
+                        : "border-[color:var(--ink)]/15 bg-[color:var(--surface)] text-muted-foreground hover:border-[color:var(--ink)]/25 hover:text-[color:var(--ink)]",
+                    )}
                   >
-                    {row.status === "published"
-                      ? "Published"
-                      : row.status === "pending_review"
-                        ? "Pending review"
-                        : row.status === "rejected"
-                          ? "Rejected"
-                          : row.status === "hidden"
-                            ? "Hidden"
-                            : "Draft"}
+                    {option.label}
+                    <span className="tabular-nums text-[color:var(--muted-foreground)]">
+                      {listingCounts[option.value]}
+                    </span>
                   </button>
-                </ConsoleTd>
-                <ConsoleTd className="text-right">
-                  <div className="inline-flex items-center gap-1">
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+
+        <ConsoleTable label="Study material listings" minTableWidth="900px">
+          <ConsoleTableHead>
+            <tr>
+              <ConsoleTh className="w-[26%]">Title</ConsoleTh>
+              <ConsoleTh>Tutor</ConsoleTh>
+              <ConsoleTh align="right">Price</ConsoleTh>
+              <ConsoleTh>Rating</ConsoleTh>
+              <ConsoleTh align="right">Commission</ConsoleTh>
+              <ConsoleTh>Status</ConsoleTh>
+              <ConsoleTh align="right">Actions</ConsoleTh>
+            </tr>
+          </ConsoleTableHead>
+          <ConsoleTableBody>
+            {materialsQuery.isLoading ? (
+              <ConsoleTableSkeletonRows columns={7} />
+            ) : materialsQuery.isError ? (
+              <QueryErrorRow
+                colSpan={7}
+                title="The listings"
+                retrying={materialsQuery.isFetching}
+                onRetry={() => void materialsQuery.refetch()}
+              />
+            ) : visibleListings.length === 0 ? (
+              <ConsoleTableEmpty
+                colSpan={7}
+                icon={listingCounts.all === 0 ? undefined : Search}
+                title={
+                  listingSearch.trim()
+                    ? `No listings match "${listingSearch.trim()}"`
+                    : listingCounts.all === 0
+                      ? "No listings yet"
+                      : "No listings in this filter"
+                }
+                description={
+                  listingSearch.trim()
+                    ? "Try a listing title, a tutor name or a tutor code."
+                    : listingCounts.all === 0
+                      ? "No study materials have been uploaded. Add the first one here."
+                      : "The rest of the listings are still under All."
+                }
+                action={
+                  listingSearch.trim() ? (
                     <Button
-                      variant="ghost"
+                      type="button"
                       size="sm"
-                      onClick={() => downloadMutation.mutate(row.id)}
-                      aria-label="Download original file"
+                      variant="ghost"
+                      onClick={() => setListingSearch("")}
                     >
-                      <Download className="h-4 w-4" aria-hidden />
+                      Clear search
                     </Button>
+                  ) : listingCounts.all === 0 ? (
                     <Button
-                      variant="ghost"
+                      type="button"
                       size="sm"
-                      onClick={() => setEditing(row)}
-                      aria-label="Edit trust fields"
+                      variant="outline"
+                      onClick={() => setAddOpen(true)}
                     >
-                      <Pencil className="h-4 w-4" aria-hidden />
+                      Add listing
                     </Button>
-                  </div>
-                </ConsoleTd>
-              </tr>
-            ))
-          )}
-        </ConsoleTableBody>
-      </ConsoleTable>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setListingFilter("all")}
+                    >
+                      Show all listings
+                    </Button>
+                  )
+                }
+              />
+            ) : (
+              visibleListings.map((row) => {
+                const status = LISTING_STATUS_BADGES[row.status] ?? {
+                  label: row.status,
+                  variant: "outline" as const,
+                };
+                const commission =
+                  COMMISSION_STATES.find((state) => state.value === row.commission_status)?.label ??
+                  row.commission_status;
+                const rowBusy =
+                  updateMutation.isPending && updateMutation.variables?.materialId === row.id;
+                return (
+                  <tr key={row.id}>
+                    <ConsoleRowHeader className="max-w-[16rem]">
+                      <span className="block truncate font-semibold text-[color:var(--ink)]">
+                        {row.title}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {formatMaterialTypeLabel(row.material_type, t)}
+                        {row.word_count != null
+                          ? ` · ${t("notes.card.word_count", { count: row.word_count })}`
+                          : ""}
+                      </span>
+                    </ConsoleRowHeader>
+                    <ConsoleTd>
+                      <span className="block">{row.tutors?.display_name ?? "—"}</span>
+                      {row.tutors?.tutor_code ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {row.tutors.tutor_code}
+                        </span>
+                      ) : null}
+                    </ConsoleTd>
+                    <ConsoleTd align="numeric" className="font-semibold">
+                      $${Number(row.price_hkd).toFixed(0)}
+                    </ConsoleTd>
+                    <ConsoleTd>
+                      <span className="inline-flex items-center gap-1">
+                        <Star
+                          className={
+                            row.admin_star_rating
+                              ? "h-4 w-4 fill-amber-400 text-amber-500"
+                              : "h-4 w-4 text-muted-foreground"
+                          }
+                          aria-hidden
+                        />
+                        <span className="tabular-nums">
+                          {row.admin_star_rating ? Number(row.admin_star_rating).toFixed(1) : "—"}
+                        </span>
+                      </span>
+                    </ConsoleTd>
+                    <ConsoleTd align="right" className="whitespace-nowrap font-medium">
+                      {commission}
+                    </ConsoleTd>
+                    <ConsoleTd>
+                      <Badge variant={status.variant}>{status.label}</Badge>
+                    </ConsoleTd>
+                    <ConsoleTd align="right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${row.title}`}
+                            disabled={rowBusy}
+                          >
+                            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-60">
+                          <DropdownMenuLabel className="max-w-[13rem] truncate text-xs font-medium text-muted-foreground">
+                            {row.title}
+                          </DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs"
+                            disabled={rowBusy}
+                            onSelect={() =>
+                              updateMutation.mutate({
+                                materialId: row.id,
+                                isPublished: row.status !== "published",
+                              })
+                            }
+                          >
+                            {row.status === "published" ? (
+                              <EyeOff className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Eye className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {row.status === "published" ? "Unpublish listing" : "Publish listing"}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs"
+                            onSelect={() => downloadMutation.mutate(row.id)}
+                          >
+                            <Download className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                            Download original
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="cursor-pointer text-xs"
+                            onSelect={() => setEditing(row)}
+                          >
+                            <Pencil className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                            Edit trust fields
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                            Commission
+                          </DropdownMenuLabel>
+                          <DropdownMenuRadioGroup
+                            value={row.commission_status}
+                            onValueChange={(value) =>
+                              updateMutation.mutate({
+                                materialId: row.id,
+                                commissionStatus: value as "pending" | "invoiced" | "settled",
+                              })
+                            }
+                          >
+                            {COMMISSION_STATES.map((state) => (
+                              <DropdownMenuRadioItem
+                                key={state.value}
+                                value={state.value}
+                                className="cursor-pointer text-xs"
+                              >
+                                {state.label}
+                              </DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </ConsoleTd>
+                  </tr>
+                );
+              })
+            )}
+          </ConsoleTableBody>
+        </ConsoleTable>
+      </section>
 
       {/* -----------------------------------------------------------------
           Orders desk (#203): the manual cashier queue. Staff match the FPS

@@ -24,6 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   ConsoleTable,
   ConsoleTableBody,
+  ConsoleRowHeader,
   ConsoleTableHead,
   ConsoleTd,
   ConsoleTh,
@@ -517,7 +518,7 @@ function DesignSystemPage() {
           avoid="hand-build a <table> with custom borders, or use a table for a single record."
         >
           <div className="max-w-4xl">
-            <ConsoleTable minTableWidth="560px">
+            <ConsoleTable minTableWidth="560px" label="Recent orders">
               <ConsoleTableHead>
                 <tr>
                   <ConsoleTh>Order</ConsoleTh>
@@ -533,13 +534,11 @@ function DesignSystemPage() {
                   ["MM-1040", "danger", "Refunded", "45.00"],
                 ].map(([id, tone, label, amount]) => (
                   <tr key={id}>
-                    <ConsoleTd className="font-mono text-xs">{id}</ConsoleTd>
+                    <ConsoleRowHeader className="font-mono text-xs">{id}</ConsoleRowHeader>
                     <ConsoleTd>
                       <Badge variant={tone as "success" | "warning" | "danger"}>{label}</Badge>
                     </ConsoleTd>
-                    <ConsoleTd align="right" className="tabular-nums">
-                      HK${amount}
-                    </ConsoleTd>
+                    <ConsoleTd align="numeric">HK${amount}</ConsoleTd>
                     <ConsoleTd align="right">
                       <Button size="sm" variant="ghost" aria-label="More">
                         <MoreHorizontal aria-hidden />

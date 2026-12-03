@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import { shareOrCopy } from "@/lib/share";
 import { SaveNoteButton } from "@/features/materials/note-engagement";
+import { CompareTable, type CompareTableRow } from "@/features/materials/compare-table";
 import { formatMaterialTypeLabel, type MarketplaceMaterial } from "@/features/materials/queries";
 
 /**
@@ -83,67 +84,94 @@ export function ShopCompareDialog({
   ratings: Map<string, { average: number | null; count: number }>;
 }) {
   const { t } = useTranslation();
-  const rows: [string, (m: MarketplaceMaterial) => string][] = [
-    ["price", (m) => (Number(m.price_hkd) === 0 ? t("notes.card.free") : `HK$${m.price_hkd}`)],
-    ["type", (m) => formatMaterialTypeLabel(m.material_type, t)],
-    ["curriculum", (m) => m.curriculum_tag || "-"],
-    ["subject", (m) => m.subject_tag ?? "-"],
-    ["category", (m) => (m.subcategory ? t(`notes.subcategory.${m.subcategory}`) : "-")],
-    ["pages", (m) => (m.page_count != null ? String(m.page_count) : "-")],
-    ["language", (m) => (m.content_language ? t(`notes.language.${m.content_language}`) : "-")],
-    [
-      "rating",
-      (m) => {
+  const rows: CompareTableRow[] = [
+    {
+      key: "price",
+      numeric: true,
+      label: t("notes.engage.compare_price"),
+      values: items.map((m) =>
+        Number(m.price_hkd) === 0 ? t("notes.card.free") : `HK$${m.price_hkd}`,
+      ),
+    },
+    {
+      key: "type",
+      label: t("notes.engage.compare_type"),
+      values: items.map((m) => formatMaterialTypeLabel(m.material_type, t)),
+    },
+    {
+      key: "curriculum",
+      label: t("notes.engage.compare_curriculum"),
+      values: items.map((m) => m.curriculum_tag || "-"),
+    },
+    {
+      key: "subject",
+      label: t("notes.engage.compare_subject"),
+      values: items.map((m) => m.subject_tag ?? "-"),
+    },
+    {
+      key: "category",
+      label: t("notes.engage.compare_category"),
+      values: items.map((m) => (m.subcategory ? t(`notes.subcategory.${m.subcategory}`) : "-")),
+    },
+    {
+      key: "pages",
+      numeric: true,
+      label: t("notes.engage.compare_pages"),
+      values: items.map((m) => (m.page_count != null ? String(m.page_count) : "-")),
+    },
+    {
+      key: "language",
+      label: t("notes.engage.compare_language"),
+      values: items.map((m) =>
+        m.content_language ? t(`notes.language.${m.content_language}`) : "-",
+      ),
+    },
+    {
+      key: "rating",
+      label: t("notes.engage.compare_rating"),
+      values: items.map((m) => {
         const r = ratings.get(m.id);
         return r && r.count > 0 && r.average != null
           ? `★ ${r.average.toFixed(1)} (${r.count})`
           : "-";
-      },
-    ],
-    ["sold", (m) => String(m.sold_count)],
-    ["tutor", (m) => m.tutor_display_name],
+      }),
+    },
+    {
+      key: "sold",
+      numeric: true,
+      label: t("notes.engage.compare_sold"),
+      values: items.map((m) => String(m.sold_count)),
+    },
+    {
+      key: "tutor",
+      label: t("notes.engage.compare_tutor"),
+      values: items.map((m) => m.tutor_display_name),
+    },
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{t("notes.engage.compare_title")}</DialogTitle>
+          <DialogTitle id="shop-compare-title">{t("notes.engage.compare_title")}</DialogTitle>
           <DialogDescription>{t("notes.engage.compare_shop_description")}</DialogDescription>
         </DialogHeader>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="w-28 py-2 pr-3" />
-                {items.map((m) => (
-                  <th key={m.id} className="py-2 pr-3 align-top font-semibold">
-                    <Link
-                      to="/notes/$slug"
-                      params={{ slug: m.slug ?? m.id }}
-                      className="text-[color:var(--brand-link)] hover:underline"
-                    >
-                      {m.title}
-                    </Link>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([key, value]) => (
-                <tr key={key} className="border-b border-border last:border-0">
-                  <th className="py-2 pr-3 align-top text-xs font-semibold text-muted-foreground">
-                    {t(`notes.engage.compare_${key}`)}
-                  </th>
-                  {items.map((m) => (
-                    <td key={m.id} className="py-2 pr-3 align-top">
-                      {value(m)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <CompareTable
+          label={t("notes.engage.compare_title")}
+          labelledBy="shop-compare-title"
+          columns={items.map((m) => ({
+            id: m.id,
+            title: (
+              <Link
+                to="/notes/$slug"
+                params={{ slug: m.slug ?? m.id }}
+                className="text-[color:var(--brand-link)] hover:underline"
+              >
+                {m.title}
+              </Link>
+            ),
+          }))}
+          rows={rows}
+        />
       </DialogContent>
     </Dialog>
   );

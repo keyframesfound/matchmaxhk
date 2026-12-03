@@ -14,9 +14,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScheduleLegend } from "@/features/cases/case-manager/schedule-legend";
 import { FULL_FIT, type ClashLine, type FitSchedule } from "@/features/cases/schedule-fit";
+import { SlotGrid } from "@/features/cases/slot-grid";
 import type { ScheduleSync } from "@/features/cases/use-schedule-fit";
-import { AVAIL_BANDS } from "@/features/tutors/availability-filter";
-import { GRID_DAYS } from "@/features/tutors/availability-grid-model";
 import { cn } from "@/lib/utils";
 
 /**
@@ -80,57 +79,30 @@ export function slotStateLabelKey(key: string, schedule: FitSchedule | null): st
 function ScheduleSlotGrid({ sync }: { sync: ScheduleSync }) {
   const { t } = useTranslation();
   return (
-    <div className="overflow-x-auto">
-      <table className="text-xs">
-        <thead>
-          <tr>
-            <th />
-            {GRID_DAYS.map((day) => (
-              <th key={day} className="px-1 pb-1 font-semibold text-muted-foreground">
-                {t(`case_intake.day_${day}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {AVAIL_BANDS.map((band) => (
-            <tr key={band}>
-              <th className="pr-2 text-left font-semibold text-muted-foreground">
-                {t(`case_intake.period_${band}`)}
-              </th>
-              {GRID_DAYS.map((day) => {
-                const key = `${day}-${band}`;
-                const on = sync.open.has(key);
-                const state = slotState(key, sync.schedule);
-                const stateLabel = state ? t(`schedule_state.${state}`) : null;
-                const selected = on && state !== "proposed";
-                return (
-                  <td key={key} className="p-0.5">
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      aria-label={[
-                        t(`case_intake.day_${day}`),
-                        t(`case_intake.period_${band}`),
-                        stateLabel,
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                      title={stateLabel ?? undefined}
-                      onClick={() => sync.toggle(key)}
-                      className={cn(
-                        "h-8 w-9 rounded-md border border-border",
-                        selected ? "mm-slot-open" : state ? `mm-slot-${state}` : null,
-                      )}
-                    />
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <SlotGrid
+      label={t("settings.grid.title")}
+      renderCell={({ day, period, key }) => {
+        const on = sync.open.has(key);
+        const state = slotState(key, sync.schedule);
+        const stateLabel = state ? t(`schedule_state.${state}`) : null;
+        const selected = on && state !== "proposed";
+        return (
+          <button
+            type="button"
+            aria-pressed={on}
+            aria-label={[t(`case_intake.day_${day}`), t(`case_intake.period_${period}`), stateLabel]
+              .filter(Boolean)
+              .join(" ")}
+            title={stateLabel ?? undefined}
+            onClick={() => sync.toggle(key)}
+            className={cn(
+              "h-8 w-9 rounded-md border border-border",
+              selected ? "mm-slot-open" : state ? `mm-slot-${state}` : null,
+            )}
+          />
+        );
+      }}
+    />
   );
 }
 

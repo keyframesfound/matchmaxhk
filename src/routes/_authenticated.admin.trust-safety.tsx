@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
+  ConsoleRowHeader,
   ConsoleTable,
   ConsoleTableBody,
   ConsoleTableEmpty,
@@ -51,13 +52,67 @@ const SEVERE = new Set([
   "BLACKLISTED_CONTACT",
 ]);
 
+/**
+ * Almost every flag is opened by an automated rule (`system`), so the source is
+ * not a column: it is an exception note shown under the case reference only
+ * when a human or the WhatsApp classifier opened the flag.
+ */
+const COMMON_FLAG_SOURCE = "system";
+const FLAG_SOURCE_LABELS: Record<string, string> = {
+  manual: "Raised by staff",
+  ai_advisory: "AI advisory, WhatsApp keyword",
+};
+
+function flagLabel(type: string) {
+  return isCaseRiskFlagType(type) ? CASE_RISK_FLAG_LABELS[type] : type;
+}
+
 function FlagLabel({ type }: { type: string }) {
-  const label = isCaseRiskFlagType(type) ? CASE_RISK_FLAG_LABELS[type] : type;
+  const label = flagLabel(type);
   const tone = SEVERE.has(type)
     ? "bg-red-500/15 text-red-700 dark:text-red-400"
     : "bg-amber-500/15 text-amber-700 dark:text-amber-400";
   return (
     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>{label}</span>
+  );
+}
+
+/**
+ * A failed fetch must never render as "nothing to see": the empty state means
+ * zero rows and this row means unknown rows, so they stay visually distinct.
+ */
+function TableErrorRow({
+  colSpan,
+  title,
+  onRetry,
+  retrying,
+}: {
+  colSpan: number;
+  title: string;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-5 py-10">
+        <div className="flex max-w-md flex-col items-start gap-1.5 text-left">
+          <p className="text-sm font-semibold text-[color:var(--ink)]">{title} did not load.</p>
+          <p className="text-xs text-muted-foreground">
+            The fetch failed, so this is not a zero count. Nothing was changed.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2 h-8 text-xs"
+            disabled={retrying}
+            onClick={onRetry}
+          >
+            {retrying ? "Retrying" : "Try again"}
+          </Button>
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -71,14 +126,16 @@ function QueueRow({
   onResolve: () => void;
 }) {
   const isHeld = row.caseStatus === "compliance_hold";
+  const sourceNote =
+    row.source === COMMON_FLAG_SOURCE ? null : (FLAG_SOURCE_LABELS[row.source] ?? row.source);
   return (
     <tr>
       <ConsoleTd className="whitespace-nowrap text-xs text-muted-foreground">
         {new Date(row.createdAt).toLocaleString()}
       </ConsoleTd>
-      <ConsoleTd>
+      <ConsoleRowHeader>
         <FlagLabel type={row.flagType} />
-      </ConsoleTd>
+      </ConsoleRowHeader>
       <ConsoleTd className="text-xs">
         {row.caseCode ? (
           <Link
@@ -94,17 +151,20 @@ function QueueRow({
         {isHeld ? (
           <span className="ml-2 text-[11px] font-semibold text-[color:var(--warning)]">Held</span>
         ) : null}
+        {sourceNote ? (
+          <span className="mt-1 block text-[11px] text-muted-foreground">{sourceNote}</span>
+        ) : null}
       </ConsoleTd>
       <ConsoleTd className="max-w-[320px] text-xs text-muted-foreground">
         {row.note ?? "—"}
       </ConsoleTd>
-      <ConsoleTd className="text-xs text-muted-foreground">{row.source}</ConsoleTd>
       <ConsoleTd align="right">
         <Button
           size="sm"
           variant="outline"
           className="h-8 text-xs"
           disabled={busy}
+          aria-label={`Resolve ${flagLabel(row.flagType)} flag on ${row.caseCode ?? row.caseId}`}
           onClick={onResolve}
         >
           Resolve
@@ -153,25 +213,33 @@ function AdminTrustSafety() {
 
       <section className="mt-6">
         <h3 className="pb-3 text-sm font-semibold tracking-tight">
-          Open ({rows.length}) · held cases {heldCount}
+          {queueQuery.isError
+            ? "Open (count unavailable)"
+            : `Open (${rows.length}) · held cases ${heldCount}`}
         </h3>
-        <ConsoleTable minTableWidth="900px">
+        <ConsoleTable label="Open risk flags" minTableWidth="820px">
           <ConsoleTableHead>
             <tr>
               <ConsoleTh>Raised</ConsoleTh>
               <ConsoleTh>Flag</ConsoleTh>
               <ConsoleTh>Case</ConsoleTh>
               <ConsoleTh>Evidence</ConsoleTh>
-              <ConsoleTh>Source</ConsoleTh>
               <ConsoleTh align="right">Actions</ConsoleTh>
             </tr>
           </ConsoleTableHead>
           <ConsoleTableBody>
             {queueQuery.isLoading ? (
-              <ConsoleTableSkeletonRows columns={6} />
+              <ConsoleTableSkeletonRows columns={5} />
+            ) : queueQuery.isError ? (
+              <TableErrorRow
+                colSpan={5}
+                title="Open risk flags"
+                retrying={queueQuery.isFetching}
+                onRetry={() => void queueQuery.refetch()}
+              />
             ) : rows.length === 0 ? (
               <ConsoleTableEmpty
-                colSpan={6}
+                colSpan={5}
                 icon={ShieldAlert}
                 title="No open risk flags"
                 description="Safety holds, blacklist matches and unconfirmed first lessons land here."
@@ -207,12 +275,14 @@ function ContrabandHitsSection() {
   const rows = hits.data ?? [];
   return (
     <section className="mt-10">
-      <h3 className="pb-1 text-sm font-semibold tracking-tight">Blocked saves ({rows.length})</h3>
+      <h3 className="pb-1 text-sm font-semibold tracking-tight">
+        {hits.isError ? "Blocked saves (count unavailable)" : `Blocked saves (${rows.length})`}
+      </h3>
       <p className="pb-3 text-xs text-muted-foreground">
         Listings, bios and Case Workspace text the contraband filter rejected. Review false
         positives with the user; the filter never bans on its own.
       </p>
-      <ConsoleTable minTableWidth="760px">
+      <ConsoleTable label="Blocked saves" minTableWidth="760px">
         <ConsoleTableHead>
           <tr>
             <ConsoleTh>When</ConsoleTh>
@@ -225,6 +295,13 @@ function ContrabandHitsSection() {
         <ConsoleTableBody>
           {hits.isLoading ? (
             <ConsoleTableSkeletonRows columns={5} />
+          ) : hits.isError ? (
+            <TableErrorRow
+              colSpan={5}
+              title="Blocked saves"
+              retrying={hits.isFetching}
+              onRetry={() => void hits.refetch()}
+            />
           ) : rows.length === 0 ? (
             <ConsoleTableEmpty
               colSpan={5}
@@ -236,7 +313,7 @@ function ContrabandHitsSection() {
             rows.map((row) => (
               <tr key={row.id}>
                 <ConsoleTd>{new Date(row.created_at).toLocaleString("en-HK")}</ConsoleTd>
-                <ConsoleTd>{row.category}</ConsoleTd>
+                <ConsoleRowHeader>{row.category}</ConsoleRowHeader>
                 <ConsoleTd>{row.matched_term ?? "—"}</ConsoleTd>
                 <ConsoleTd>{row.surface}</ConsoleTd>
                 <ConsoleTd>
@@ -279,13 +356,15 @@ function QuarantineSection() {
   return (
     <section className="mt-10">
       <h3 className="pb-1 text-sm font-semibold tracking-tight">
-        Quarantine &amp; Emergency Suspend ({open} active)
+        {list.isError
+          ? "Quarantine & Emergency Suspend (count unavailable)"
+          : `Quarantine & Emergency Suspend (${open} active)`}
       </h3>
       <p className="pb-3 text-xs text-muted-foreground">
         Urgent Safety reports auto-quarantine on 1 matched reporter or 3 unmatched reporters.
         Review, then release or keep. Reporter identity is never shown to the tutor.
       </p>
-      <ConsoleTable minTableWidth="760px">
+      <ConsoleTable label="Quarantine and emergency suspends" minTableWidth="760px">
         <ConsoleTableHead>
           <tr>
             <ConsoleTh>When</ConsoleTh>
@@ -298,6 +377,13 @@ function QuarantineSection() {
         <ConsoleTableBody>
           {list.isLoading ? (
             <ConsoleTableSkeletonRows columns={5} />
+          ) : list.isError ? (
+            <TableErrorRow
+              colSpan={5}
+              title="Quarantine list"
+              retrying={list.isFetching}
+              onRetry={() => void list.refetch()}
+            />
           ) : rows.length === 0 ? (
             <ConsoleTableEmpty
               colSpan={5}
@@ -313,7 +399,7 @@ function QuarantineSection() {
                   {TRIGGER_LABELS[row.trigger_kind] ?? row.trigger_kind}
                   {row.material_id ? " · listing" : ""}
                 </ConsoleTd>
-                <ConsoleTd>
+                <ConsoleRowHeader>
                   {row.tutors?.tutor_code ? (
                     <Link
                       to="/tutors/$tutorCode"
@@ -325,7 +411,7 @@ function QuarantineSection() {
                   ) : (
                     "—"
                   )}
-                </ConsoleTd>
+                </ConsoleRowHeader>
                 <ConsoleTd className="max-w-[240px] truncate">{row.note ?? "—"}</ConsoleTd>
                 <ConsoleTd align="right">
                   {row.released_at ? (
@@ -336,6 +422,7 @@ function QuarantineSection() {
                       variant="outline"
                       className="h-8 px-3 text-xs font-bold"
                       disabled={release.isPending}
+                      aria-label={`Release quarantine on ${row.tutors?.tutor_code ?? "this listing"}`}
                       onClick={() => release.mutate(row.id)}
                     >
                       Release
@@ -374,17 +461,19 @@ function StrikeLadderSection() {
   return (
     <section className="mt-10">
       <h3 className="pb-1 text-sm font-semibold tracking-tight">
-        Strike ladder: Freeze decisions ({rows.filter((r) => !r.suspended).length})
+        {list.isError
+          ? "Strike ladder: Freeze decisions (count unavailable)"
+          : `Strike ladder: Freeze decisions (${rows.filter((r) => !r.suspended).length})`}
       </h3>
       <p className="pb-3 text-xs text-muted-foreground">
         3+ concierge strikes (no-reply, no-show, bad behaviour). New matches are already paused;
         decide whether to Freeze &amp; Suspend. The system never does this on its own.
       </p>
-      <ConsoleTable minTableWidth="640px">
+      <ConsoleTable label="Strike ladder freeze decisions" minTableWidth="640px">
         <ConsoleTableHead>
           <tr>
             <ConsoleTh>Account</ConsoleTh>
-            <ConsoleTh>Strikes</ConsoleTh>
+            <ConsoleTh align="right">Strikes</ConsoleTh>
             <ConsoleTh>Last strike</ConsoleTh>
             <ConsoleTh align="right">Decision</ConsoleTh>
           </tr>
@@ -392,6 +481,13 @@ function StrikeLadderSection() {
         <ConsoleTableBody>
           {list.isLoading ? (
             <ConsoleTableSkeletonRows columns={4} />
+          ) : list.isError ? (
+            <TableErrorRow
+              colSpan={4}
+              title="Strike ladder"
+              retrying={list.isFetching}
+              onRetry={() => void list.refetch()}
+            />
           ) : rows.length === 0 ? (
             <ConsoleTableEmpty
               colSpan={4}
@@ -402,13 +498,13 @@ function StrikeLadderSection() {
           ) : (
             rows.map((row) => (
               <tr key={row.accountId}>
-                <ConsoleTd>
+                <ConsoleRowHeader>
                   {row.displayName ?? "—"}{" "}
                   <span className="font-mono text-xs text-muted-foreground">
                     {row.accountId.slice(0, 8)}
                   </span>
-                </ConsoleTd>
-                <ConsoleTd>{row.strikes}</ConsoleTd>
+                </ConsoleRowHeader>
+                <ConsoleTd align="numeric">{row.strikes}</ConsoleTd>
                 <ConsoleTd>{new Date(row.lastStrikeAt).toLocaleString("en-HK")}</ConsoleTd>
                 <ConsoleTd align="right">
                   {row.suspended ? (

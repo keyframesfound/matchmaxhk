@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, Trash2, UserPlus } from "lucide-react";
+import { AlertCircle, LogOut, MoreHorizontal, Trash2, UserPlus, Users } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
@@ -15,7 +15,22 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { buttonVariants, Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  ConsoleRowHeader,
+  ConsoleTable,
+  ConsoleTableBody,
+  ConsoleTableEmpty,
+  ConsoleTableHead,
+  ConsoleTableSkeletonRows,
+  ConsoleTd,
+  ConsoleTh,
+} from "@/components/ui/console-table";
 import { InviteMemberModal } from "@/features/business/invite-member-modal";
 import { removeMember } from "@/features/business/business.functions";
 import { useAuth } from "@/features/auth/useAuth";
@@ -53,7 +68,12 @@ export function TeamPanel() {
   const [busy, setBusy] = useState(false);
 
   const orgId = organization?.id ?? null;
-  const { data: members, isLoading } = useQuery({
+  const {
+    data: members,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["org-members", orgId],
     queryFn: () => fetchMembers(orgId as string),
     enabled: !!orgId,
@@ -132,95 +152,126 @@ export function TeamPanel() {
         </div>
       )}
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-border bg-card">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-border bg-muted/50 text-xs text-muted-foreground">
+      <div className="mt-4">
+        <ConsoleTable label="Team members" density="compact" minTableWidth="28rem">
+          <ConsoleTableHead>
             <tr>
-              <th className="px-4 py-3 font-semibold">Member</th>
-              <th className="px-4 py-3 font-semibold">Role</th>
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3" />
+              <ConsoleTh>Member</ConsoleTh>
+              <ConsoleTh>Role</ConsoleTh>
+              <ConsoleTh align="right">
+                <span className="sr-only">Actions</span>
+              </ConsoleTh>
             </tr>
-          </thead>
-          <tbody>
-            {isLoading &&
-              Array.from({ length: 2 }).map((_, i) => (
-                <tr key={i} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3" colSpan={4}>
-                    <Skeleton className="h-5 w-full" />
-                  </td>
-                </tr>
-              ))}
+          </ConsoleTableHead>
+          <ConsoleTableBody>
+            {isLoading && <ConsoleTableSkeletonRows columns={3} rows={2} />}
+            {!isLoading && isError && (
+              <ConsoleTableEmpty
+                colSpan={3}
+                icon={AlertCircle}
+                title="Could not load your team"
+                description="Check your connection and try again."
+                action={
+                  <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                    Try again
+                  </Button>
+                }
+              />
+            )}
+            {!isLoading && !isError && (members ?? []).length === 0 && (
+              <ConsoleTableEmpty
+                colSpan={3}
+                icon={Users}
+                title="No admins yet"
+                description="Invite an admin to help manage courses and settings. They join once they sign up with the invited email."
+                action={
+                  <Button size="sm" disabled={atLimit} onClick={() => setInviteOpen(true)}>
+                    <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Invite admin
+                  </Button>
+                }
+              />
+            )}
             {!isLoading &&
+              !isError &&
               (members ?? []).map((member) => {
                 const isSelf = !!member.user_id && member.user_id === user?.id;
+                const removingOther = isOwner && !isSelfRow(member);
                 const canRemove =
                   member.role !== "owner" && (isOwner ? !isSelfRow(member) : isSelfRow(member));
+                const secondary = isSelf
+                  ? "You"
+                  : member.status === "pending"
+                    ? "Invite pending"
+                    : null;
                 return (
-                  <tr key={member.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-3">
+                  <tr key={member.id}>
+                    <ConsoleRowHeader>
                       <div className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--foreground)]/[0.06] text-[color:var(--foreground)]">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--foreground)]/[0.06] text-[color:var(--foreground)]"
+                        >
                           {(member.email || "?").charAt(0).toUpperCase()}
                         </span>
                         <div className="min-w-0">
                           <p className="truncate font-medium text-[color:var(--ink)]">
                             {member.email}
                           </p>
-                          {isSelf ? <p className="text-xs text-muted-foreground">You</p> : null}
+                          {secondary ? (
+                            <p className="text-xs text-muted-foreground">{secondary}</p>
+                          ) : null}
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
+                    </ConsoleRowHeader>
+                    <ConsoleTd>
                       <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+                        className={
                           member.role === "owner"
-                            ? "bg-violet-50 text-violet-700 ring-violet-700/10 dark:bg-violet-500/10 dark:text-violet-400 dark:ring-violet-400/20"
-                            : "bg-blue-50 text-blue-700 ring-blue-700/10 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-400/20"
-                        }`}
+                            ? "text-sm font-semibold text-[color:var(--ink)]"
+                            : "text-sm text-muted-foreground"
+                        }
                       >
                         {member.role === "owner" ? "Owner" : "Admin"}
                       </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
-                          member.status === "active"
-                            ? "bg-emerald-50 text-emerald-700 ring-emerald-700/10 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-400/20"
-                            : "bg-amber-50 text-amber-700 ring-amber-700/10 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-400/20"
-                        }`}
-                      >
-                        {member.status === "active" ? "Active" : "Invite pending"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </ConsoleTd>
+                    <ConsoleTd align="right">
                       {canRemove && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={busy}
-                          aria-label={
-                            isOwner && !isSelfRow(member) ? "Remove member" : "Leave organization"
-                          }
-                          onClick={() =>
-                            isOwner && !isSelfRow(member)
-                              ? setConfirmTarget({ type: "remove", member })
-                              : setConfirmTarget({ type: "leave" })
-                          }
-                        >
-                          {isOwner && !isSelfRow(member) ? (
-                            <Trash2 className="h-4 w-4 text-red-500 dark:text-red-400" />
-                          ) : (
-                            <LogOut className="h-4 w-4" />
-                          )}
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={busy}
+                              aria-label={`Actions for ${member.email}`}
+                            >
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            {removingOther ? (
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onClick={() => setConfirmTarget({ type: "remove", member })}
+                              >
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                Remove member
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem onClick={() => setConfirmTarget({ type: "leave" })}>
+                                <LogOut className="h-4 w-4" aria-hidden="true" />
+                                Leave organization
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
-                    </td>
+                    </ConsoleTd>
                   </tr>
                 );
               })}
-          </tbody>
-        </table>
+          </ConsoleTableBody>
+        </ConsoleTable>
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">

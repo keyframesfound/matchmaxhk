@@ -2,19 +2,23 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   ArrowLeft,
   Download,
   FileText,
   Image as ImageIcon,
+  RefreshCw,
   Search,
   ShieldCheck,
-  X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConsolePanel } from "@/components/ui/console-panel";
 import {
+  ConsoleRowHeader,
   ConsoleTable,
   ConsoleTableBody,
   ConsoleTableEmpty,
@@ -124,6 +128,7 @@ const TAB_LABELS: Record<ArchiveTab, string> = {
 };
 
 function AdminJoinRequests() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const search = Route.useSearch();
   const [tab, setTab] = useState<ArchiveTab>("all");
@@ -134,11 +139,21 @@ function AdminJoinRequests() {
     data: applications = [],
     isLoading,
     isError,
+    isRefetching,
     error,
+    refetch,
   } = useQuery({
     queryKey: ["admin", "join-requests"],
     queryFn: fetchTutorApplications,
   });
+
+  // The raw failure stays in the console for staff debugging; the table shows a
+  // plain message with a retry instead of the error string.
+  useEffect(() => {
+    if (isError && import.meta.env.DEV) {
+      console.error("[admin/join-requests] failed to load applications", error);
+    }
+  }, [isError, error]);
 
   useEffect(() => {
     if (search.application) setDetailId(search.application);
@@ -250,13 +265,13 @@ function AdminJoinRequests() {
         </div>
       </div>
 
-      <ConsoleTable tableClassName="text-left" minTableWidth="48rem">
+      <ConsoleTable label="Tutor join requests" tableClassName="text-left" minTableWidth="48rem">
         <ConsoleTableHead>
           <tr>
             <ConsoleTh>Applicant</ConsoleTh>
             <ConsoleTh>Path</ConsoleTh>
-            <ConsoleTh>Overall Score</ConsoleTh>
-            <ConsoleTh>Rate</ConsoleTh>
+            <ConsoleTh align="right">Overall Score</ConsoleTh>
+            <ConsoleTh align="right">Rate</ConsoleTh>
             <ConsoleTh>Live Card</ConsoleTh>
             <ConsoleTh>Submitted</ConsoleTh>
             <ConsoleTh align="right">Actions</ConsoleTh>
@@ -265,13 +280,32 @@ function AdminJoinRequests() {
         <ConsoleTableBody>
           {isLoading && <ConsoleTableSkeletonRows columns={7} />}
 
-          {isError && (
-            <ConsoleTableEmpty
-              colSpan={7}
-              icon={X}
-              title="Could not load applications"
-              description={(error as Error)?.message || "Please try again."}
-            />
+          {isError && !isLoading && (
+            <tr>
+              <td colSpan={7} className="px-5 py-4">
+                <Alert variant="danger">
+                  <AlertTriangle className="size-4" aria-hidden />
+                  <AlertTitle>Could not load join requests</AlertTitle>
+                  <AlertDescription>
+                    The list did not load. Check your connection and try again.
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="ml-3 h-8 align-middle text-xs"
+                      onClick={() => void refetch()}
+                      disabled={isRefetching}
+                    >
+                      <RefreshCw
+                        className={`mr-1.5 size-3.5 ${isRefetching ? "animate-spin" : ""}`}
+                        aria-hidden
+                      />
+                      {t("common.try_again")}
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              </td>
+            </tr>
           )}
 
           {!isLoading && !isError && filtered.length === 0 && (
@@ -295,17 +329,17 @@ function AdminJoinRequests() {
               className="cursor-pointer transition-colors hover:bg-[color:var(--surface-subtle)]/40"
               onClick={() => openDetail(row.id)}
             >
-              <ConsoleTd>
+              <ConsoleRowHeader>
                 <div className="font-bold text-[color:var(--ink)]">{row.data.name || "—"}</div>
                 <div className="mt-0.5 text-xs text-muted-foreground">{row.data.email}</div>
-              </ConsoleTd>
+              </ConsoleRowHeader>
               <ConsoleTd className="text-xs font-semibold text-[color:var(--ink)]">
                 {getApplicationPathLabel(row)}
               </ConsoleTd>
-              <ConsoleTd className="text-xs font-semibold text-[color:var(--ink)]">
+              <ConsoleTd align="numeric" className="text-xs font-semibold text-[color:var(--ink)]">
                 {row.data.overallScore || "—"}
               </ConsoleTd>
-              <ConsoleTd className="font-semibold text-[color:var(--ink)]">
+              <ConsoleTd align="numeric" className="font-semibold text-[color:var(--ink)]">
                 HK${row.data.hourlyRate}
                 <span className="text-xs text-muted-foreground font-normal">/hr</span>
               </ConsoleTd>

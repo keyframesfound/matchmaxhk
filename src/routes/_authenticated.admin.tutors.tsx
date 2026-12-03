@@ -4,11 +4,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isSchemaDriftError } from "@/lib/schema-drift";
 import {
+  AlertTriangle,
   Clock,
   Download,
   ExternalLink,
   Eye,
   EyeOff,
+  MoreHorizontal,
   Pencil,
   Plus,
   Search,
@@ -18,6 +20,14 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
@@ -33,6 +43,7 @@ import {
   ConsoleTableBody,
   ConsoleTableEmpty,
   ConsoleTableHead,
+  ConsoleRowHeader,
   ConsoleTableSkeletonRows,
   ConsoleTd,
   ConsoleTh,
@@ -100,6 +111,46 @@ export const Route = createFileRoute("/_authenticated/admin/tutors")({
   component: AdminTutors,
 });
 
+/**
+ * A failed fetch must never read as "no tutors", so load failures get a
+ * destructive, left-aligned row with a retry instead of the muted empty state.
+ */
+function TutorsErrorRow({
+  colSpan,
+  retrying,
+  onRetry,
+}: {
+  colSpan: number;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-5 py-10">
+        <div className="flex max-w-md flex-col items-start gap-1.5 text-left">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            Tutors did not load.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The fetch failed, so this is not an empty directory. Nothing was changed.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            disabled={retrying}
+            onClick={onRetry}
+          >
+            {retrying ? "Retrying" : "Try again"}
+          </Button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 function AdminTutors() {
   const { hasAnyRole, loading, user } = useAuth();
   const navigate = useNavigate();
@@ -154,7 +205,13 @@ function AdminTutors() {
     }
   };
 
-  const { data: tutors = [], isLoading } = useQuery({
+  const {
+    data: tutors = [],
+    isLoading,
+    isError: tutorsError,
+    isFetching: tutorsFetching,
+    refetch: refetchTutors,
+  } = useQuery({
     queryKey: ["admin", "tutors"],
     queryFn: fetchAllTutors,
   });
@@ -524,6 +581,10 @@ function AdminTutors() {
     URL.revokeObjectURL(url);
   };
 
+  // Name the tutor in the single-row delete confirmation instead of "this tutor".
+  const deletingTutor = deletingId ? tutors.find((row) => row.id === deletingId) : undefined;
+  const deletingTutorName = deletingTutor?.display_name || deletingTutor?.tutor_code;
+
   return (
     <div>
       <main className="flex-1 bg-[color:var(--surface)]">
@@ -821,13 +882,15 @@ function AdminTutors() {
                 </div>
               ) : null}
 
-              <p className="text-sm text-muted-foreground">
-                Showing{" "}
-                <span className="font-medium text-[color:var(--ink)]">{filtered.length}</span> of{" "}
-                {tutors.length} tutor{tutors.length === 1 ? "" : "s"}
-              </p>
+              {!tutorsError ? (
+                <p className="text-sm text-muted-foreground">
+                  Showing{" "}
+                  <span className="font-medium text-[color:var(--ink)]">{filtered.length}</span> of{" "}
+                  {tutors.length} tutor{tutors.length === 1 ? "" : "s"}
+                </p>
+              ) : null}
 
-              <ConsoleTable tableClassName="text-left">
+              <ConsoleTable tableClassName="text-left" label="Tutor directory">
                 <ConsoleTableHead>
                   <tr>
                     <ConsoleTh>
@@ -838,10 +901,10 @@ function AdminTutors() {
                         aria-label="Select all tutors"
                       />
                     </ConsoleTh>
-                    <ConsoleTh>Tutor Profile</ConsoleTh>
+                    <ConsoleTh>Tutor profile</ConsoleTh>
                     <ConsoleTh>Subjects</ConsoleTh>
-                    <ConsoleTh>Format & District</ConsoleTh>
-                    <ConsoleTh>Rate</ConsoleTh>
+                    <ConsoleTh>Format and district</ConsoleTh>
+                    <ConsoleTh align="right">Rate</ConsoleTh>
                     <ConsoleTh>Visibility</ConsoleTh>
                     <ConsoleTh align="right">Actions</ConsoleTh>
                   </tr>
@@ -849,7 +912,15 @@ function AdminTutors() {
                 <ConsoleTableBody>
                   {isLoading && <ConsoleTableSkeletonRows columns={7} />}
 
-                  {!isLoading && filtered.length === 0 && (
+                  {!isLoading && tutorsError && (
+                    <TutorsErrorRow
+                      colSpan={7}
+                      retrying={tutorsFetching}
+                      onRetry={() => void refetchTutors()}
+                    />
+                  )}
+
+                  {!isLoading && !tutorsError && filtered.length === 0 && (
                     <ConsoleTableEmpty
                       colSpan={7}
                       icon={Users}
@@ -875,183 +946,208 @@ function AdminTutors() {
                     />
                   )}
 
-                  {filtered.map((row) => (
-                    <tr
-                      key={row.id}
-                      className={cn(
-                        "transition-colors hover:bg-[color:var(--surface-subtle)]/40",
-                        selectedIds.has(row.id) && "bg-[color:var(--foreground)]/[0.04]",
-                      )}
-                    >
-                      <ConsoleTd>
-                        <Checkbox
-                          className="rounded-[4px]"
-                          checked={selectedIds.has(row.id)}
-                          onCheckedChange={() => toggleOne(row.id)}
-                          aria-label={`Select ${row.tutor_code || "tutor"}`}
-                        />
-                      </ConsoleTd>
-                      <ConsoleTd>
-                        <div className="flex items-center gap-3">
-                          {row.photo_url ? (
-                            <img
-                              src={row.photo_url}
-                              alt=""
-                              className="h-10 w-10 rounded-xl object-cover ring-1 ring-[color:var(--ink)]/10"
-                            />
-                          ) : (
-                            <div className="grid h-10 w-10 place-items-center rounded-xl bg-[color:var(--ink)]/[0.06] text-xs font-bold text-[color:var(--ink)]/60">
-                              {(row.tutor_code || "MM").slice(0, 2)}
-                            </div>
-                          )}
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-[color:var(--ink)] font-mono">
-                                {row.tutor_code || "Unnamed"}
-                              </span>
-                              {getTutorGenderLabel(row.gender) && (
-                                <span className="text-xs text-muted-foreground font-normal">
-                                  · {getTutorGenderLabel(row.gender)}
-                                </span>
-                              )}
-                              {/* Issue #441: renders nothing for an unflagged tutor. */}
-                              <RiskFlagBadge
-                                flag={riskFlagByTutorId.get(row.id)?.risk_flag}
-                                note={riskFlagByTutorId.get(row.id)?.risk_note}
+                  {filtered.map((row) => {
+                    const tutorName = row.display_name || row.tutor_code || "this tutor";
+                    return (
+                      <tr
+                        key={row.id}
+                        className={cn(
+                          "transition-colors hover:bg-[color:var(--surface-subtle)]/40",
+                          selectedIds.has(row.id) && "bg-[color:var(--foreground)]/[0.04]",
+                        )}
+                      >
+                        <ConsoleTd>
+                          <Checkbox
+                            className="rounded-[4px]"
+                            checked={selectedIds.has(row.id)}
+                            onCheckedChange={() => toggleOne(row.id)}
+                            aria-label={`Select ${row.tutor_code || "tutor"}`}
+                          />
+                        </ConsoleTd>
+                        <ConsoleRowHeader>
+                          <div className="flex items-center gap-3">
+                            {row.photo_url ? (
+                              <img
+                                src={row.photo_url}
+                                alt=""
+                                className="h-10 w-10 rounded-xl object-cover ring-1 ring-[color:var(--ink)]/10"
                               />
-                            </div>
-                            <div className="mt-0.5 max-w-sm space-y-0.5 text-xs text-muted-foreground">
-                              {getTutorCardHighlights(row).length > 0 ? (
-                                getTutorCardHighlights(row).map((highlight, index) => (
-                                  <p key={`${highlight}-${index}`} className="line-clamp-1">
-                                    {highlight}
+                            ) : (
+                              <div className="grid h-10 w-10 place-items-center rounded-xl bg-[color:var(--ink)]/[0.06] text-xs font-bold text-[color:var(--ink)]/60">
+                                {(row.tutor_code || "MM").slice(0, 2)}
+                              </div>
+                            )}
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-[color:var(--ink)] font-mono">
+                                  {row.tutor_code || "Unnamed"}
+                                </span>
+                                {getTutorGenderLabel(row.gender) && (
+                                  <span className="text-xs text-muted-foreground font-normal">
+                                    · {getTutorGenderLabel(row.gender)}
+                                  </span>
+                                )}
+                                {/* Issue #441: renders nothing for an unflagged tutor. */}
+                                <RiskFlagBadge
+                                  flag={riskFlagByTutorId.get(row.id)?.risk_flag}
+                                  note={riskFlagByTutorId.get(row.id)?.risk_note}
+                                />
+                              </div>
+                              <div className="mt-0.5 max-w-sm space-y-0.5 text-xs text-muted-foreground">
+                                {getTutorCardHighlights(row).length > 0 ? (
+                                  getTutorCardHighlights(row).map((highlight, index) => (
+                                    <p key={`${highlight}-${index}`} className="line-clamp-1">
+                                      {highlight}
+                                    </p>
+                                  ))
+                                ) : (
+                                  <p>No card highlights added</p>
+                                )}
+                                {riskFlagByTutorId.get(row.id)?.risk_note ? (
+                                  <p className="line-clamp-1 font-medium text-amber-700 dark:text-amber-400">
+                                    {riskFlagByTutorId.get(row.id)?.risk_note}
                                   </p>
-                                ))
-                              ) : (
-                                <p>No card highlights added</p>
-                              )}
-                              {riskFlagByTutorId.get(row.id)?.risk_note ? (
-                                <p className="line-clamp-1 font-medium text-amber-700 dark:text-amber-400">
-                                  {riskFlagByTutorId.get(row.id)?.risk_note}
-                                </p>
-                              ) : null}
+                                ) : null}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </ConsoleTd>
+                        </ConsoleRowHeader>
 
-                      <ConsoleTd>
-                        <div className="flex flex-wrap gap-1 max-w-xs">
-                          {(row.subjects ?? []).slice(0, 3).map((s) => (
-                            <span
-                              key={s}
-                              className="inline-flex items-center rounded-md bg-[color:var(--ink)]/[0.06] px-2 py-0.5 text-[11px] font-medium text-[color:var(--ink)]"
-                            >
-                              {s}
-                            </span>
-                          ))}
-                          {(row.subjects ?? []).length > 3 && (
-                            <span className="text-[11px] text-muted-foreground self-center">
-                              +{(row.subjects ?? []).length - 3} more
-                            </span>
-                          )}
-                        </div>
-                      </ConsoleTd>
-
-                      <ConsoleTd className="text-xs">
-                        <div className="font-medium text-[color:var(--ink)] capitalize">
-                          {row.lesson_mode === "either"
-                            ? "Hybrid"
-                            : row.lesson_mode.replace("_", " ")}
-                        </div>
-                        <div className="text-muted-foreground text-[11px]">
-                          {row.district ? row.district : "All areas"}
-                        </div>
-                      </ConsoleTd>
-
-                      <ConsoleTd className="font-semibold text-[color:var(--ink)]">
-                        HK${row.hourly_rate}
-                        <span className="text-xs text-muted-foreground font-normal">/hr</span>
-                      </ConsoleTd>
-
-                      <ConsoleTd>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={row.is_published}
-                            disabled={togglePublishMutation.isPending}
-                            onCheckedChange={(checked) =>
-                              togglePublishMutation.mutate({ id: row.id, isPublished: checked })
-                            }
-                            aria-label={`${row.is_published ? "Unpublish" : "Publish"} ${
-                              row.tutor_code || "tutor"
-                            }`}
-                          />
-                          <span
-                            className={cn(
-                              "text-xs font-semibold",
-                              row.is_published
-                                ? "text-emerald-700 dark:text-emerald-400"
-                                : "text-muted-foreground",
-                            )}
-                          >
-                            {row.is_published ? "Published" : "Hidden"}
-                          </span>
-                        </div>
-                      </ConsoleTd>
-
-                      <ConsoleTd align="right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {row.tutor_code ? (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              asChild
-                              className="h-8 text-xs text-muted-foreground hover:text-[color:var(--ink)]"
-                            >
-                              <Link
-                                to="/tutors/$tutorCode"
-                                params={{ tutorCode: row.tutor_code }}
-                                target="_blank"
+                        <ConsoleTd>
+                          <div className="flex flex-wrap gap-1 max-w-xs">
+                            {(row.subjects ?? []).slice(0, 3).map((s) => (
+                              <span
+                                key={s}
+                                className="inline-flex items-center rounded-md bg-[color:var(--ink)]/[0.06] px-2 py-0.5 text-[11px] font-medium text-[color:var(--ink)]"
                               >
-                                <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                                View
-                              </Link>
-                            </Button>
-                          ) : null}
+                                {s}
+                              </span>
+                            ))}
+                            {(row.subjects ?? []).length > 3 && (
+                              <span className="text-[11px] text-muted-foreground self-center">
+                                +{(row.subjects ?? []).length - 3} more
+                              </span>
+                            )}
+                          </div>
+                        </ConsoleTd>
 
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setEditingTutor(row)}
-                            className="h-8 text-xs"
-                          >
-                            <Pencil className="h-3 w-3 mr-1" />
-                            Edit
-                          </Button>
+                        <ConsoleTd className="text-xs">
+                          <div className="font-medium text-[color:var(--ink)] capitalize">
+                            {row.lesson_mode === "either"
+                              ? "Hybrid"
+                              : row.lesson_mode.replace("_", " ")}
+                          </div>
+                          <div className="text-muted-foreground text-[11px]">
+                            {row.district ? row.district : "All areas"}
+                          </div>
+                        </ConsoleTd>
 
-                          {/* #459 slice 8: read-only hours reconcile (§8.5). */}
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setReconcileTutorId(row.id)}
-                            aria-label={`Reconcile hours for ${row.tutor_code || row.display_name || "tutor"}`}
-                            className="h-8 w-8 text-muted-foreground hover:text-[color:var(--ink)]"
-                          >
-                            <Clock className="h-3.5 w-3.5" />
-                          </Button>
+                        <ConsoleTd
+                          align="numeric"
+                          className="font-semibold text-[color:var(--ink)]"
+                        >
+                          HK${row.hourly_rate}
+                          <span className="text-xs text-muted-foreground font-normal">/hr</span>
+                        </ConsoleTd>
 
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setDeletingId(row.id)}
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </ConsoleTd>
-                    </tr>
-                  ))}
+                        <ConsoleTd>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={row.is_published}
+                              disabled={togglePublishMutation.isPending}
+                              onCheckedChange={(checked) =>
+                                togglePublishMutation.mutate({ id: row.id, isPublished: checked })
+                              }
+                              aria-label={`${row.is_published ? "Unpublish" : "Publish"} ${
+                                row.tutor_code || "tutor"
+                              }`}
+                            />
+                            <span
+                              className={cn(
+                                "text-xs font-semibold",
+                                row.is_published
+                                  ? "text-emerald-700 dark:text-emerald-400"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {row.is_published ? "Published" : "Hidden"}
+                            </span>
+                          </div>
+                        </ConsoleTd>
+
+                        <ConsoleTd align="right">
+                          <div className="flex justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  aria-label={`Actions for ${tutorName}`}
+                                  className="h-8 w-8 text-muted-foreground hover:text-[color:var(--ink)]"
+                                >
+                                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-52">
+                                <DropdownMenuLabel className="text-xs font-medium">
+                                  {tutorName}
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {row.tutor_code ? (
+                                  <DropdownMenuItem asChild className="cursor-pointer text-xs">
+                                    <Link
+                                      to="/tutors/$tutorCode"
+                                      params={{ tutorCode: row.tutor_code }}
+                                      target="_blank"
+                                    >
+                                      <ExternalLink
+                                        className="mr-2 h-3.5 w-3.5 text-muted-foreground"
+                                        aria-hidden="true"
+                                      />
+                                      View profile
+                                      <span className="sr-only"> for {tutorName}</span>
+                                    </Link>
+                                  </DropdownMenuItem>
+                                ) : null}
+                                <DropdownMenuItem
+                                  onClick={() => setEditingTutor(row)}
+                                  className="cursor-pointer text-xs"
+                                >
+                                  <Pencil
+                                    className="mr-2 h-3.5 w-3.5 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                  Edit tutor
+                                  <span className="sr-only"> {tutorName}</span>
+                                </DropdownMenuItem>
+                                {/* #459 slice 8: read-only hours reconcile (§8.5). */}
+                                <DropdownMenuItem
+                                  onClick={() => setReconcileTutorId(row.id)}
+                                  className="cursor-pointer text-xs"
+                                >
+                                  <Clock
+                                    className="mr-2 h-3.5 w-3.5 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                  Reconcile hours
+                                  <span className="sr-only"> for {tutorName}</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() => setDeletingId(row.id)}
+                                  className="cursor-pointer text-xs text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                >
+                                  <Trash2 className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+                                  Delete tutor
+                                  <span className="sr-only"> {tutorName}</span>
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </ConsoleTd>
+                      </tr>
+                    );
+                  })}
                 </ConsoleTableBody>
               </ConsoleTable>
             </div>
@@ -1087,10 +1183,10 @@ function AdminTutors() {
       <AlertDialog open={Boolean(deletingId)} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Tutor Profile?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {deletingTutorName ?? "this tutor"}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this tutor? This action cannot be undone and will
-              remove this tutor from search, bookings, and public pages.
+              This permanently removes {deletingTutorName ?? "the tutor"} from search, bookings, and
+              the public profile pages. It cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -3,9 +3,28 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ExternalLink, FileText, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ExternalLink, FileText, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  ConsoleRowHeader,
+  ConsoleTable,
+  ConsoleTableBody,
+  ConsoleTableEmpty,
+  ConsoleTableHead,
+  ConsoleTableSkeletonRows,
+  ConsoleTd,
+  ConsoleTh,
+} from "@/components/ui/console-table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -13,8 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/features/auth/useAuth";
 import {
   fetchCredentialEditQueue,
@@ -92,10 +110,12 @@ function AdminGrades() {
   const credEvidenceUrlFn = useServerFn(getCredentialEvidenceUrl);
   const credReviewFn = useServerFn(reviewCredentialEdit);
 
-  const [rejections, setRejections] = useState<
-    Record<string, { reason: GradeRejectionReason | ""; note: string }>
-  >({});
-  const [credReasons, setCredReasons] = useState<Record<string, string>>({});
+  /** The rejection form is rare, so it opens only for the row the staff member is rejecting. */
+  const [rejectingGrade, setRejectingGrade] = useState<GradeQueueRow | null>(null);
+  const [gradeReason, setGradeReason] = useState<GradeRejectionReason | "">("");
+  const [gradeNote, setGradeNote] = useState("");
+  const [rejectingCred, setRejectingCred] = useState<CredentialEditQueueRow | null>(null);
+  const [credReason, setCredReason] = useState("");
 
   useEffect(() => {
     if (!loading && !hasAnyRole(["admin", "super_admin"])) {
@@ -124,11 +144,9 @@ function AdminGrades() {
           ? "Grade approved, the Verified badge updates on the tutor's card."
           : "Grade rejected, the tutor has been notified in app.",
       );
-      setRejections((previous) => {
-        const next = { ...previous };
-        delete next[variables.gradeId];
-        return next;
-      });
+      setRejectingGrade(null);
+      setGradeReason("");
+      setGradeNote("");
       await queryClient.invalidateQueries({ queryKey: ["admin", "grade-queue"] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -150,12 +168,16 @@ function AdminGrades() {
   });
 
   const credReview = useMutation({
-    mutationFn: async (input: { editId: string; decision: "approve" | "reject" }) => {
+    mutationFn: async (input: {
+      editId: string;
+      decision: "approve" | "reject";
+      staffReason?: string;
+    }) => {
       await credReviewFn({
         data: {
           editId: input.editId,
           decision: input.decision,
-          staffReason: credReasons[input.editId] || undefined,
+          staffReason: input.staffReason || undefined,
         },
       });
     },
@@ -165,11 +187,8 @@ function AdminGrades() {
           ? "Credential approved, the card now shows the new value."
           : "Credential rejected, the old value stays public and the tutor has been notified in app.",
       );
-      setCredReasons((previous) => {
-        const next = { ...previous };
-        delete next[variables.editId];
-        return next;
-      });
+      setRejectingCred(null);
+      setCredReason("");
       await queryClient.invalidateQueries({ queryKey: ["admin", "credential-edit-queue"] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -191,6 +210,18 @@ function AdminGrades() {
   }
 
   const rows = queueQuery.data ?? [];
+  const credRows = credQueueQuery.data ?? [];
+
+  const closeGradeReject = () => {
+    setRejectingGrade(null);
+    setGradeReason("");
+    setGradeNote("");
+  };
+
+  const closeCredReject = () => {
+    setRejectingCred(null);
+    setCredReason("");
+  };
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 p-4 md:p-6">
@@ -221,139 +252,98 @@ function AdminGrades() {
         </Button>
       </div>
 
-      {queueQuery.isLoading ? (
-        <Skeleton className="h-40 rounded-xl" />
-      ) : rows.length === 0 ? (
-        <p className="rounded-xl border border-border bg-[color:var(--surface-subtle)] px-4 py-8 text-center text-sm text-muted-foreground">
-          No pending grades. New slips submitted by tutors appear here, oldest first.
-        </p>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-[color:var(--surface-subtle)] text-left text-xs font-medium text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5">Tutor code</th>
-                <th className="px-3 py-2.5">Grade text</th>
-                <th className="px-3 py-2.5">File</th>
-                <th className="px-3 py-2.5">Submitted</th>
-                <th className="px-3 py-2.5">Actions</th>
+      <ConsoleTable label="Grade review queue" minTableWidth="720px">
+        <ConsoleTableHead>
+          <tr>
+            <ConsoleTh>Tutor</ConsoleTh>
+            <ConsoleTh>Grade</ConsoleTh>
+            <ConsoleTh>Submitted</ConsoleTh>
+            <ConsoleTh align="right">Actions</ConsoleTh>
+          </tr>
+        </ConsoleTableHead>
+        <ConsoleTableBody>
+          {queueQuery.isLoading ? (
+            <ConsoleTableSkeletonRows columns={4} rows={4} />
+          ) : queueQuery.isError ? (
+            <QueueErrorRow
+              colSpan={4}
+              title="Grade queue"
+              retrying={queueQuery.isFetching}
+              onRetry={() => void queueQuery.refetch()}
+            />
+          ) : rows.length === 0 ? (
+            <ConsoleTableEmpty
+              colSpan={4}
+              icon={FileText}
+              title="No pending grades"
+              description="New slips submitted by tutors appear here, oldest first."
+            />
+          ) : (
+            rows.map((row) => (
+              <tr key={row.id} className="align-top">
+                <ConsoleRowHeader>
+                  {row.tutor_code ? (
+                    <a
+                      href={`/tutors/${row.tutor_code}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[color:var(--brand-link)] hover:underline"
+                    >
+                      {row.tutor_code}
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    "—"
+                  )}
+                </ConsoleRowHeader>
+                <ConsoleTd>
+                  <p className="text-[color:var(--ink)]">{row.grade_label}</p>
+                  {row.has_file ? (
+                    <button
+                      type="button"
+                      onClick={() => void openSlip(row)}
+                      className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs text-[color:var(--brand-link)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] focus-visible:ring-offset-2"
+                    >
+                      <FileText className="h-3 w-3" aria-hidden="true" />
+                      View slip
+                    </button>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">No slip uploaded</p>
+                  )}
+                </ConsoleTd>
+                <ConsoleTd className="whitespace-nowrap text-xs text-muted-foreground">
+                  {formatSubmittedAt(row.submitted_at)}
+                </ConsoleTd>
+                <ConsoleTd align="right">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={review.isPending}
+                      onClick={() => review.mutate({ gradeId: row.id, decision: "approve" })}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={review.isPending}
+                      onClick={() => {
+                        setGradeReason("");
+                        setGradeNote("");
+                        setRejectingGrade(row);
+                      }}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                </ConsoleTd>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const rejection = rejections[row.id] ?? { reason: "" as const, note: "" };
-                return (
-                  <tr key={row.id} className="border-t border-border align-top">
-                    <td className="px-3 py-3 font-semibold text-[color:var(--ink)]">
-                      {row.tutor_code ? (
-                        <a
-                          href={`/tutors/${row.tutor_code}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[color:var(--brand-link)] hover:underline"
-                        >
-                          {row.tutor_code}
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="max-w-xs px-3 py-3 text-[color:var(--ink)]">
-                      {row.grade_label}
-                    </td>
-                    <td className="px-3 py-3">
-                      {row.has_file ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => void openSlip(row)}
-                        >
-                          <FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                          View slip
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">No slip uploaded</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
-                      {formatSubmittedAt(row.submitted_at)}
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex flex-col gap-2">
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={review.isPending}
-                            onClick={() => review.mutate({ gradeId: row.id, decision: "approve" })}
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={review.isPending || !rejection.reason}
-                            onClick={() =>
-                              review.mutate({
-                                gradeId: row.id,
-                                decision: "reject",
-                                reason: rejection.reason || undefined,
-                                note: rejection.note.trim() || undefined,
-                              })
-                            }
-                          >
-                            Reject
-                          </Button>
-                        </div>
-                        <div className="min-w-[14rem] space-y-1.5">
-                          <Select
-                            value={rejection.reason}
-                            onValueChange={(value) =>
-                              setRejections((previous) => ({
-                                ...previous,
-                                [row.id]: {
-                                  reason: value as GradeRejectionReason,
-                                  note: rejection.note,
-                                },
-                              }))
-                            }
-                          >
-                            <SelectTrigger aria-label="Rejection reason" className="h-8 text-xs">
-                              <SelectValue placeholder="Rejection reason (required)" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {GRADE_REJECTION_REASONS.map((reason) => (
-                                <SelectItem key={reason} value={reason}>
-                                  {REASON_LABELS[reason]}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <Input
-                            value={rejection.note}
-                            placeholder="Optional note"
-                            className="h-8 text-xs"
-                            maxLength={500}
-                            onChange={(event) =>
-                              setRejections((previous) => ({
-                                ...previous,
-                                [row.id]: { reason: rejection.reason, note: event.target.value },
-                              }))
-                            }
-                          />
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            ))
+          )}
+        </ConsoleTableBody>
+      </ConsoleTable>
 
       {/* Issue #284: document-backed credential changes from verified tutors. */}
       <div className="space-y-3">
@@ -364,117 +354,105 @@ function AdminGrades() {
             stays public until you approve; rejecting requires a reason and keeps it.
           </p>
         </div>
-        {credQueueQuery.isLoading ? (
-          <Skeleton className="h-32 rounded-xl" />
-        ) : (credQueueQuery.data ?? []).length === 0 ? (
-          <p className="rounded-xl border border-border bg-[color:var(--surface-subtle)] px-4 py-6 text-center text-sm text-muted-foreground">
-            No pending credential edits. Requests from verified tutors appear here, oldest first.
-          </p>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-border">
-            <table className="w-full text-sm">
-              <thead className="bg-[color:var(--surface-subtle)] text-left text-xs font-medium text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2.5">Tutor</th>
-                  <th className="px-3 py-2.5">Field</th>
-                  <th className="px-3 py-2.5">Current (public)</th>
-                  <th className="px-3 py-2.5">Requested</th>
-                  <th className="px-3 py-2.5">Evidence</th>
-                  <th className="px-3 py-2.5">Submitted</th>
-                  <th className="px-3 py-2.5">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(credQueueQuery.data ?? []).map((row) => {
-                  const fieldLabel = isCredentialEditField(row.field)
-                    ? (CRED_FIELD_LABELS[row.field] ?? row.field)
-                    : row.field;
-                  const reason = credReasons[row.id] ?? "";
-                  return (
-                    <tr key={row.id} className="border-t border-border align-top">
-                      <td className="px-3 py-3 font-semibold text-[color:var(--ink)]">
-                        {row.tutor_code ? (
-                          <a
-                            href={`/tutors/${row.tutor_code}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[color:var(--brand-link)] hover:underline"
-                          >
-                            {row.tutor_code}
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
-                        ) : (
-                          (row.tutor_name ?? "—")
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-[color:var(--ink)]">{fieldLabel}</td>
-                      <td className="max-w-[10rem] px-3 py-3 text-xs text-muted-foreground">
-                        {valueSnapshotToText(row.old_value) || "—"}
-                      </td>
-                      <td className="max-w-[10rem] px-3 py-3 text-xs font-medium text-[color:var(--ink)]">
-                        {valueSnapshotToText(row.new_value) || "—"}
-                      </td>
-                      <td className="px-3 py-3">
+        <ConsoleTable label="Credential edit requests" minTableWidth="860px">
+          <ConsoleTableHead>
+            <tr>
+              <ConsoleTh>Tutor</ConsoleTh>
+              <ConsoleTh>Field</ConsoleTh>
+              <ConsoleTh>Change</ConsoleTh>
+              <ConsoleTh>Submitted</ConsoleTh>
+              <ConsoleTh align="right">Actions</ConsoleTh>
+            </tr>
+          </ConsoleTableHead>
+          <ConsoleTableBody>
+            {credQueueQuery.isLoading ? (
+              <ConsoleTableSkeletonRows columns={5} rows={4} />
+            ) : credQueueQuery.isError ? (
+              <QueueErrorRow
+                colSpan={5}
+                title="Credential edits"
+                retrying={credQueueQuery.isFetching}
+                onRetry={() => void credQueueQuery.refetch()}
+              />
+            ) : credRows.length === 0 ? (
+              <ConsoleTableEmpty
+                colSpan={5}
+                icon={ShieldCheck}
+                title="No pending credential edits"
+                description="Requests from verified tutors appear here, oldest first."
+              />
+            ) : (
+              credRows.map((row) => {
+                const fieldLabel = isCredentialEditField(row.field)
+                  ? (CRED_FIELD_LABELS[row.field] ?? row.field)
+                  : row.field;
+                return (
+                  <tr key={row.id} className="align-top">
+                    <ConsoleRowHeader>
+                      {row.tutor_code ? (
+                        <a
+                          href={`/tutors/${row.tutor_code}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-[color:var(--brand-link)] hover:underline"
+                        >
+                          {row.tutor_code}
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        (row.tutor_name ?? "—")
+                      )}
+                    </ConsoleRowHeader>
+                    <ConsoleTd>
+                      <p className="text-[color:var(--ink)]">{fieldLabel}</p>
+                      <button
+                        type="button"
+                        onClick={() => void openEvidence(row)}
+                        className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs text-[color:var(--brand-link)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] focus-visible:ring-offset-2"
+                      >
+                        <FileText className="h-3 w-3" aria-hidden="true" />
+                        View document
+                      </button>
+                    </ConsoleTd>
+                    <ConsoleTd>
+                      <CredentialChange
+                        current={valueSnapshotToText(row.old_value) || "—"}
+                        requested={valueSnapshotToText(row.new_value) || "—"}
+                      />
+                    </ConsoleTd>
+                    <ConsoleTd className="whitespace-nowrap text-xs text-muted-foreground">
+                      {formatSubmittedAt(row.created_at)}
+                    </ConsoleTd>
+                    <ConsoleTd align="right">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         <Button
                           type="button"
-                          variant="outline"
                           size="sm"
-                          onClick={() => void openEvidence(row)}
+                          disabled={credReview.isPending}
+                          onClick={() => credReview.mutate({ editId: row.id, decision: "approve" })}
                         >
-                          <FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                          View
+                          Approve
                         </Button>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
-                        {formatSubmittedAt(row.created_at)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex flex-col gap-2">
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={credReview.isPending}
-                              onClick={() =>
-                                credReview.mutate({ editId: row.id, decision: "approve" })
-                              }
-                            >
-                              Approve
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              disabled={credReview.isPending || !reason.trim()}
-                              onClick={() =>
-                                credReview.mutate({ editId: row.id, decision: "reject" })
-                              }
-                            >
-                              Reject
-                            </Button>
-                          </div>
-                          <Input
-                            value={reason}
-                            placeholder="Rejection reason (required)"
-                            aria-label="Credential rejection reason"
-                            className="h-8 text-xs"
-                            maxLength={500}
-                            onChange={(event) =>
-                              setCredReasons((previous) => ({
-                                ...previous,
-                                [row.id]: event.target.value,
-                              }))
-                            }
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={credReview.isPending}
+                          onClick={() => {
+                            setCredReason("");
+                            setRejectingCred(row);
+                          }}
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    </ConsoleTd>
+                  </tr>
+                );
+              })
+            )}
+          </ConsoleTableBody>
+        </ConsoleTable>
       </div>
 
       {/* Issue #794 §2.6: desk verification of case progress evidence (Report Card
@@ -484,12 +462,202 @@ function AdminGrades() {
       {/* Issue #794 §2.3 (AC-560-3): proof-of-need review for the pro-bono rate. */}
       <NeedVerificationQueue />
 
+      <Dialog
+        open={rejectingGrade !== null}
+        onOpenChange={(open) => {
+          if (!open) closeGradeReject();
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject this grade?</DialogTitle>
+            <DialogDescription>
+              {rejectingGrade
+                ? `${rejectingGrade.grade_label} from ${rejectingGrade.tutor_code ?? "a tutor"} stays off the public card, and the tutor is notified in app.`
+                : "The grade stays off the public card, and the tutor is notified in app."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="grade-reject-reason">Reason (required)</Label>
+              <Select
+                value={gradeReason}
+                onValueChange={(value) => setGradeReason(value as GradeRejectionReason)}
+              >
+                <SelectTrigger id="grade-reject-reason">
+                  <SelectValue placeholder="Choose a reason" />
+                </SelectTrigger>
+                <SelectContent>
+                  {GRADE_REJECTION_REASONS.map((reason) => (
+                    <SelectItem key={reason} value={reason}>
+                      {REASON_LABELS[reason]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="grade-reject-note">Note (optional)</Label>
+              <Textarea
+                id="grade-reject-note"
+                rows={3}
+                maxLength={500}
+                value={gradeNote}
+                placeholder="What the tutor should resubmit"
+                onChange={(event) => setGradeNote(event.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={closeGradeReject}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={review.isPending || !gradeReason}
+              onClick={() => {
+                if (!rejectingGrade) return;
+                review.mutate({
+                  gradeId: rejectingGrade.id,
+                  decision: "reject",
+                  reason: gradeReason || undefined,
+                  note: gradeNote.trim() || undefined,
+                });
+              }}
+            >
+              {review.isPending ? "Rejecting" : "Reject grade"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={rejectingCred !== null}
+        onOpenChange={(open) => {
+          if (!open) closeCredReject();
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject this credential change?</DialogTitle>
+            <DialogDescription>
+              {rejectingCred
+                ? `${rejectingCred.tutor_code ?? "This tutor"}'s current value stays public, and the tutor is notified in app.`
+                : "The current value stays public, and the tutor is notified in app."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="credential-reject-reason">Reason (required)</Label>
+            <Textarea
+              id="credential-reject-reason"
+              rows={3}
+              maxLength={500}
+              value={credReason}
+              placeholder="Why the document does not support this change"
+              onChange={(event) => setCredReason(event.target.value)}
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={closeCredReject}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={credReview.isPending || !credReason.trim()}
+              onClick={() => {
+                if (!rejectingCred) return;
+                credReview.mutate({
+                  editId: rejectingCred.id,
+                  decision: "reject",
+                  staffReason: credReason.trim(),
+                });
+              }}
+            >
+              {credReview.isPending ? "Rejecting" : "Reject change"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <p className="text-[11px] leading-5 text-muted-foreground">
         Queue sorts by submitted time, oldest first. Reject requires a reason from the fixed list;
         the tutor gets one in-app notice either way, no WhatsApp, no email. Approving or rejecting
         one grade never changes any other approved grade. Credential edits are free-text rejected
         with a required reason; approving one swaps that field only.
       </p>
+    </div>
+  );
+}
+
+/**
+ * An outage must never read as "nothing to do", so a failed fetch gets a
+ * destructive, left-aligned panel with a retry, not the muted empty state.
+ */
+function QueueErrorRow({
+  colSpan,
+  title,
+  retrying,
+  onRetry,
+}: {
+  colSpan: number;
+  title: string;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-5 py-10">
+        <div className="flex max-w-md flex-col items-start gap-1.5 text-left">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            {title} did not load.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The fetch failed, so this is not an empty queue. Nothing was changed.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            disabled={retrying}
+            onClick={onRetry}
+          >
+            {retrying ? "Retrying" : "Try again"}
+          </Button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * The before to after comparison is the reason staff open this queue, so the
+ * requested value is primary and the live value sits under it. Long free-text
+ * fields keep both values but switch to labelled lines instead of a run-on.
+ */
+function CredentialChange({ current, requested }: { current: string; requested: string }) {
+  if (requested.length <= 60 && current.length <= 60) {
+    return (
+      <div className="max-w-[18rem] space-y-0.5">
+        <p className="break-words text-xs font-medium text-[color:var(--ink)]">{requested}</p>
+        <p className="break-words text-xs text-muted-foreground">Now {current}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-[20rem] space-y-1.5">
+      <div>
+        <p className="text-[11px] text-muted-foreground">Requested</p>
+        <p className="break-words text-xs font-medium text-[color:var(--ink)]">{requested}</p>
+      </div>
+      <div>
+        <p className="text-[11px] text-muted-foreground">Now</p>
+        <p className="break-words text-xs text-muted-foreground">{current}</p>
+      </div>
     </div>
   );
 }

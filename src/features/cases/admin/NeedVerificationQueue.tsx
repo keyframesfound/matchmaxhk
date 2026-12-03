@@ -1,11 +1,20 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText } from "lucide-react";
+import { AlertTriangle, BadgeCheck, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  ConsoleRowHeader,
+  ConsoleTable,
+  ConsoleTableBody,
+  ConsoleTableEmpty,
+  ConsoleTableHead,
+  ConsoleTableSkeletonRows,
+  ConsoleTd,
+  ConsoleTh,
+} from "@/components/ui/console-table";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   decideNeedVerification,
   listNeedVerificationQueue,
@@ -49,9 +58,13 @@ function decideErrorMessage(error: unknown): string {
  * proof document; staff approve or reject it here and the document is destroyed
  * on the decision. The queue only ever hands out a 10-minute signed URL, never
  * the stored object key, so there is no path to render as a link.
+ *
+ * The reject note only exists while a rejection is being composed: the resting
+ * row keeps Approve and Reject visible and nothing else.
  */
 export function NeedVerificationQueue() {
   const queryClient = useQueryClient();
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const queueQuery = useQuery({
@@ -83,6 +96,7 @@ export function NeedVerificationQueue() {
         delete next[variables.id];
         return next;
       });
+      setRejectingId((current) => (current === variables.id ? null : current));
       await queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
     },
     onError: (error: unknown) => toast.error(decideErrorMessage(error)),
@@ -101,143 +115,208 @@ export function NeedVerificationQueue() {
           through a link that expires in 10 minutes.
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          The document is deleted when the decision is saved.
+          A verified pass covers every child on the account. The document is deleted when the
+          decision is saved.
         </p>
       </div>
 
-      {queueQuery.isLoading ? (
-        <div className="overflow-hidden rounded-xl border border-border" aria-busy="true">
-          <div className="h-9 border-b border-border bg-[color:var(--surface-subtle)]" />
-          <div className="divide-y divide-border">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex items-start gap-3 px-3 py-3" aria-hidden="true">
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-3.5 w-40" />
-                  <Skeleton className="h-3 w-56" />
-                </div>
-                <Skeleton className="mt-0.5 h-4 w-4 rounded-sm" />
-                <Skeleton className="mt-0.5 h-3 w-24" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-8 w-20 rounded-xl" />
-                  <Skeleton className="h-8 w-20 rounded-xl" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="rounded-xl border border-border bg-[color:var(--surface-subtle)] px-4 py-6 text-center text-sm text-muted-foreground">
-          Nothing waiting for review.
-        </p>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-[color:var(--surface-subtle)] text-left text-xs font-medium text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5">Proof</th>
-                <th className="px-3 py-2.5">Document</th>
-                <th className="px-3 py-2.5">Submitted</th>
-                <th className="px-3 py-2.5">Decision</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const label = PROOF_LABELS[row.proofKind];
-                const ref = row.id.slice(0, 8);
-                const note = notes[row.id] ?? "";
-                return (
-                  <tr key={row.id} className="border-t border-border align-top">
-                    <td className="max-w-xs px-3 py-3">
+      <ConsoleTable
+        label="Access and pro-bono verification queue"
+        minTableWidth="640px"
+        aria-busy={queueQuery.isLoading || undefined}
+      >
+        <ConsoleTableHead>
+          <tr>
+            <ConsoleTh>Proof</ConsoleTh>
+            <ConsoleTh>Submitted</ConsoleTh>
+            <ConsoleTh align="right">Decision</ConsoleTh>
+          </tr>
+        </ConsoleTableHead>
+        <ConsoleTableBody>
+          {queueQuery.isLoading ? (
+            <ConsoleTableSkeletonRows columns={3} />
+          ) : queueQuery.isError ? (
+            <QueueErrorRow
+              colSpan={3}
+              title="Access and pro-bono verifications"
+              retrying={queueQuery.isFetching}
+              onRetry={() => void queueQuery.refetch()}
+            />
+          ) : rows.length === 0 ? (
+            <ConsoleTableEmpty
+              colSpan={3}
+              icon={BadgeCheck}
+              title="No verifications waiting"
+              description="A proof of need appears here with its proof type, the family's context note and a link to the document."
+            />
+          ) : (
+            rows.map((row) => {
+              const label = PROOF_LABELS[row.proofKind];
+              const ref = row.id.slice(0, 8);
+              const note = notes[row.id] ?? "";
+              const composingRejection = rejectingId === row.id;
+              return (
+                <Fragment key={row.id}>
+                  <tr className="align-top">
+                    <ConsoleRowHeader className="max-w-xs align-top">
                       <p className="font-semibold text-[color:var(--ink)]">{label}</p>
                       {row.contextNote ? (
                         <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
                           {row.contextNote}
                         </p>
                       ) : null}
-                    </td>
-                    <td className="px-3 py-3">
                       {row.fileUrl ? (
                         <a
                           href={row.fileUrl}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[color:var(--brand-link)] hover:underline"
+                          className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[color:var(--brand-link)] hover:underline"
                         >
                           <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                           Open document
                         </a>
                       ) : (
-                        <span className="text-xs text-muted-foreground">No document</span>
+                        <p className="mt-1.5 text-xs text-muted-foreground">No document</p>
                       )}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
+                    </ConsoleRowHeader>
+                    <ConsoleTd className="whitespace-nowrap align-top text-xs text-muted-foreground">
                       {formatSubmittedAt(row.createdAt)}
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex min-w-[16rem] flex-col gap-2">
-                        <Input
-                          value={note}
-                          placeholder="Reviewer note (optional)"
-                          aria-label={`Reviewer note for ${label} submission ${ref}`}
-                          className="h-8 text-xs"
-                          maxLength={500}
-                          onChange={(event) =>
-                            setNotes((previous) => ({
-                              ...previous,
-                              [row.id]: event.target.value,
-                            }))
+                    </ConsoleTd>
+                    <ConsoleTd align="right" className="align-top">
+                      <div className="flex justify-end gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="solid"
+                          color="blue"
+                          disabled={decide.isPending}
+                          aria-label={`Approve ${label} submission ${ref}`}
+                          onClick={() => decide.mutate({ id: row.id, decision: "approve" })}
+                        >
+                          Approve
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={decide.isPending}
+                          aria-expanded={composingRejection}
+                          aria-controls={composingRejection ? `reject-note-${row.id}` : undefined}
+                          aria-label={`Reject ${label} submission ${ref}`}
+                          onClick={() =>
+                            setRejectingId((current) => (current === row.id ? null : row.id))
                           }
-                        />
-                        {/* #794 §2.3: the pass is account-level by design, so it
-                            already covers every child of the household. The
-                            optional per-child cascade this AC described would
-                            need child-scoped rows; showing a checkbox that
-                            changes nothing would be worse than saying so. */}
-                        <p className="text-xs text-muted-foreground">
-                          A verified pass covers every child on this account.
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={decide.isPending}
-                            aria-label={`Approve ${label} submission ${ref}`}
-                            onClick={() =>
-                              decide.mutate({
-                                id: row.id,
-                                decision: "approve",
-                                note: note.trim() || undefined,
-                              })
-                            }
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={decide.isPending}
-                            aria-label={`Reject ${label} submission ${ref}`}
-                            onClick={() =>
-                              decide.mutate({
-                                id: row.id,
-                                decision: "reject",
-                                note: note.trim() || undefined,
-                              })
-                            }
-                          >
-                            Reject
-                          </Button>
-                        </div>
+                        >
+                          Reject
+                        </Button>
                       </div>
-                    </td>
+                    </ConsoleTd>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                  {composingRejection ? (
+                    <tr id={`reject-note-${row.id}`}>
+                      <td colSpan={3} className="px-5 pb-5 pt-0">
+                        <form
+                          className="flex max-w-xl flex-col gap-2"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            decide.mutate({
+                              id: row.id,
+                              decision: "reject",
+                              note: note.trim() || undefined,
+                            });
+                          }}
+                        >
+                          <p className="text-xs font-semibold text-[color:var(--ink)]">
+                            Reject this submission
+                          </p>
+                          <Input
+                            value={note}
+                            placeholder="Reason (optional)"
+                            aria-label={`Reviewer note for ${label} submission ${ref}`}
+                            className="h-9 text-xs"
+                            maxLength={500}
+                            onChange={(event) =>
+                              setNotes((previous) => ({
+                                ...previous,
+                                [row.id]: event.target.value,
+                              }))
+                            }
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Optional. Saved with the decision as a staff note.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="submit"
+                              size="sm"
+                              variant="solid"
+                              color="destructive"
+                              disabled={decide.isPending}
+                            >
+                              Reject submission
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={decide.isPending}
+                              onClick={() => setRejectingId(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })
+          )}
+        </ConsoleTableBody>
+      </ConsoleTable>
     </div>
+  );
+}
+
+/**
+ * An outage must never read as "nothing to do", so load failures get a
+ * destructive, left-aligned row with a retry, not the muted empty state.
+ */
+function QueueErrorRow({
+  colSpan,
+  title,
+  retrying,
+  onRetry,
+}: {
+  colSpan: number;
+  title: string;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-5 py-10">
+        <div className="flex max-w-md flex-col items-start gap-1.5 text-left">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            {title} did not load.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The fetch failed, so this is not an empty queue. Nothing was changed.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            disabled={retrying}
+            onClick={onRetry}
+          >
+            {retrying ? "Retrying" : "Try again"}
+          </Button>
+        </div>
+      </td>
+    </tr>
   );
 }

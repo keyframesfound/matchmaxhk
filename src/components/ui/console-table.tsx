@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,29 +14,49 @@ interface ConsoleTableProps extends React.HTMLAttributes<HTMLDivElement> {
   density?: ConsoleTableDensity;
   tableClassName?: string;
   minTableWidth?: string;
+  label?: string;
+  caption?: React.ReactNode;
+  scrollRegion?: boolean;
 }
 
 export function ConsoleTable({
   density = "comfortable",
   tableClassName,
   minTableWidth,
+  label,
+  caption,
+  scrollRegion = true,
   className,
   children,
+  "aria-label": ariaLabel,
   ...props
 }: ConsoleTableProps) {
+  const accessibleName = label ?? ariaLabel;
+
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border border-[color:var(--ink)]/10 bg-[color:var(--surface)]",
+        "overflow-hidden rounded-xl border border-[color:var(--ink)]/10 bg-[color:var(--surface)]",
         className,
       )}
       {...props}
     >
-      <div className="overflow-x-auto">
+      <div
+        className={cn(
+          "relative overflow-x-auto",
+          scrollRegion &&
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] focus-visible:ring-offset-2",
+        )}
+        tabIndex={scrollRegion ? 0 : undefined}
+        role={scrollRegion && accessibleName ? "region" : undefined}
+        aria-label={scrollRegion && accessibleName ? accessibleName : undefined}
+      >
         <table
+          aria-label={accessibleName}
           className={cn("w-full text-sm", tableClassName)}
           style={minTableWidth ? { minWidth: minTableWidth } : undefined}
         >
+          {caption ? <caption className="sr-only">{caption}</caption> : null}
           <DensityContext.Provider value={density}>{children}</DensityContext.Provider>
         </table>
       </div>
@@ -55,7 +76,7 @@ export function ConsoleTableHead({
   return (
     <thead
       className={cn(
-        "border-b border-[color:var(--ink)]/10 bg-[color:var(--surface-subtle)]/60 text-left text-xs font-medium text-[color:var(--ink)]/60",
+        "border-b border-[color:var(--ink)]/10 bg-[color:var(--surface-subtle)]/60 text-left text-xs font-medium text-[color:var(--muted-foreground)]",
         className,
       )}
       {...props}
@@ -70,7 +91,7 @@ export function ConsoleTableBody({
   return (
     <tbody
       className={cn(
-        "divide-y divide-[color:var(--ink)]/[0.07] [&_tr]:transition-colors [&_tr]:hover:bg-[color:var(--foreground)]/[0.03] motion-reduce:[&_tr]:transition-none",
+        "divide-y divide-[color:var(--ink)]/10 [&_tr]:transition-colors [&_tr]:hover:bg-[color:var(--foreground)]/[0.03] motion-reduce:[&_tr]:transition-none",
         className,
       )}
       {...props}
@@ -80,27 +101,76 @@ export function ConsoleTableBody({
 
 interface ConsoleThProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
   align?: "left" | "right";
+  sort?: "ascending" | "descending" | "none";
 }
 
-export function ConsoleTh({ align = "left", className, ...props }: ConsoleThProps) {
+export function ConsoleTh({
+  align = "left",
+  sort,
+  scope = "col",
+  className,
+  children,
+  ...props
+}: ConsoleThProps) {
   const density = React.useContext(DensityContext);
+  const showIndicator = sort === "ascending" || sort === "descending";
+
   return (
     <th
+      scope={scope}
+      aria-sort={sort}
       className={cn(cellPadding[density].th, align === "right" && "text-right", className)}
       {...props}
-    />
+    >
+      {showIndicator ? (
+        <span className="inline-flex items-center gap-1">
+          {children}
+          {sort === "ascending" ? (
+            <ChevronUp aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <ChevronDown aria-hidden className="h-3.5 w-3.5 shrink-0" />
+          )}
+        </span>
+      ) : (
+        children
+      )}
+    </th>
   );
 }
 
-interface ConsoleTdProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
-  align?: "left" | "right";
+interface ConsoleTdProps extends Omit<React.TdHTMLAttributes<HTMLTableCellElement>, "align"> {
+  align?: "left" | "right" | "numeric";
 }
 
 export function ConsoleTd({ align = "left", className, ...props }: ConsoleTdProps) {
   const density = React.useContext(DensityContext);
   return (
     <td
-      className={cn(cellPadding[density].td, align === "right" && "text-right", className)}
+      className={cn(
+        cellPadding[density].td,
+        align === "right" && "text-right",
+        align === "numeric" && "text-right tabular-nums",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function ConsoleRowHeader({
+  className,
+  scope = "row",
+  ...props
+}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+  const density = React.useContext(DensityContext);
+  return (
+    <th
+      scope={scope}
+      className={cn(
+        cellPadding[density].td,
+        "text-left font-normal text-[color:var(--foreground)]",
+        className,
+      )}
       {...props}
     />
   );

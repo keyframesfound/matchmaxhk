@@ -1,12 +1,21 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FileText } from "lucide-react";
+import { AlertTriangle, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  ConsoleRowHeader,
+  ConsoleTable,
+  ConsoleTableBody,
+  ConsoleTableEmpty,
+  ConsoleTableHead,
+  ConsoleTableSkeletonRows,
+  ConsoleTd,
+  ConsoleTh,
+} from "@/components/ui/console-table";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   getProgressProofUrl,
   listProgressProofQueue,
@@ -45,9 +54,13 @@ function reviewErrorMessage(error: unknown): string {
  * reject it here and the document is destroyed either way. The queue never
  * carries the stored object key — each document opens through a 10-minute
  * signed link — and an upload never publishes a checkpoint on its own.
+ *
+ * The reject note only exists while a rejection is being composed: the resting
+ * row keeps Approve and Reject visible and nothing else.
  */
 export function ProgressEvidenceQueue() {
   const queryClient = useQueryClient();
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const queueFn = useServerFn(listProgressProofQueue);
@@ -77,6 +90,7 @@ export function ProgressEvidenceQueue() {
         delete next[variables.checkpointId];
         return next;
       });
+      setRejectingId((current) => (current === variables.checkpointId ? null : current));
       await queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
     },
     onError: (error: unknown) => toast.error(reviewErrorMessage(error)),
@@ -107,138 +121,226 @@ export function ProgressEvidenceQueue() {
         </p>
       </div>
 
-      {queueQuery.isLoading ? (
-        <div className="overflow-hidden rounded-xl border border-border" aria-busy="true">
-          <div className="h-9 border-b border-border bg-[color:var(--surface-subtle)]" />
-          <div className="divide-y divide-border">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex items-start gap-3 px-3 py-3" aria-hidden="true">
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-3.5 w-40" />
-                  <Skeleton className="h-3 w-56" />
-                </div>
-                <Skeleton className="mt-0.5 h-4 w-4 rounded-sm" />
-                <Skeleton className="mt-0.5 h-3 w-24" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-8 w-20 rounded-xl" />
-                  <Skeleton className="h-8 w-20 rounded-xl" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : rows.length === 0 ? (
-        <p className="rounded-xl border border-border bg-[color:var(--surface-subtle)] px-4 py-6 text-center text-sm text-muted-foreground">
-          Nothing waiting for review.
-        </p>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-[color:var(--surface-subtle)] text-left text-xs font-medium text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5">Case</th>
-                <th className="px-3 py-2.5">Checkpoint</th>
-                <th className="px-3 py-2.5">Author</th>
-                <th className="px-3 py-2.5">Age</th>
-                <th className="px-3 py-2.5">Document</th>
-                <th className="px-3 py-2.5">Decision</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const assessment = ASSESSMENT_LABELS[row.assessmentType] ?? row.assessmentType;
-                const author = AUTHOR_LABELS[row.authorSide];
-                const ref = row.checkpointId.slice(0, 8);
-                const note = notes[row.checkpointId] ?? "";
-                return (
-                  <tr key={row.checkpointId} className="border-t border-border align-top">
-                    <td className="px-3 py-3 font-semibold text-[color:var(--ink)]">
+      <ConsoleTable
+        label="Progress evidence queue"
+        minTableWidth="820px"
+        aria-busy={queueQuery.isLoading || undefined}
+      >
+        <ConsoleTableHead>
+          <tr>
+            <ConsoleTh>Case</ConsoleTh>
+            <ConsoleTh>Checkpoint</ConsoleTh>
+            <ConsoleTh>Author</ConsoleTh>
+            <ConsoleTh align="right">Age</ConsoleTh>
+            <ConsoleTh align="right">Decision</ConsoleTh>
+          </tr>
+        </ConsoleTableHead>
+        <ConsoleTableBody>
+          {queueQuery.isLoading ? (
+            <ConsoleTableSkeletonRows columns={5} />
+          ) : queueQuery.isError ? (
+            <QueueErrorRow
+              colSpan={5}
+              title="Progress evidence"
+              retrying={queueQuery.isFetching}
+              onRetry={() => void queueQuery.refetch()}
+            />
+          ) : rows.length === 0 ? (
+            <ConsoleTableEmpty
+              colSpan={5}
+              icon={FileText}
+              title="No progress evidence waiting"
+              description="Report cards and result slips attached to a progress checkpoint appear here."
+            />
+          ) : (
+            rows.map((row) => {
+              const assessment = ASSESSMENT_LABELS[row.assessmentType] ?? row.assessmentType;
+              const author = AUTHOR_LABELS[row.authorSide];
+              const ref = row.checkpointId.slice(0, 8);
+              const note = notes[row.checkpointId] ?? "";
+              const composingRejection = rejectingId === row.checkpointId;
+              return (
+                <Fragment key={row.checkpointId}>
+                  <tr className="align-top">
+                    <ConsoleRowHeader className="whitespace-nowrap align-top text-xs">
                       {row.caseCode ? (
                         <a
                           href={`/admin/cases?q=${encodeURIComponent(row.caseCode)}`}
-                          className="text-[color:var(--brand-link)] hover:underline"
+                          className="font-semibold text-[color:var(--brand-link)] hover:underline"
                         >
                           {row.caseCode}
                         </a>
                       ) : (
-                        "—"
+                        <span className="text-muted-foreground">No case code</span>
                       )}
-                    </td>
-                    <td className="max-w-[14rem] px-3 py-3 text-[color:var(--ink)]">
-                      <p className="font-medium">{assessment}</p>
+                    </ConsoleRowHeader>
+                    <ConsoleTd className="max-w-[16rem] align-top">
+                      <p className="font-medium text-[color:var(--ink)]">{assessment}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {row.scoreValue} · {row.scaleType}
                       </p>
-                    </td>
-                    <td className="px-3 py-3 text-xs text-muted-foreground">{author}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
-                      {row.ageDays === 0 ? "Today" : `${row.ageDays} d`}
-                    </td>
-                    <td className="px-3 py-3">
                       <Button
                         type="button"
-                        variant="outline"
-                        size="sm"
+                        variant="link"
+                        size="xs"
+                        className="mt-1 h-auto px-0"
                         aria-label={`Open evidence for checkpoint ${ref}`}
                         onClick={() => void openProof(row)}
                       >
-                        <FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                        View
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        Open document
                       </Button>
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex min-w-[16rem] flex-col gap-2">
-                        <Input
-                          value={note}
-                          placeholder="Rejection note (optional)"
-                          aria-label={`Reviewer note for checkpoint ${ref}`}
-                          className="h-8 text-xs"
-                          maxLength={500}
-                          onChange={(event) =>
-                            setNotes((previous) => ({
-                              ...previous,
-                              [row.checkpointId]: event.target.value,
-                            }))
+                    </ConsoleTd>
+                    <ConsoleTd className="whitespace-nowrap align-top text-xs text-muted-foreground">
+                      {author}
+                    </ConsoleTd>
+                    <ConsoleTd
+                      align="numeric"
+                      className="whitespace-nowrap align-top text-xs text-muted-foreground"
+                    >
+                      {row.ageDays === 0 ? "Today" : `${row.ageDays} d`}
+                    </ConsoleTd>
+                    <ConsoleTd align="right" className="align-top">
+                      <div className="flex justify-end gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="solid"
+                          color="blue"
+                          disabled={review.isPending}
+                          aria-label={`Approve evidence for checkpoint ${ref}`}
+                          onClick={() =>
+                            review.mutate({ checkpointId: row.checkpointId, decision: "approve" })
                           }
-                        />
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={review.isPending}
-                            aria-label={`Approve evidence for checkpoint ${ref}`}
-                            onClick={() =>
-                              review.mutate({ checkpointId: row.checkpointId, decision: "approve" })
-                            }
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={review.isPending}
-                            aria-label={`Reject evidence for checkpoint ${ref}`}
-                            onClick={() =>
-                              review.mutate({
-                                checkpointId: row.checkpointId,
-                                decision: "reject",
-                                note: note.trim() || undefined,
-                              })
-                            }
-                          >
-                            Reject
-                          </Button>
-                        </div>
+                        >
+                          Approve
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={review.isPending}
+                          aria-expanded={composingRejection}
+                          aria-controls={
+                            composingRejection ? `reject-note-${row.checkpointId}` : undefined
+                          }
+                          aria-label={`Reject evidence for checkpoint ${ref}`}
+                          onClick={() =>
+                            setRejectingId((current) =>
+                              current === row.checkpointId ? null : row.checkpointId,
+                            )
+                          }
+                        >
+                          Reject
+                        </Button>
                       </div>
-                    </td>
+                    </ConsoleTd>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                  {composingRejection ? (
+                    <tr id={`reject-note-${row.checkpointId}`}>
+                      <td colSpan={5} className="px-5 pb-5 pt-0">
+                        <form
+                          className="flex max-w-xl flex-col gap-2"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            review.mutate({
+                              checkpointId: row.checkpointId,
+                              decision: "reject",
+                              note: note.trim() || undefined,
+                            });
+                          }}
+                        >
+                          <p className="text-xs font-semibold text-[color:var(--ink)]">
+                            Reject this evidence
+                          </p>
+                          <Input
+                            value={note}
+                            placeholder="Reason (optional)"
+                            aria-label={`Reviewer note for checkpoint ${ref}`}
+                            className="h-9 text-xs"
+                            maxLength={500}
+                            onChange={(event) =>
+                              setNotes((previous) => ({
+                                ...previous,
+                                [row.checkpointId]: event.target.value,
+                              }))
+                            }
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Optional. Saved as the rejection note on the checkpoint.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="submit"
+                              size="sm"
+                              variant="solid"
+                              color="destructive"
+                              disabled={review.isPending}
+                            >
+                              Reject evidence
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={review.isPending}
+                              onClick={() => setRejectingId(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })
+          )}
+        </ConsoleTableBody>
+      </ConsoleTable>
     </div>
+  );
+}
+
+/**
+ * An outage must never read as "nothing to do", so load failures get a
+ * destructive, left-aligned row with a retry, not the muted empty state.
+ */
+function QueueErrorRow({
+  colSpan,
+  title,
+  retrying,
+  onRetry,
+}: {
+  colSpan: number;
+  title: string;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="px-5 py-10">
+        <div className="flex max-w-md flex-col items-start gap-1.5 text-left">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            {title} did not load.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The fetch failed, so this is not an empty queue. Nothing was changed.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            disabled={retrying}
+            onClick={onRetry}
+          >
+            {retrying ? "Retrying" : "Try again"}
+          </Button>
+        </div>
+      </td>
+    </tr>
   );
 }

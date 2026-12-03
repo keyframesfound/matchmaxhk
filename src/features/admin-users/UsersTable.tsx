@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   MoreHorizontal,
   Shield,
@@ -7,9 +6,8 @@ import {
   ShieldCheck,
   Trash2,
   Copy,
-  Check,
   User,
-  Calendar,
+  CircleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,6 +18,7 @@ import {
   ConsoleTableEmpty,
   ConsoleTableHead,
   ConsoleTableSkeletonRows,
+  ConsoleRowHeader,
   ConsoleTd,
   ConsoleTh,
 } from "@/components/ui/console-table";
@@ -31,18 +30,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ROLE_DISPLAY_NAMES, ROLE_BADGE_STYLES } from "@/features/auth/roleLabel";
+import { ROLE_DISPLAY_NAMES } from "@/features/auth/roleLabel";
 import { InitialAvatar } from "@/components/ui/initial-avatar";
-import {
-  accountStatusBadgeClass,
-  accountStatusLabel,
-  type StatusAction,
-} from "./account-status.shared";
+import { accountStatusLabel, type StatusAction } from "./account-status.shared";
 import type { UserRow } from "./UserStatsOverview";
 
 interface UsersTableProps {
   users: UserRow[];
   isLoading: boolean;
+  /** A failed load gets its own row, never the empty state. */
+  isError?: boolean;
+  onRetry?: () => void;
+  /** True when the search box or role filter is narrowing the list. */
+  isFiltered?: boolean;
+  onClearFilters?: () => void;
   onManageRoles: (user: UserRow) => void;
   onDeleteUser: (user: UserRow) => void;
   /** Issue #308: row-level Suspend / Ban / Restore controls. */
@@ -51,57 +52,98 @@ interface UsersTableProps {
   canBan: boolean;
 }
 
+/** Status colours come from the Badge tokens, never ad-hoc palette classes. */
+function statusBadgeVariant(status: string | null | undefined): "success" | "warning" | "danger" {
+  if (status === "banned") return "danger";
+  if (status === "suspended") return "warning";
+  return "success";
+}
+
 export function UsersTable({
   users,
   isLoading,
+  isError = false,
+  onRetry,
+  isFiltered = false,
+  onClearFilters,
   onManageRoles,
   onDeleteUser,
   onStatusAction,
   canBan,
 }: UsersTableProps) {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
   const handleCopyId = (id: string) => {
     navigator.clipboard.writeText(id);
-    setCopiedId(id);
-    toast.success("User ID copied to clipboard");
-    setTimeout(() => setCopiedId(null), 2000);
+    toast.success("User ID copied");
   };
 
   return (
-    <ConsoleTable density="compact" tableClassName="text-left text-xs">
+    <ConsoleTable label="User directory" density="compact" tableClassName="text-left text-xs">
       <ConsoleTableHead>
         <tr>
           <ConsoleTh>User</ConsoleTh>
-          <ConsoleTh>User ID</ConsoleTh>
           <ConsoleTh>Status</ConsoleTh>
-          <ConsoleTh>Granted Roles</ConsoleTh>
+          <ConsoleTh>Granted roles</ConsoleTh>
           <ConsoleTh align="right">Actions</ConsoleTh>
         </tr>
       </ConsoleTableHead>
       <ConsoleTableBody>
-        {isLoading && <ConsoleTableSkeletonRows columns={5} rows={6} />}
+        {isLoading && <ConsoleTableSkeletonRows columns={4} rows={6} />}
 
-        {!isLoading && users.length === 0 && (
+        {!isLoading && isError && (
           <ConsoleTableEmpty
-            colSpan={5}
+            colSpan={4}
+            icon={CircleAlert}
+            title="Could not load users"
+            description="The directory did not load. Check your connection and try again."
+            action={
+              onRetry ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onRetry}
+                  className="h-8 text-xs font-semibold"
+                >
+                  Try again
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+
+        {!isLoading && !isError && users.length === 0 && (
+          <ConsoleTableEmpty
+            colSpan={4}
             icon={User}
-            title="No users found"
-            description="No accounts matched your current search query or filter selection."
+            title={isFiltered ? "No users match this view" : "No users yet"}
+            description={
+              isFiltered
+                ? "Clear the search and role filter to see every account."
+                : "Accounts appear here after someone signs up or you invite them."
+            }
+            action={
+              isFiltered && onClearFilters ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onClearFilters}
+                  className="h-8 text-xs font-semibold"
+                >
+                  Clear search and filters
+                </Button>
+              ) : undefined
+            }
           />
         )}
 
         {!isLoading &&
+          !isError &&
           users.map((user) => {
+            const displayName = user.display_name ?? user.email ?? "this user";
             return (
-              <tr
-                key={user.user_id}
-                className="group align-middle transition-colors hover:bg-[color:var(--surface-subtle)]/40"
-              >
-                {/* User Identity Column, Issue #437: staff desk client faces
-                    use the shared branded initial avatar (Azure/Sky palette,
-                    deterministic per user_id). */}
-                <ConsoleTd>
+              <tr key={user.user_id} className="align-middle">
+                {/* Identity is the row header. Issue #437: the shared branded
+                    initial avatar keeps staff faces consistent with the desk. */}
+                <ConsoleRowHeader>
                   <div className="flex items-center gap-3">
                     <InitialAvatar
                       stableId={user.user_id}
@@ -109,101 +151,69 @@ export function UsersTable({
                       className="h-9 w-9 text-xs"
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-sm text-[color:var(--ink)]">
-                        {user.display_name ?? "—"}
+                      <p className="truncate text-sm font-semibold text-[color:var(--ink)]">
+                        {user.display_name ?? "No name set"}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground font-mono">
+                      <p className="truncate font-mono text-xs text-muted-foreground">
                         {user.email ?? "No email linked"}
                       </p>
                     </div>
                   </div>
-                </ConsoleTd>
+                </ConsoleRowHeader>
 
-                {/* User ID Column */}
-                <ConsoleTd>
-                  <button
-                    onClick={() => handleCopyId(user.user_id)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/30 px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-[color:var(--ink)]"
-                    title="Click to copy User ID"
-                  >
-                    <span>{user.user_id.slice(0, 8)}...</span>
-                    {copiedId === user.user_id ? (
-                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                    ) : (
-                      <Copy className="h-3 w-3 opacity-60 group-hover:opacity-100" />
-                    )}
-                  </button>
-                </ConsoleTd>
-
-                {/* Account Status Column (issue #308) */}
+                {/* Account status (issue #308) */}
                 <ConsoleTd>
                   <Badge
-                    variant="outline"
-                    className={`text-[11px] font-bold ${accountStatusBadgeClass(user.account_status)}`}
+                    variant={statusBadgeVariant(user.account_status)}
+                    className="text-[11px]"
                     title={user.account_status_reason ?? undefined}
                   >
                     {accountStatusLabel(user.account_status)}
                   </Badge>
                 </ConsoleTd>
 
-                {/* Granted Roles Column */}
+                {/* Granted roles */}
                 <ConsoleTd>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {user.roles.length === 0 ? (
-                      <span className="text-xs text-muted-foreground italic">— None —</span>
-                    ) : (
-                      user.roles.map((role) => (
-                        <Badge
-                          key={role}
-                          variant="outline"
-                          className={`text-[11px] font-bold ${ROLE_BADGE_STYLES[role]}`}
-                        >
+                  {user.roles.length === 0 ? (
+                    <span className="text-xs text-muted-foreground">None</span>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {user.roles.map((role) => (
+                        <Badge key={role} variant="outline" className="text-[11px]">
                           {ROLE_DISPLAY_NAMES[role]}
                         </Badge>
-                      ))
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => onManageRoles(user)}
-                      className="h-6 px-1.5 text-[11px] font-semibold text-muted-foreground hover:text-[color:var(--ink)]"
-                    >
-                      Edit
-                    </Button>
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </ConsoleTd>
 
-                {/* Action Dropdown Column */}
+                {/* The single action surface for the row. */}
                 <ConsoleTd align="right">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-muted-foreground hover:text-[color:var(--ink)]"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Open menu</span>
+                      <Button variant="ghost" size="icon-sm">
+                        <MoreHorizontal aria-hidden="true" />
+                        <span className="sr-only">Actions for {displayName}</span>
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuLabel className="text-xs font-bold">
-                        User Actions
+                      <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                        User actions
                       </DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={() => onManageRoles(user)}
                         className="cursor-pointer text-xs"
                       >
-                        <Shield className="mr-2 h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
-                        Manage Roles
+                        <Shield className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Manage roles
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={() => onStatusAction(user, "suspend")}
                         className="cursor-pointer text-xs"
                       >
-                        <ShieldOff className="mr-2 h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
+                        <ShieldOff className="mr-2 h-4 w-4" aria-hidden="true" />
                         Suspend
                       </DropdownMenuItem>
                       {canBan && (
@@ -211,7 +221,7 @@ export function UsersTable({
                           onClick={() => onStatusAction(user, "ban")}
                           className="cursor-pointer text-xs text-destructive focus:bg-destructive/10 focus:text-destructive"
                         >
-                          <Ban className="mr-2 h-3.5 w-3.5" />
+                          <Ban className="mr-2 h-4 w-4" aria-hidden="true" />
                           Ban
                         </DropdownMenuItem>
                       )}
@@ -220,7 +230,7 @@ export function UsersTable({
                           onClick={() => onStatusAction(user, "restore")}
                           className="cursor-pointer text-xs"
                         >
-                          <ShieldCheck className="mr-2 h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" />
+                          <ShieldCheck className="mr-2 h-4 w-4" aria-hidden="true" />
                           Restore
                         </DropdownMenuItem>
                       )}
@@ -229,16 +239,16 @@ export function UsersTable({
                         onClick={() => handleCopyId(user.user_id)}
                         className="cursor-pointer text-xs"
                       >
-                        <Copy className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
-                        Copy User ID
+                        <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Copy user ID
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={() => onDeleteUser(user)}
                         className="cursor-pointer text-xs text-destructive focus:bg-destructive/10 focus:text-destructive"
                       >
-                        <Trash2 className="mr-2 h-3.5 w-3.5" />
-                        Delete Account
+                        <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Delete account
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

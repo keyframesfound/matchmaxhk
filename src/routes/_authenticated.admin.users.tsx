@@ -86,6 +86,7 @@ function AdminUsers() {
   const {
     data: rows = [],
     isLoading,
+    isError,
     isRefetching,
     refetch,
   } = useQuery({
@@ -277,9 +278,11 @@ function AdminUsers() {
                 <h1 className="text-3xl font-bold tracking-tight text-[color:var(--ink)] sm:text-4xl">
                   User Directory & Access
                 </h1>
-                <span className="rounded-full bg-[color:var(--ink)]/5 px-2.5 py-0.5 text-xs font-bold text-[color:var(--ink)]">
-                  {rows.length} {rows.length === 1 ? "User" : "Users"}
-                </span>
+                {!isError ? (
+                  <span className="rounded-full bg-[color:var(--ink)]/5 px-2.5 py-0.5 text-xs font-bold text-[color:var(--ink)]">
+                    {rows.length} {rows.length === 1 ? "User" : "Users"}
+                  </span>
+                ) : null}
               </div>
               <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
                 Manage account access, assign platform security roles, and provision new user
@@ -406,6 +409,10 @@ function AdminUsers() {
               <UsersTable
                 users={filteredUsers}
                 isLoading={isLoading}
+                isError={isError}
+                onRetry={() => void refetch()}
+                isFiltered={search.trim() !== "" || roleFilter !== "all"}
+                onClearFilters={clearFilters}
                 onManageRoles={(user) => setRoleUser(user)}
                 onDeleteUser={(user) => setDeleteUser(user)}
                 onStatusAction={(user, action) => {

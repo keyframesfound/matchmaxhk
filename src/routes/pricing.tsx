@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight, Check, Sparkles, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -77,6 +77,12 @@ const plans = [
     cta: { label: "Get started", to: "/business/join", search: { plan: "enterprise" } },
   },
 ] as const;
+
+const FEATURE_HEADER_ID = "feature-column";
+
+function planHeaderId(name: string) {
+  return `plan-${name.toLowerCase()}`;
+}
 
 const groups: FeatureGroup[] = [
   {
@@ -164,13 +170,6 @@ function PricingPage() {
         <section className="py-12 sm:py-16">
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
             <div className="mb-10 max-w-2xl">
-              <Badge variant="outline" className="mb-4 gap-1.5">
-                <Sparkles
-                  className="h-3.5 w-3.5 text-[color:var(--muted-foreground)]"
-                  aria-hidden
-                />
-                Compare plans
-              </Badge>
               <h2 className="text-3xl font-bold tracking-tight text-[color:var(--ink)] sm:text-4xl">
                 Find the right plan for your team
               </h2>
@@ -180,64 +179,74 @@ function PricingPage() {
               </p>
             </div>
 
-            <div className="relative">
-              <Badge className="absolute bottom-full left-[68%] z-20 mb-2 -translate-x-1/2 border-none bg-[color:var(--foreground)] font-bold text-[color:var(--background)]">
-                Most popular
-              </Badge>
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <Table className="table-fixed text-sm">
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="sticky top-0 z-20 w-[36%] border-b border-border bg-background align-bottom">
-                        <span className="inline-block pb-3 text-sm font-semibold text-muted-foreground">
-                          Features
-                        </span>
+            <div className="rounded-lg border border-border">
+              <Table className="min-w-[560px] table-fixed text-sm" label="Plan comparison">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead
+                      id={FEATURE_HEADER_ID}
+                      scope="col"
+                      className="w-[32%] border-b border-border align-bottom"
+                    >
+                      <span className="inline-block pb-3 text-sm font-semibold text-muted-foreground">
+                        Features
+                      </span>
+                    </TableHead>
+                    {plans.map((plan) => (
+                      <TableHead
+                        key={plan.name}
+                        id={planHeaderId(plan.name)}
+                        scope="col"
+                        className={cn(
+                          "border-b border-border text-center align-bottom",
+                          plan.highlighted && "bg-[color:var(--foreground)]/[0.03]",
+                        )}
+                      >
+                        <div className="flex flex-col items-center gap-1 py-3">
+                          {plan.highlighted ? (
+                            <Badge className="mb-1 whitespace-nowrap">Most popular</Badge>
+                          ) : null}
+                          <span className="text-sm font-bold text-[color:var(--ink)]">
+                            {plan.name}
+                          </span>
+                          <span className="text-lg font-bold text-[color:var(--ink)]">
+                            {plan.price}
+                          </span>
+                          <span className="text-xs font-normal text-muted-foreground">
+                            {plan.cadence}
+                          </span>
+                        </div>
                       </TableHead>
-                      {plans.map((plan) => (
-                        <TableHead
-                          key={plan.name}
-                          className={cn(
-                            "sticky top-0 z-20 border-b border-border text-center align-bottom",
-                            plan.highlighted
-                              ? "bg-[color:var(--foreground)]/[0.03]"
-                              : "bg-background",
-                          )}
-                        >
-                          <div className="flex flex-col items-center gap-1 py-3">
-                            <span className="text-sm font-bold text-[color:var(--ink)]">
-                              {plan.name}
-                            </span>
-                            <span className="text-lg font-bold text-[color:var(--ink)]">
-                              {plan.price}
-                            </span>
-                            <span className="text-xs font-normal text-muted-foreground">
-                              {plan.cadence}
-                            </span>
-                          </div>
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
+                    ))}
+                  </TableRow>
+                </TableHeader>
 
-                  <TableBody>
-                    {groups.map((group) => (
-                      <React.Fragment key={group.section}>
-                        <TableRow className="bg-muted/40 hover:bg-muted/40">
-                          <TableCell
-                            colSpan={4}
-                            className="py-2 text-xs font-semibold text-[color:var(--ink)]"
-                          >
-                            {group.section}
-                          </TableCell>
-                        </TableRow>
-                        {group.features.map((feature) => (
+                <TableBody>
+                  {groups.map((group, groupIndex) => (
+                    <React.Fragment key={group.section}>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableCell
+                          colSpan={plans.length + 1}
+                          className="py-2 text-xs font-semibold text-[color:var(--ink)]"
+                        >
+                          {group.section}
+                        </TableCell>
+                      </TableRow>
+                      {group.features.map((feature, featureIndex) => {
+                        const rowHeaderId = `feature-${groupIndex}-${featureIndex}`;
+                        return (
                           <TableRow key={`${group.section}-${feature.label}`}>
-                            <TableCell className="py-3 font-medium text-[color:var(--ink)]">
+                            <TableHead
+                              id={rowHeaderId}
+                              scope="row"
+                              className="h-auto py-3 text-left font-medium text-[color:var(--ink)]"
+                            >
                               {feature.label}
-                            </TableCell>
+                            </TableHead>
                             {feature.values.map((value, i) => (
                               <TableCell
                                 key={`${feature.label}-${plans[i].name}`}
+                                headers={`${planHeaderId(plans[i].name)} ${rowHeaderId}`}
                                 className={cn(
                                   "py-3 text-center",
                                   plans[i].highlighted && "bg-[color:var(--foreground)]/[0.03]",
@@ -247,45 +256,46 @@ function PricingPage() {
                               </TableCell>
                             ))}
                           </TableRow>
-                        ))}
-                      </React.Fragment>
-                    ))}
+                        );
+                      })}
+                    </React.Fragment>
+                  ))}
 
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell className="py-4" />
-                      {plans.map((plan) => (
-                        <TableCell
-                          key={`cta-${plan.name}`}
-                          className={cn(
-                            "py-4 text-center",
-                            plan.highlighted && "bg-[color:var(--foreground)]/[0.03]",
-                          )}
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell className="py-4" />
+                    {plans.map((plan) => (
+                      <TableCell
+                        key={`cta-${plan.name}`}
+                        headers={planHeaderId(plan.name)}
+                        className={cn(
+                          "py-4 text-center",
+                          plan.highlighted && "bg-[color:var(--foreground)]/[0.03]",
+                        )}
+                      >
+                        <Button
+                          asChild
+                          size="sm"
+                          variant={plan.highlighted ? "solid" : "outline"}
+                          color={plan.highlighted ? "blue" : undefined}
+                          className="w-full font-bold"
                         >
-                          <Button
-                            asChild
-                            size="sm"
-                            variant={plan.highlighted ? "solid" : "outline"}
-                            color={plan.highlighted ? "blue" : undefined}
-                            className="w-full font-bold"
-                          >
-                            {plan.name === "Enterprise" ? (
-                              <Link to="/business/join" search={{ plan: "enterprise" }}>
-                                {plan.cta.label}
-                                <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
-                              </Link>
-                            ) : (
-                              <Link to={plan.cta.to}>
-                                {plan.cta.label}
-                                <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
-                              </Link>
-                            )}
-                          </Button>
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </div>
+                          {plan.name === "Enterprise" ? (
+                            <Link to="/business/join" search={{ plan: "enterprise" }}>
+                              {plan.cta.label}
+                              <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+                            </Link>
+                          ) : (
+                            <Link to={plan.cta.to}>
+                              {plan.cta.label}
+                              <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+                            </Link>
+                          )}
+                        </Button>
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableBody>
+              </Table>
             </div>
 
             <p className="mt-8 text-center text-sm text-muted-foreground">

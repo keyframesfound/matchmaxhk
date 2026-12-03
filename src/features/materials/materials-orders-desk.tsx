@@ -1,10 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, Download, Eye, Loader2, Undo2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Download,
+  Eye,
+  Loader2,
+  MoreHorizontal,
+  Search,
+  Undo2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,6 +38,7 @@ import {
   ConsoleTableEmpty,
   ConsoleTableHead,
   ConsoleTableSkeletonRows,
+  ConsoleRowHeader,
   ConsoleTh,
   ConsoleTd,
 } from "@/components/ui/console-table";
@@ -77,6 +95,15 @@ import {
  */
 
 type DeskTab = "all" | "notes" | "services";
+
+/** What the FPS confirm dialog is marking paid: a notes order or a gig order. */
+type FpsTarget = {
+  kind: "notes" | "services";
+  id: string;
+  reference: string;
+  item: string;
+  amount: number;
+};
 
 const TAB_LABEL_KEYS: Record<DeskTab, string> = {
   all: "gigs.admin_desk_tab_all",
@@ -137,7 +164,11 @@ export function MaterialsOrdersDesk() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<DeskTab>("all");
-  const [fpsRefs, setFpsRefs] = useState<Record<string, string>>({});
+  const [orderQuery, setOrderQuery] = useState("");
+  // FPS confirmation lives in one dialog for both desks, never in a row.
+  const [fpsTarget, setFpsTarget] = useState<FpsTarget | null>(null);
+  const [fpsValue, setFpsValue] = useState("");
+  const [rejectTarget, setRejectTarget] = useState<AdminOrderRow | null>(null);
   const [refundTarget, setRefundTarget] = useState<GigDeskOrder | null>(null);
   const [refundReason, setRefundReason] = useState("");
   const [strikeFilter, setStrikeFilter] = useState("");
@@ -190,6 +221,8 @@ export function MaterialsOrdersDesk() {
       markOrderPaid({ data: input }),
     onSuccess: () => {
       toast.success("Marked paid.");
+      setFpsTarget(null);
+      setFpsValue("");
       void invalidate();
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Failed."),
@@ -208,6 +241,7 @@ export function MaterialsOrdersDesk() {
     mutationFn: (input: { orderId: string; reason: string }) => rejectOrder({ data: input }),
     onSuccess: () => {
       toast.success("Order rejected, the buyer can re-pay.");
+      setRejectTarget(null);
       void invalidate();
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Failed."),
@@ -267,13 +301,10 @@ export function MaterialsOrdersDesk() {
   const markGigPaidMutation = useMutation({
     mutationFn: (input: { orderId: string; fpsReference: string }) =>
       markGigOrderPaid({ data: input }),
-    onSuccess: (_data, variables) => {
+    onSuccess: () => {
       toast.success(t("gigs.admin_desk_marked_paid"));
-      setFpsRefs((prev) => {
-        const next = { ...prev };
-        delete next[variables.orderId];
-        return next;
-      });
+      setFpsTarget(null);
+      setFpsValue("");
       void invalidateGigs();
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Failed."),
@@ -306,7 +337,34 @@ export function MaterialsOrdersDesk() {
   };
   const showNotes = tab === "all" || tab === "notes";
   const showServices = tab === "all" || tab === "services";
-  const visibleCount = (showNotes ? orders.length : 0) + (showServices ? gigs.length : 0);
+
+  // One search over both desks: reference, item and tutor. Notes rows carry
+  // the FPS reference; gigs rows carry the tutor id until a name is joined.
+  const orderNeedle = orderQuery.trim().toLowerCase();
+  const matchesOrder = (...parts: Array<string | null | undefined>) =>
+    !orderNeedle || parts.filter(Boolean).join(" ").toLowerCase().includes(orderNeedle);
+  const filteredNotes = orders.filter((order) =>
+    matchesOrder(order.reference, order.material_title, order.fps_reference),
+  );
+  const filteredGigs = gigs.filter((order) =>
+    matchesOrder(order.reference, order.listingTitle, order.tutorId),
+  );
+  const filteredCount =
+    (showNotes ? filteredNotes.length : 0) + (showServices ? filteredGigs.length : 0);
+  const hasError = (showNotes && ordersQuery.isError) || (showServices && gigsQuery.isError);
+  const isLoading = (showNotes && ordersQuery.isLoading) || (showServices && gigsQuery.isLoading);
+  const emptyTitle =
+    tab === "notes"
+      ? "No notes orders yet"
+      : tab === "services"
+        ? "No services orders yet"
+        : "No orders yet";
+  const emptyDescription =
+    tab === "notes"
+      ? "Paid notes orders appear here after a buyer transfers."
+      : tab === "services"
+        ? "Gig orders appear here after a buyer requests one."
+        : "Notes and gig orders appear here after a buyer pays.";
 
   const strikes = strikesQuery.data ?? [];
   const needle = strikeFilter.trim().toLowerCase();
@@ -324,6 +382,10 @@ export function MaterialsOrdersDesk() {
       hours: order.turnaroundHours ?? DEFAULT_TURNAROUND_HOURS,
     });
   };
+
+  // One FPS dialog serves both desks; only the matching mutation is pending.
+  const fpsPending =
+    fpsTarget?.kind === "services" ? markGigPaidMutation.isPending : markPaidMutation.isPending;
 
   return (
     <section className="space-y-3">
@@ -361,27 +423,90 @@ export function MaterialsOrdersDesk() {
         ))}
       </div>
 
-      <ConsoleTable>
+      {/* Search rides above the table, one field for both desks. */}
+      <div className="flex flex-wrap items-end justify-end gap-2">
+        <div className="flex w-full items-center gap-1 sm:w-auto">
+          <div className="relative w-full sm:w-64">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--ink)]/45"
+              aria-hidden
+            />
+            <Label htmlFor="order-search" className="sr-only">
+              Search orders
+            </Label>
+            <Input
+              id="order-search"
+              value={orderQuery}
+              onChange={(event) => setOrderQuery(event.target.value)}
+              placeholder="Search reference, item or tutor"
+              className="h-9 pl-9 text-sm"
+            />
+          </div>
+          {orderQuery ? (
+            <Button variant="ghost" size="sm" onClick={() => setOrderQuery("")}>
+              <X className="h-4 w-4" aria-hidden />
+              {t("help.clear_search")}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <ConsoleTable label="Orders">
         <ConsoleTableHead>
           <ConsoleTh className="w-[12%]">Reference</ConsoleTh>
           <ConsoleTh className="w-[26%]">Item</ConsoleTh>
-          <ConsoleTh>Amount</ConsoleTh>
+          <ConsoleTh align="right">Amount</ConsoleTh>
           <ConsoleTh>Status</ConsoleTh>
-          <ConsoleTh className="w-[24%]">Actions</ConsoleTh>
+          <ConsoleTh align="right" className="w-[24%]">
+            Actions
+          </ConsoleTh>
         </ConsoleTableHead>
         <ConsoleTableBody>
-          {ordersQuery.isLoading || gigsQuery.isLoading ? (
+          {isLoading ? (
             <ConsoleTableSkeletonRows columns={5} />
-          ) : visibleCount === 0 ? (
-            <ConsoleTableEmpty colSpan={5} title="No orders yet" />
+          ) : hasError ? (
+            <ConsoleTableEmpty
+              colSpan={5}
+              icon={AlertTriangle}
+              title="Could not load orders"
+              description="The queue did not load. Check your connection and try again."
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void ordersQuery.refetch();
+                    void gigsQuery.refetch();
+                  }}
+                >
+                  Try again
+                </Button>
+              }
+            />
+          ) : orderNeedle && filteredCount === 0 ? (
+            <ConsoleTableEmpty
+              colSpan={5}
+              icon={Search}
+              title={`No orders match “${orderQuery.trim()}”`}
+              description="Try a reference, item or tutor."
+              action={
+                <Button variant="outline" size="sm" onClick={() => setOrderQuery("")}>
+                  {t("help.clear_search")}
+                </Button>
+              }
+            />
+          ) : filteredCount === 0 ? (
+            <ConsoleTableEmpty colSpan={5} title={emptyTitle} description={emptyDescription} />
           ) : (
             <>
               {showNotes &&
-                orders.map((order: AdminOrderRow) => (
+                filteredNotes.map((order: AdminOrderRow) => (
                   <tr key={order.id} className="border-b border-border/60">
-                    <ConsoleTd className="font-mono text-xs">{order.reference || "—"}</ConsoleTd>
+                    <ConsoleRowHeader className="font-mono text-xs">
+                      {order.reference || "—"}
+                    </ConsoleRowHeader>
                     <ConsoleTd className="max-w-[16rem] truncate">{order.material_title}</ConsoleTd>
-                    <ConsoleTd>HK${Number(order.gross_hkd).toFixed(0)}</ConsoleTd>
+                    <ConsoleTd align="numeric">HK$${Number(order.gross_hkd).toFixed(0)}</ConsoleTd>
                     <ConsoleTd>
                       <span className={notesStatusChipClass(order.status)}>
                         {order.status.replace(/_/g, " ")}
@@ -436,17 +561,8 @@ export function MaterialsOrdersDesk() {
                         </span>
                       )}
                     </ConsoleTd>
-                    <ConsoleTd>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t("gigs.admin_desk_view_screenshot")}
-                          disabled={!order.has_screenshot}
-                          onClick={() => screenshotMutation.mutate(order.id)}
-                        >
-                          <Eye className="h-4 w-4" aria-hidden />
-                        </Button>
+                    <ConsoleTd align="right">
+                      <div className="flex items-center justify-end gap-1">
                         {(order.dispute_status === "open" ||
                           order.dispute_status === "seller_responded") && (
                           <Button
@@ -463,40 +579,27 @@ export function MaterialsOrdersDesk() {
                             {t("orders.desk_dispute_review")}
                           </Button>
                         )}
-                        {order.status === "awaiting_payment" && (
-                          <div className="flex items-center gap-1">
-                            <Label htmlFor={`fps-${order.id}`} className="sr-only">
-                              FPS reference
-                            </Label>
-                            <Input
-                              id={`fps-${order.id}`}
-                              value={fpsRefs[order.id] ?? ""}
-                              onChange={(e) =>
-                                setFpsRefs((prev) => ({ ...prev, [order.id]: e.target.value }))
-                              }
-                              placeholder="FPS reference"
-                              className="h-8 w-36 text-xs"
-                            />
+                        {order.dispute_status !== "open" &&
+                          order.dispute_status !== "seller_responded" &&
+                          order.status === "awaiting_payment" && (
                             <Button
                               variant="outline"
                               size="sm"
-                              disabled={(fpsRefs[order.id] ?? "").trim().length < 3}
-                              onClick={() =>
-                                markPaidMutation.mutate({
-                                  orderId: order.id,
-                                  fpsReference: (fpsRefs[order.id] ?? "").trim(),
-                                })
-                              }
+                              onClick={() => {
+                                setFpsValue("");
+                                setFpsTarget({
+                                  kind: "notes",
+                                  id: order.id,
+                                  reference: order.reference || order.id.slice(0, 8),
+                                  item: order.material_title || "Notes order",
+                                  amount: Number(order.gross_hkd),
+                                });
+                              }}
                             >
-                              {markPaidMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                              ) : (
-                                <Check className="h-4 w-4" aria-hidden />
-                              )}
-                              Paid
+                              <Check className="mr-1 h-4 w-4" aria-hidden />
+                              {t("sor.admin_mark_paid")}
                             </Button>
-                          </div>
-                        )}
+                          )}
                         {(order.status === "paid" || order.status === "stamp_failed") && (
                           <Button
                             variant="outline"
@@ -511,27 +614,45 @@ export function MaterialsOrdersDesk() {
                             Release
                           </Button>
                         )}
-                        {order.status === "awaiting_payment" && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={t("gigs.admin_desk_reject_order")}
-                            onClick={() =>
-                              rejectMutation.mutate({
-                                orderId: order.id,
-                                reason: "Payment could not be verified.",
-                              })
-                            }
-                          >
-                            <X className="h-4 w-4" aria-hidden />
-                          </Button>
-                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`More actions for ${order.reference || "this order"}`}
+                            >
+                              <MoreHorizontal className="h-4 w-4" aria-hidden />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem
+                              className="cursor-pointer text-xs"
+                              disabled={!order.has_screenshot}
+                              onClick={() => screenshotMutation.mutate(order.id)}
+                            >
+                              <Eye className="mr-2 h-4 w-4" aria-hidden />
+                              {t("gigs.admin_desk_view_screenshot")}
+                            </DropdownMenuItem>
+                            {order.status === "awaiting_payment" && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  className="cursor-pointer text-xs text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                  onClick={() => setRejectTarget(order)}
+                                >
+                                  <X className="mr-2 h-4 w-4" aria-hidden />
+                                  {t("gigs.admin_desk_reject_order")}
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </ConsoleTd>
                   </tr>
                 ))}
               {showServices &&
-                gigs.map((order) => (
+                filteredGigs.map((order) => (
                   <tr
                     key={order.id}
                     className={
@@ -540,7 +661,9 @@ export function MaterialsOrdersDesk() {
                         : "border-b border-border/60"
                     }
                   >
-                    <ConsoleTd className="font-mono text-xs">{order.reference || "—"}</ConsoleTd>
+                    <ConsoleRowHeader className="font-mono text-xs">
+                      {order.reference || "—"}
+                    </ConsoleRowHeader>
                     <ConsoleTd className="max-w-[16rem]">
                       <span className="block truncate font-semibold text-[color:var(--ink)]">
                         {order.listingTitle}
@@ -553,7 +676,7 @@ export function MaterialsOrdersDesk() {
                         {gigTurnaroundLabel(order)}
                       </span>
                     </ConsoleTd>
-                    <ConsoleTd>HK${Number(order.grossHkd).toFixed(0)}</ConsoleTd>
+                    <ConsoleTd align="numeric">HK$${Number(order.grossHkd).toFixed(0)}</ConsoleTd>
                     <ConsoleTd>
                       <span className={gigStatusChipClass(order.status)}>
                         {order.status === "past_due"
@@ -585,77 +708,75 @@ export function MaterialsOrdersDesk() {
                         </span>
                       )}
                     </ConsoleTd>
-                    <ConsoleTd>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t("gigs.admin_desk_view_screenshot")}
-                          disabled={!order.hasScreenshot}
-                          onClick={() => screenshotMutation.mutate(order.id)}
-                        >
-                          <Eye className="h-4 w-4" aria-hidden />
-                        </Button>
-                        {order.gigDeliveryType === "file_back" && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={t("gigs.admin_desk_view_source")}
-                            disabled={!order.buyerSourcePath || sourceMutation.isPending}
-                            onClick={() => sourceMutation.mutate(order.id)}
-                          >
-                            <Download className="h-4 w-4" aria-hidden />
-                          </Button>
-                        )}
+                    <ConsoleTd align="right">
+                      <div className="flex items-center justify-end gap-1">
                         {order.status === "awaiting_payment" && (
-                          <div className="flex items-center gap-1">
-                            <Label htmlFor={`fps-${order.id}`} className="sr-only">
-                              FPS reference
-                            </Label>
-                            <Input
-                              id={`fps-${order.id}`}
-                              value={fpsRefs[order.id] ?? ""}
-                              onChange={(e) =>
-                                setFpsRefs((prev) => ({ ...prev, [order.id]: e.target.value }))
-                              }
-                              placeholder="FPS reference"
-                              className="h-8 w-36 text-xs"
-                            />
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={(fpsRefs[order.id] ?? "").trim().length < 3}
-                              onClick={() =>
-                                markGigPaidMutation.mutate({
-                                  orderId: order.id,
-                                  fpsReference: (fpsRefs[order.id] ?? "").trim(),
-                                })
-                              }
-                            >
-                              {markGigPaidMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                              ) : (
-                                <Check className="h-4 w-4" aria-hidden />
-                              )}
-                              Paid
-                            </Button>
-                          </div>
-                        )}
-                        {(order.status === "in_fulfillment" ||
-                          order.status === "past_due" ||
-                          order.status === "delivered") && (
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            aria-label={t("gigs.admin_desk_refund_button")}
                             onClick={() => {
-                              setRefundReason("");
-                              setRefundTarget(order);
+                              setFpsValue("");
+                              setFpsTarget({
+                                kind: "services",
+                                id: order.id,
+                                reference: order.reference || order.id.slice(0, 8),
+                                item: order.listingTitle || "Gig order",
+                                amount: Number(order.grossHkd),
+                              });
                             }}
                           >
-                            <Undo2 className="h-4 w-4" aria-hidden />
+                            <Check className="mr-1 h-4 w-4" aria-hidden />
+                            {t("sor.admin_mark_paid")}
                           </Button>
                         )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`More actions for ${order.reference || "this order"}`}
+                            >
+                              <MoreHorizontal className="h-4 w-4" aria-hidden />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem
+                              className="cursor-pointer text-xs"
+                              disabled={!order.hasScreenshot}
+                              onClick={() => screenshotMutation.mutate(order.id)}
+                            >
+                              <Eye className="mr-2 h-4 w-4" aria-hidden />
+                              {t("gigs.admin_desk_view_screenshot")}
+                            </DropdownMenuItem>
+                            {order.gigDeliveryType === "file_back" && (
+                              <DropdownMenuItem
+                                className="cursor-pointer text-xs"
+                                disabled={!order.buyerSourcePath || sourceMutation.isPending}
+                                onClick={() => sourceMutation.mutate(order.id)}
+                              >
+                                <Download className="mr-2 h-4 w-4" aria-hidden />
+                                {t("gigs.admin_desk_view_source")}
+                              </DropdownMenuItem>
+                            )}
+                            {(order.status === "in_fulfillment" ||
+                              order.status === "past_due" ||
+                              order.status === "delivered") && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  className="cursor-pointer text-xs text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                  onClick={() => {
+                                    setRefundReason("");
+                                    setRefundTarget(order);
+                                  }}
+                                >
+                                  <Undo2 className="mr-2 h-4 w-4" aria-hidden />
+                                  {t("gigs.admin_desk_refund_button")}
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </ConsoleTd>
                   </tr>
@@ -932,6 +1053,106 @@ export function MaterialsOrdersDesk() {
               }
             >
               {t("orders.desk_dispute_approve")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* FPS confirm: marking an order paid always requires the transfer
+          reference, so the entry lives here and never inside a row. */}
+      <Dialog
+        open={Boolean(fpsTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setFpsTarget(null);
+            setFpsValue("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("sor.admin_mark_paid")}</DialogTitle>
+            <DialogDescription>
+              {fpsTarget
+                ? `${fpsTarget.reference} · ${fpsTarget.item} · HK$${fpsTarget.amount.toFixed(2)}`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="fps-reference">{t("sor.admin_fps_placeholder")}</Label>
+            <Input
+              id="fps-reference"
+              value={fpsValue}
+              onChange={(event) => setFpsValue(event.target.value)}
+              placeholder={t("sor.admin_fps_placeholder")}
+              maxLength={64}
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setFpsTarget(null);
+                setFpsValue("");
+              }}
+            >
+              {t("gigs.admin_desk_cancel")}
+            </Button>
+            <Button
+              className="font-bold"
+              disabled={fpsValue.trim().length < 3 || fpsPending}
+              loading={fpsPending}
+              onClick={() => {
+                if (!fpsTarget) return;
+                const fpsReference = fpsValue.trim();
+                if (fpsTarget.kind === "services") {
+                  markGigPaidMutation.mutate({ orderId: fpsTarget.id, fpsReference });
+                } else {
+                  markPaidMutation.mutate({ orderId: fpsTarget.id, fpsReference });
+                }
+              }}
+            >
+              {t("sor.admin_mark_paid")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reject confirm: awaiting-payment notes orders only. Same reason the
+          inline button passed before; the buyer can re-pay. */}
+      <Dialog
+        open={Boolean(rejectTarget)}
+        onOpenChange={(open) => {
+          if (!open) setRejectTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("gigs.admin_desk_reject_order")}</DialogTitle>
+            <DialogDescription>
+              {rejectTarget
+                ? `${rejectTarget.reference || rejectTarget.id.slice(0, 8)} · ${rejectTarget.material_title} · HK$${Number(rejectTarget.gross_hkd).toFixed(0)}`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectTarget(null)}>
+              {t("gigs.admin_desk_cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={rejectMutation.isPending}
+              loading={rejectMutation.isPending}
+              onClick={() =>
+                rejectTarget &&
+                rejectMutation.mutate({
+                  orderId: rejectTarget.id,
+                  reason: "Payment could not be verified.",
+                })
+              }
+            >
+              {t("gigs.admin_review_reject")}
             </Button>
           </DialogFooter>
         </DialogContent>
