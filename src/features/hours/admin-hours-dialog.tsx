@@ -5,10 +5,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { adminReconcileTutorHours } from "@/features/hours/admin-hours.functions";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function Row({
   label,
@@ -35,16 +37,30 @@ function Row({
 }
 
 function ReconcileBody({ tutorId }: { tutorId: string }) {
+  const { t } = useTranslation();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["admin", "hours-reconcile", tutorId],
     queryFn: () => adminReconcileTutorHours({ data: { tutorId } }),
   });
 
   if (isLoading) {
+    // The ledger's own shape: the tutor line, the three hour rows and the
+    // parity line, so the dialog keeps its height while the sum loads.
     return (
-      <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading ledger…
-      </p>
+      <div role="status" aria-busy="true" className="mt-3 space-y-2 pt-2">
+        <span className="sr-only">{t("common.loading.content")}</span>
+        <Skeleton className="h-4 w-40" />
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="flex items-baseline justify-between gap-4 py-1.5">
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        ))}
+        <div className="flex items-center gap-2 py-3">
+          <Skeleton className="h-4 w-4 rounded-full" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+      </div>
     );
   }
   if (isError || !data) {

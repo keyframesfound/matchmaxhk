@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsCard } from "@/features/settings/option-card";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteTrustedContact, saveTrustedContact } from "@/features/safety/safety.functions";
@@ -118,8 +119,17 @@ export function SafetySection({ userId }: { userId: string }) {
   return (
     <SettingsCard title={t("safety.contact_title")} description={t("safety.contact_helper")}>
       {contactQuery.isLoading ? (
-        <div className="flex justify-center py-6">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
+        /* Saved-contact card (name over phone) plus the edit/delete row. */
+        <div role="status" aria-busy="true" className="min-h-32 space-y-4">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <div className="space-y-1.5 rounded-lg border border-[color:var(--ink)]/10 p-4">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3.5 w-32" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-24 rounded-[var(--radius-control)]" />
+            <Skeleton className="h-9 w-20 rounded-[var(--radius-control)]" />
+          </div>
         </div>
       ) : contact && !editing ? (
         <div className="space-y-4">

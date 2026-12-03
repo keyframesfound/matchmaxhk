@@ -9,6 +9,7 @@ import i18n from "@/features/i18n/config";
 
 import { Button } from "@/components/ui/button";
 import { ConsolePanel } from "@/components/ui/console-panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   confirmLessonTutor,
   declineLessonTutor,
@@ -202,10 +203,45 @@ export function TutorHomeSection() {
   const feeCases = cases.filter((c) => c.fee_status !== null);
 
   if (isLoading) {
+    // Next lesson card, then the earnings card: the two panels the loaded page
+    // always renders, so the stack does not collapse while loading.
     return (
-      <div className="space-y-4">
+      <div role="status" aria-busy="true" className="min-h-[24rem] space-y-4">
+        <span className="sr-only">{t("common.loading.content")}</span>
         <ConsolePanel title={t("sor.tutor_home_next_title")}>
-          <p className="p-4 text-sm text-muted-foreground">{t("sor.loading")}</p>
+          <div className="space-y-2 p-4">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-4 w-4 rounded-full" />
+              <Skeleton className="h-5 w-52 max-w-full" />
+            </div>
+            <Skeleton className="h-4 w-40 max-w-full" />
+            <Skeleton className="h-3 w-56 max-w-full" />
+            <Skeleton className="mt-3 h-4 w-32" />
+          </div>
+        </ConsolePanel>
+        <ConsolePanel title={t("sor.tutor_earnings_title")}>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+            <Skeleton className="h-4 w-28" />
+            <div className="flex gap-1">
+              <Skeleton className="h-6 w-16 rounded-full" />
+              <Skeleton className="h-6 w-16 rounded-full" />
+            </div>
+          </div>
+          <div className="space-y-3 p-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+              {Array.from({ length: 5 }, (_, figure) => (
+                <div key={figure} className="space-y-1.5">
+                  <Skeleton className="h-3 w-16" />
+                  <Skeleton className="h-5 w-20" />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-1.5 border-t border-[color:var(--ink)]/10 pt-3">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-2/3" />
+            </div>
+            <Skeleton className="h-3 w-3/4" />
+          </div>
         </ConsolePanel>
       </div>
     );

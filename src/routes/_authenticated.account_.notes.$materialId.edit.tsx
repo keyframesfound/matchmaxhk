@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Loader2 } from "lucide-react";
-
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/useAuth";
 import { getMyMaterials } from "@/features/materials/note-drafts.functions";
 import { NoteEditorForm } from "@/features/materials/note-editor-form";
@@ -45,8 +44,35 @@ function EditNotePage() {
         <p className="mt-1 text-sm text-muted-foreground">{t("notes.form.edit_subtitle")}</p>
         <div className="mt-8 rounded-2xl border border-border bg-card p-6 sm:p-8">
           {materialsQuery.isLoading ? (
-            <div className="flex h-24 items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+            <div role="status" aria-busy="true" className="space-y-8">
+              <span className="sr-only">{t("common.loading.content")}</span>
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-3.5 w-64" />
+                </div>
+                <Skeleton className="h-36 w-full rounded-2xl border-2 border-dashed border-border" />
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3.5 w-24" />
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Skeleton className="h-11 flex-1" />
+                    <Skeleton className="h-11 w-28 rounded-[var(--radius-control)]" />
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-5">
+                <Skeleton className="h-4 w-32" />
+                {Array.from({ length: 3 }, (_, index) => (
+                  <div key={index} className="space-y-1.5">
+                    <Skeleton className="h-3.5 w-24" />
+                    <Skeleton className="h-11 w-full" />
+                  </div>
+                ))}
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-28 w-full" />
+                </div>
+              </div>
             </div>
           ) : notFound ? (
             <p className="text-sm text-muted-foreground">{t("notes.form.not_found")}</p>

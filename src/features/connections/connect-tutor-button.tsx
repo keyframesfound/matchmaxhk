@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Loader2, UserRoundPlus } from "lucide-react";
+import { UserRoundPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/useAuth";
 import { getConnectionStatus } from "@/features/connections/connections.functions";
@@ -64,9 +65,11 @@ export function ConnectTutorButton({
 
   if (!eligible) return null;
   if (myTutorQuery.isLoading || statusQuery.isLoading) {
+    // One button-shaped block: the CTA's own h-10, w-full to sm:w-auto.
     return (
-      <div className="mt-3 flex h-10 w-40 items-center justify-center rounded-sm border border-border">
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
+      <div role="status" aria-busy="true" className="mt-3 min-h-10">
+        <span className="sr-only">{t("common.loading.content")}</span>
+        <Skeleton className="h-10 w-full rounded-sm sm:w-36" />
       </div>
     );
   }

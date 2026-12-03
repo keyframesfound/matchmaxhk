@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Loader2 } from "lucide-react";
-
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/useAuth";
 import { getMyGigs } from "@/features/gigs/gig-drafts.functions";
 import { GigEditorForm } from "@/features/gigs/gig-editor-form";
@@ -44,8 +43,28 @@ function EditServicePage() {
         <p className="mt-1 text-sm text-muted-foreground">{t("gigs.form.edit_subtitle")}</p>
         <div className="mt-8 rounded-2xl border border-border bg-card p-6 sm:p-8">
           {gigsQuery.isLoading ? (
-            <div className="flex h-24 items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+            <div role="status" aria-busy="true" className="space-y-5">
+              <span className="sr-only">{t("common.loading.content")}</span>
+              <div className="space-y-1.5">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-11 w-full" />
+              </div>
+              <div className="space-y-1.5">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-32 w-full" />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <div key={index} className="space-y-1.5">
+                    <Skeleton className="h-3.5 w-20" />
+                    <Skeleton className="h-11 w-full" />
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+                <Skeleton className="h-9 w-28 rounded-[var(--radius-control)]" />
+                <Skeleton className="h-9 w-40 rounded-[var(--radius-control)]" />
+              </div>
             </div>
           ) : notFound ? (
             <p className="text-sm text-muted-foreground">{t("gigs.form.not_found")}</p>

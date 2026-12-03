@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { CRISP_PREVIEW_PAGES } from "@/features/materials/lifecycle";
 // Bundled by Vite (?url emits the hashed asset into dist/assets) — a bare
 // "pdfjs-dist/build/pdf.worker.min.mjs" path 404s on prod (#569).
@@ -34,7 +35,6 @@ export function NotePreviewViewer({
   lockedLabel: string;
 }) {
   const { t } = useTranslation();
-  void t;
   const containerRef = useRef<HTMLDivElement>(null);
   const [pageCountState, setPageCountState] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -141,8 +141,12 @@ export function NotePreviewViewer({
         </div>
       )}
       {pageCountState === 0 && !failed && (
-        <div className="flex h-64 items-center justify-center rounded-xl border border-border bg-card">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-[color:var(--btn-accent)]" />
+        <div role="status" aria-busy="true" className="space-y-4">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          {/* One page-shaped block at the canvas's real width and A4 ratio
+              (both are w-full), so the preview column does not jump when the
+              first page paints. */}
+          <Skeleton className="mx-auto aspect-[210/297] w-full rounded-lg border border-border" />
         </div>
       )}
     </div>

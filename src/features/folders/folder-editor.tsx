@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { findContactViolations } from "@/lib/contact-filter";
 import { formatMoney } from "@/lib/money";
 import { shopKindLabel } from "@/features/materials/material-card";
@@ -309,8 +310,19 @@ export function FolderEditorForm({ folderId }: { folderId?: string }) {
           </span>
         </div>
         {editorQuery.isLoading ? (
-          <div className="flex h-20 items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden />
+          <div role="status" aria-busy="true" className="space-y-1.5">
+            <span className="sr-only">{t("common.loading.content")}</span>
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2"
+              >
+                <Skeleton className="h-4 w-4 shrink-0 rounded-sm" />
+                <Skeleton className="h-5 min-w-0 flex-1" />
+                <Skeleton className="h-3 w-12 shrink-0" />
+                <Skeleton className="h-4 w-14 shrink-0" />
+              </div>
+            ))}
           </div>
         ) : picker.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("shop.form.items_empty")}</p>

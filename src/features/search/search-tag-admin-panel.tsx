@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   listSearchTagsAdmin,
   setSearchTagOverride,
@@ -78,7 +78,20 @@ export function SearchTagAdminPanel() {
     <section className="mt-8 space-y-3 rounded-3xl border border-border bg-card p-8">
       <h2 className="text-xl font-bold">{t("search_tags_admin.title")}</h2>
       <p className="text-sm text-muted-foreground">{t("search_tags_admin.subtitle")}</p>
-      {isLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+      {isLoading && (
+        <div role="status" aria-busy="true" className="divide-y divide-border">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-2 py-2">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-8 w-36 rounded-md" />
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-16 rounded-md" />
+            </div>
+          ))}
+        </div>
+      )}
       {isError && <p className="text-sm text-destructive">{t("search_tags_admin.error")}</p>}
       {data && data.length === 0 && (
         <p className="text-sm text-muted-foreground">{t("search_tags_admin.empty")}</p>

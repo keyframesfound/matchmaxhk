@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, GraduationCap, Loader2 } from "lucide-react";
+import { ChevronDown, GraduationCap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCaseLearnerCv } from "@/features/account/academic-records.functions";
 import { cn } from "@/lib/utils";
 
@@ -47,9 +48,23 @@ export function LearnerSnapshotCard({ caseId }: { caseId: string }) {
       {open && (
         <div className="border-t border-[color:var(--ink)]/10 p-3">
           {cvQuery.isLoading ? (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              {t("sor.loading")}
+            /* Nickname line, the two-column level/goal grid, then record rows:
+               the loaded snapshot's anatomy inside the same p-3 body. */
+            <div role="status" aria-busy="true" className="min-h-32 space-y-2">
+              <span className="sr-only">{t("common.loading.content")}</span>
+              <Skeleton className="h-3 w-24" />
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {[0, 1].map((field) => (
+                  <div key={field} className="space-y-1">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-3.5 w-full" />
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-1.5 pt-1">
+                <Skeleton className="h-3.5 w-3/4" />
+                <Skeleton className="h-3.5 w-2/3" />
+              </div>
             </div>
           ) : !shared ? (
             <p className="text-sm text-muted-foreground">{t("cv.case_snapshot_hidden")}</p>

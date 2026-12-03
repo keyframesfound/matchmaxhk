@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Copy, Loader2, RefreshCcw, Send } from "lucide-react";
+import { Copy, RefreshCcw, Send } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConsolePanel } from "@/components/ui/console-panel";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   COCKPIT_MACROS,
   DECLINE_REASONS,
@@ -134,7 +135,59 @@ export function DeskCockpitPanel({ caseId }: { caseId: string }) {
   if (isLoading || !data?.caseRow) {
     return (
       <ConsolePanel title={t("cockpit.title")}>
-        <Loader2 className="m-4 h-4 w-4 animate-spin" aria-hidden />
+        {/* Mirrors the four sections below (fee, case band, macros, pins) so
+            the panel holds its height and nothing shifts on arrival. */}
+        <div role="status" aria-busy="true" className="min-h-[30rem] space-y-5">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <div className="space-y-1.5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-4 w-56 max-w-full" />
+            <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-20" />
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-8 w-24 rounded-[var(--radius-control)]" />
+              <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-8 w-24 rounded-[var(--radius-control)]" />
+              <Skeleton className="h-8 w-24 rounded-[var(--radius-control)]" />
+              <Skeleton className="h-8 w-16 rounded-[var(--radius-control)]" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-20" />
+            <div className="flex flex-wrap gap-1.5">
+              {Array.from({ length: 7 }, (_, macro) => (
+                <Skeleton key={macro} className="h-7 w-20 rounded-[var(--radius-control)]" />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+            <ul className="space-y-1.5">
+              {[0, 1].map((row) => (
+                <li
+                  key={row}
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-2.5 py-1.5"
+                >
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="ml-auto h-6 w-16 rounded-[var(--radius-control)]" />
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-8 w-32 rounded-[var(--radius-control)]" />
+              <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+              <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+            </div>
+          </div>
+        </div>
       </ConsolePanel>
     );
   }

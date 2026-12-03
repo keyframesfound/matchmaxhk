@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { asAdminDb } from "@/features/materials/storage-helpers";
 import { materialCoverUrl } from "@/features/materials/material-card";
 import {
@@ -135,7 +136,25 @@ export function AchievementProofsSection() {
         <p className="mt-1 text-sm text-muted-foreground">{t("settings.proofs.warning")}</p>
       </div>
       {isPending ? (
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+        /* Three proof rows (the server caps at 3) plus the save control: caption
+           bar, round thumbnail, attach/replace and remove buttons. */
+        <div role="status" aria-busy="true" className="min-h-[16rem] space-y-3">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <ul className="space-y-2">
+            {[0, 1, 2].map((row) => (
+              <li
+                key={row}
+                className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3"
+              >
+                <Skeleton className="h-4 min-w-32 flex-1" />
+                <Skeleton className="h-10 w-10 rounded-full" />
+                <Skeleton className="h-8 w-24 rounded-[var(--radius-control)]" />
+                <Skeleton className="h-8 w-20 rounded-[var(--radius-control)]" />
+              </li>
+            ))}
+          </ul>
+          <Skeleton className="h-8 w-24 rounded-[var(--radius-control)]" />
+        </div>
       ) : !data || data.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("settings.proofs.empty")}</p>
       ) : (

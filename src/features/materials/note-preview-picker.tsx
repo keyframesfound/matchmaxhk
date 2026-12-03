@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { openPdf, renderPage } from "@/features/materials/note-file-tools";
 import { defaultPreviewIndices, maxPreviewPagesFor } from "@/features/materials/preview-pages";
@@ -140,8 +141,16 @@ export function NotePreviewPicker({
           );
         })}
         {loading ? (
-          <div className="flex aspect-[3/4] items-center justify-center rounded-lg border border-border">
-            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
+          <div role="status" aria-busy="true" className="col-span-full">
+            <span className="sr-only">{t("common.loading.content")}</span>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Skeleton
+                  key={index}
+                  className="aspect-[3/4] w-full rounded-lg border border-border"
+                />
+              ))}
+            </div>
           </div>
         ) : null}
       </div>
