@@ -396,7 +396,12 @@ function CalendarPage() {
           <BlockedTimes slots={schedule.data.blockedSlots} />
         ) : null}
         {isLoading ? (
-          <section className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-5">
+          <section
+            role="status"
+            aria-busy="true"
+            className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-5"
+          >
+            <span className="sr-only">{t("common.loading.content")}</span>
             <Skeleton className="h-5 w-36" />
             <div className="divide-y divide-border">
               {[0, 1].map((row) => (

@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BadgeCheck, FileText } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +64,7 @@ function decideErrorMessage(error: unknown): string {
  * row keeps Approve and Reject visible and nothing else.
  */
 export function NeedVerificationQueue() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -120,161 +122,165 @@ export function NeedVerificationQueue() {
         </p>
       </div>
 
-      <ConsoleTable
-        label="Access and pro-bono verification queue"
-        minTableWidth="640px"
+      <div
+        role={queueQuery.isLoading ? "status" : undefined}
         aria-busy={queueQuery.isLoading || undefined}
       >
-        <ConsoleTableHead>
-          <tr>
-            <ConsoleTh>Proof</ConsoleTh>
-            <ConsoleTh>Submitted</ConsoleTh>
-            <ConsoleTh align="right">Decision</ConsoleTh>
-          </tr>
-        </ConsoleTableHead>
-        <ConsoleTableBody>
-          {queueQuery.isLoading ? (
-            <ConsoleTableSkeletonRows columns={3} />
-          ) : queueQuery.isError ? (
-            <QueueErrorRow
-              colSpan={3}
-              title="Access and pro-bono verifications"
-              retrying={queueQuery.isFetching}
-              onRetry={() => void queueQuery.refetch()}
-            />
-          ) : rows.length === 0 ? (
-            <ConsoleTableEmpty
-              colSpan={3}
-              icon={BadgeCheck}
-              title="No verifications waiting"
-              description="A proof of need appears here with its proof type, the family's context note and a link to the document."
-            />
-          ) : (
-            rows.map((row) => {
-              const label = PROOF_LABELS[row.proofKind];
-              const ref = row.id.slice(0, 8);
-              const note = notes[row.id] ?? "";
-              const composingRejection = rejectingId === row.id;
-              return (
-                <Fragment key={row.id}>
-                  <tr className="align-top">
-                    <ConsoleRowHeader className="max-w-xs align-top">
-                      <p className="font-semibold text-[color:var(--ink)]">{label}</p>
-                      {row.contextNote ? (
-                        <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
-                          {row.contextNote}
-                        </p>
-                      ) : null}
-                      {row.fileUrl ? (
-                        <a
-                          href={row.fileUrl}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[color:var(--brand-link)] hover:underline"
-                        >
-                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                          Open document
-                        </a>
-                      ) : (
-                        <p className="mt-1.5 text-xs text-muted-foreground">No document</p>
-                      )}
-                    </ConsoleRowHeader>
-                    <ConsoleTd className="whitespace-nowrap align-top text-xs text-muted-foreground">
-                      {formatSubmittedAt(row.createdAt)}
-                    </ConsoleTd>
-                    <ConsoleTd align="right" className="align-top">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="solid"
-                          color="blue"
-                          disabled={decide.isPending}
-                          aria-label={`Approve ${label} submission ${ref}`}
-                          onClick={() => decide.mutate({ id: row.id, decision: "approve" })}
-                        >
-                          Approve
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={decide.isPending}
-                          aria-expanded={composingRejection}
-                          aria-controls={composingRejection ? `reject-note-${row.id}` : undefined}
-                          aria-label={`Reject ${label} submission ${ref}`}
-                          onClick={() =>
-                            setRejectingId((current) => (current === row.id ? null : row.id))
-                          }
-                        >
-                          Reject
-                        </Button>
-                      </div>
-                    </ConsoleTd>
-                  </tr>
-                  {composingRejection ? (
-                    <tr id={`reject-note-${row.id}`}>
-                      <td colSpan={3} className="px-5 pb-5 pt-0">
-                        <form
-                          className="flex max-w-xl flex-col gap-2"
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            decide.mutate({
-                              id: row.id,
-                              decision: "reject",
-                              note: note.trim() || undefined,
-                            });
-                          }}
-                        >
-                          <p className="text-xs font-semibold text-[color:var(--ink)]">
-                            Reject this submission
+        {queueQuery.isLoading ? (
+          <span className="sr-only">{t("common.loading.content")}</span>
+        ) : null}
+        <ConsoleTable label="Access and pro-bono verification queue" minTableWidth="640px">
+          <ConsoleTableHead>
+            <tr>
+              <ConsoleTh>Proof</ConsoleTh>
+              <ConsoleTh>Submitted</ConsoleTh>
+              <ConsoleTh align="right">Decision</ConsoleTh>
+            </tr>
+          </ConsoleTableHead>
+          <ConsoleTableBody>
+            {queueQuery.isLoading ? (
+              <ConsoleTableSkeletonRows columns={3} />
+            ) : queueQuery.isError ? (
+              <QueueErrorRow
+                colSpan={3}
+                title="Access and pro-bono verifications"
+                retrying={queueQuery.isFetching}
+                onRetry={() => void queueQuery.refetch()}
+              />
+            ) : rows.length === 0 ? (
+              <ConsoleTableEmpty
+                colSpan={3}
+                icon={BadgeCheck}
+                title="No verifications waiting"
+                description="A proof of need appears here with its proof type, the family's context note and a link to the document."
+              />
+            ) : (
+              rows.map((row) => {
+                const label = PROOF_LABELS[row.proofKind];
+                const ref = row.id.slice(0, 8);
+                const note = notes[row.id] ?? "";
+                const composingRejection = rejectingId === row.id;
+                return (
+                  <Fragment key={row.id}>
+                    <tr className="align-top">
+                      <ConsoleRowHeader className="max-w-xs align-top">
+                        <p className="font-semibold text-[color:var(--ink)]">{label}</p>
+                        {row.contextNote ? (
+                          <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                            {row.contextNote}
                           </p>
-                          <Input
-                            value={note}
-                            placeholder="Reason (optional)"
-                            aria-label={`Reviewer note for ${label} submission ${ref}`}
-                            className="h-9 text-xs"
-                            maxLength={500}
-                            onChange={(event) =>
-                              setNotes((previous) => ({
-                                ...previous,
-                                [row.id]: event.target.value,
-                              }))
+                        ) : null}
+                        {row.fileUrl ? (
+                          <a
+                            href={row.fileUrl}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[color:var(--brand-link)] hover:underline"
+                          >
+                            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                            Open document
+                          </a>
+                        ) : (
+                          <p className="mt-1.5 text-xs text-muted-foreground">No document</p>
+                        )}
+                      </ConsoleRowHeader>
+                      <ConsoleTd className="whitespace-nowrap align-top text-xs text-muted-foreground">
+                        {formatSubmittedAt(row.createdAt)}
+                      </ConsoleTd>
+                      <ConsoleTd align="right" className="align-top">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="solid"
+                            color="blue"
+                            disabled={decide.isPending}
+                            aria-label={`Approve ${label} submission ${ref}`}
+                            onClick={() => decide.mutate({ id: row.id, decision: "approve" })}
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={decide.isPending}
+                            aria-expanded={composingRejection}
+                            aria-controls={composingRejection ? `reject-note-${row.id}` : undefined}
+                            aria-label={`Reject ${label} submission ${ref}`}
+                            onClick={() =>
+                              setRejectingId((current) => (current === row.id ? null : row.id))
                             }
-                          />
-                          <p className="text-xs text-muted-foreground">
-                            Optional. Saved with the decision as a staff note.
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="submit"
-                              size="sm"
-                              variant="solid"
-                              color="destructive"
-                              disabled={decide.isPending}
-                            >
-                              Reject submission
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={decide.isPending}
-                              onClick={() => setRejectingId(null)}
-                            >
-                              Cancel
-                            </Button>
-                          </div>
-                        </form>
-                      </td>
+                          >
+                            Reject
+                          </Button>
+                        </div>
+                      </ConsoleTd>
                     </tr>
-                  ) : null}
-                </Fragment>
-              );
-            })
-          )}
-        </ConsoleTableBody>
-      </ConsoleTable>
+                    {composingRejection ? (
+                      <tr id={`reject-note-${row.id}`}>
+                        <td colSpan={3} className="px-5 pb-5 pt-0">
+                          <form
+                            className="flex max-w-xl flex-col gap-2"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              decide.mutate({
+                                id: row.id,
+                                decision: "reject",
+                                note: note.trim() || undefined,
+                              });
+                            }}
+                          >
+                            <p className="text-xs font-semibold text-[color:var(--ink)]">
+                              Reject this submission
+                            </p>
+                            <Input
+                              value={note}
+                              placeholder="Reason (optional)"
+                              aria-label={`Reviewer note for ${label} submission ${ref}`}
+                              className="h-9 text-xs"
+                              maxLength={500}
+                              onChange={(event) =>
+                                setNotes((previous) => ({
+                                  ...previous,
+                                  [row.id]: event.target.value,
+                                }))
+                              }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              Optional. Saved with the decision as a staff note.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="submit"
+                                size="sm"
+                                variant="solid"
+                                color="destructive"
+                                disabled={decide.isPending}
+                              >
+                                Reject submission
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={decide.isPending}
+                                onClick={() => setRejectingId(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          </form>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })
+            )}
+          </ConsoleTableBody>
+        </ConsoleTable>
+      </div>
     </div>
   );
 }

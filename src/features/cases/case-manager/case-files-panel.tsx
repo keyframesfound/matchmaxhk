@@ -170,9 +170,11 @@ export function CaseFilesPanel({
   if (isPending) {
     return (
       <section
+        role="status"
         aria-busy="true"
         className="min-h-[10rem] space-y-2 rounded-[var(--radius-panel)] border border-border p-4"
       >
+        <span className="sr-only">{t("common.loading.content")}</span>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-9 w-28 rounded-[var(--radius-control)]" />

@@ -809,7 +809,8 @@ function RosterDetailPanel({ rosterId, onBack }: { rosterId: string; onBack: () 
     // Detail shape: title block, Cap.57 notice row, then the student table so
     // the panel keeps its height instead of collapsing to a spinner.
     return (
-      <div className="min-h-40 space-y-4">
+      <div role="status" aria-busy="true" className="min-h-40 space-y-4">
+        <span className="sr-only">{t("common.loading.content")}</span>
         <div className="space-y-2">
           <Skeleton className="h-3.5 w-24" />
           <Skeleton className="h-6 w-48" />
@@ -1171,7 +1172,8 @@ function RosterListPanel({
     // List shape: three roster cards (title + meta line + Manage pill) so the
     // panel keeps its height instead of collapsing to a spinner.
     return (
-      <div className="min-h-40 space-y-2">
+      <div role="status" aria-busy="true" className="min-h-40 space-y-2">
+        <span className="sr-only">{t("common.loading.content")}</span>
         {[0, 1, 2].map((row) => (
           <div
             key={row}

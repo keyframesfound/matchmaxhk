@@ -59,8 +59,10 @@ function useErrorToast() {
  * first load lands.
  */
 function ProgressTabSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div aria-busy="true" className="mt-4 min-h-[28rem] space-y-4">
+    <div role="status" aria-busy="true" className="mt-4 min-h-[28rem] space-y-4">
+      <span className="sr-only">{t("common.loading.content")}</span>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {Array.from({ length: 5 }, (_, index) => (
           <div key={index} className="rounded-xl border border-border px-3 py-2">

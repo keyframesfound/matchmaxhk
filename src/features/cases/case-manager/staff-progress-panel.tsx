@@ -28,8 +28,10 @@ const PERF_MIN_BAR = 2;
 
 /** The panel's own shape: the progress card, then the tutor record card. */
 function StaffProgressSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div aria-busy="true" className="mt-2 min-h-[30rem] space-y-3">
+    <div role="status" aria-busy="true" className="mt-2 min-h-[30rem] space-y-3">
+      <span className="sr-only">{t("common.loading.content")}</span>
       <section className="space-y-2 rounded-[var(--radius-panel)] border border-border bg-card p-4">
         <Skeleton className="h-4 w-32" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -148,6 +150,7 @@ function TutorPerformanceBody({ perf }: { perf: TutorPerformance }) {
  * Tutor-scoped, so it never exposes another case's family.
  */
 function TutorPerformanceSection({ caseId }: { caseId: string }) {
+  const { t } = useTranslation();
   const { data, isPending, isError } = useQuery({
     queryKey: ["tutor-performance", caseId],
     queryFn: () => getTutorPerformance({ data: { caseId } }),
@@ -157,7 +160,8 @@ function TutorPerformanceSection({ caseId }: { caseId: string }) {
     <section className="space-y-2 rounded-[var(--radius-panel)] border border-border bg-card p-4">
       <h3 className="text-sm font-semibold">{TUTOR_PERF_COPY.title}</h3>
       {isPending ? (
-        <div aria-busy="true" className="space-y-2">
+        <div role="status" aria-busy="true" className="space-y-2">
+          <span className="sr-only">{t("common.loading.content")}</span>
           <Skeleton className="h-16 w-full rounded-xl border border-border" />
           <Skeleton className="h-20 w-full rounded-xl border border-border" />
         </div>

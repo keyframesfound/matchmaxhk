@@ -69,8 +69,10 @@ function useErrorToast() {
  * action and the assignment cards.
  */
 function HomeworkTabSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div aria-busy="true" className="mt-4 min-h-[26rem] space-y-4">
+    <div role="status" aria-busy="true" className="mt-4 min-h-[26rem] space-y-4">
+      <span className="sr-only">{t("common.loading.content")}</span>
       <div className="flex flex-wrap gap-2">
         {Array.from({ length: 4 }, (_, index) => (
           <Skeleton key={index} className="h-8 w-24 rounded-full border border-border" />

@@ -51,8 +51,10 @@ function useErrorToast() {
  * the statement months and the tutor protection card.
  */
 function BillingTabSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div aria-busy="true" className="mt-4 min-h-[32rem] space-y-5">
+    <div role="status" aria-busy="true" className="mt-4 min-h-[32rem] space-y-5">
+      <span className="sr-only">{t("common.loading.content")}</span>
       <div className="space-y-2">
         <Skeleton className="h-4 w-36" />
         <Skeleton className="h-20 w-full rounded-xl border border-border" />

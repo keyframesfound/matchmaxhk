@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { PageSkeleton } from "@/components/layout/PageSkeleton";
 import { useAuth } from "@/features/auth/useAuth";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -17,9 +18,28 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthedLayout,
 });
 
+/** True only once `active` has held for `delayMs`, so a fast resolve paints no
+ *  fallback at all and a slow one gets the real shell instead of a blank page. */
+function useDelayedActive(active: boolean, delayMs = 200) {
+  const [elapsed, setElapsed] = useState(false);
+
+  useEffect(() => {
+    if (!active) {
+      setElapsed(false);
+      return;
+    }
+    const id = window.setTimeout(() => setElapsed(true), delayMs);
+    return () => window.clearTimeout(id);
+  }, [active, delayMs]);
+
+  return elapsed;
+}
+
 function AuthedLayout() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const pending = loading || !user;
+  const showFallback = useDelayedActive(pending);
 
   useEffect(() => {
     if (loading || user) return;
@@ -33,11 +53,15 @@ function AuthedLayout() {
     });
   }, [loading, user, navigate]);
 
-  if (loading || !user) {
-    // A useAuth() resolve is usually well under 100ms; painting the marketing
-    // PageSkeleton here flashes a whole fake page at a signed-in user. Reserve
-    // the viewport with an empty shell instead.
-    return <div aria-busy="true" className="min-h-screen bg-background" />;
+  if (pending) {
+    // A useAuth() resolve is usually under 100ms, so nothing is painted at all
+    // and a signed-in user never sees a fake page flash. Past 200ms the wait is
+    // real, and an indefinite blank screen looks broken, so show the shell.
+    return showFallback ? (
+      <PageSkeleton />
+    ) : (
+      <div aria-busy="true" className="min-h-screen bg-background" />
+    );
   }
   return <Outlet />;
 }

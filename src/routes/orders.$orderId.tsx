@@ -83,7 +83,7 @@ function OrderPageSkeleton({ label }: { label: string }) {
     <div className="flex min-h-screen flex-col bg-[color:var(--background)]">
       <SiteHeader />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6">
-        <div aria-busy="true" aria-label={label}>
+        <div role="status" aria-busy="true" aria-label={label}>
           <Skeleton className="h-8 w-64" />
           <Skeleton className="mt-1 h-5 w-32" />
 

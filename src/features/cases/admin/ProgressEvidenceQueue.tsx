@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, FileText } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +60,7 @@ function reviewErrorMessage(error: unknown): string {
  * row keeps Approve and Reject visible and nothing else.
  */
 export function ProgressEvidenceQueue() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -121,184 +123,188 @@ export function ProgressEvidenceQueue() {
         </p>
       </div>
 
-      <ConsoleTable
-        label="Progress evidence queue"
-        minTableWidth="820px"
+      <div
+        role={queueQuery.isLoading ? "status" : undefined}
         aria-busy={queueQuery.isLoading || undefined}
       >
-        <ConsoleTableHead>
-          <tr>
-            <ConsoleTh>Case</ConsoleTh>
-            <ConsoleTh>Checkpoint</ConsoleTh>
-            <ConsoleTh>Author</ConsoleTh>
-            <ConsoleTh align="right">Age</ConsoleTh>
-            <ConsoleTh align="right">Decision</ConsoleTh>
-          </tr>
-        </ConsoleTableHead>
-        <ConsoleTableBody>
-          {queueQuery.isLoading ? (
-            <ConsoleTableSkeletonRows columns={5} />
-          ) : queueQuery.isError ? (
-            <QueueErrorRow
-              colSpan={5}
-              title="Progress evidence"
-              retrying={queueQuery.isFetching}
-              onRetry={() => void queueQuery.refetch()}
-            />
-          ) : rows.length === 0 ? (
-            <ConsoleTableEmpty
-              colSpan={5}
-              icon={FileText}
-              title="No progress evidence waiting"
-              description="Report cards and result slips attached to a progress checkpoint appear here."
-            />
-          ) : (
-            rows.map((row) => {
-              const assessment = ASSESSMENT_LABELS[row.assessmentType] ?? row.assessmentType;
-              const author = AUTHOR_LABELS[row.authorSide];
-              const ref = row.checkpointId.slice(0, 8);
-              const note = notes[row.checkpointId] ?? "";
-              const composingRejection = rejectingId === row.checkpointId;
-              return (
-                <Fragment key={row.checkpointId}>
-                  <tr className="align-top">
-                    <ConsoleRowHeader className="whitespace-nowrap align-top text-xs">
-                      {row.caseCode ? (
-                        <a
-                          href={`/admin/cases?q=${encodeURIComponent(row.caseCode)}`}
-                          className="font-semibold text-[color:var(--brand-link)] hover:underline"
+        {queueQuery.isLoading ? (
+          <span className="sr-only">{t("common.loading.content")}</span>
+        ) : null}
+        <ConsoleTable label="Progress evidence queue" minTableWidth="820px">
+          <ConsoleTableHead>
+            <tr>
+              <ConsoleTh>Case</ConsoleTh>
+              <ConsoleTh>Checkpoint</ConsoleTh>
+              <ConsoleTh>Author</ConsoleTh>
+              <ConsoleTh align="right">Age</ConsoleTh>
+              <ConsoleTh align="right">Decision</ConsoleTh>
+            </tr>
+          </ConsoleTableHead>
+          <ConsoleTableBody>
+            {queueQuery.isLoading ? (
+              <ConsoleTableSkeletonRows columns={5} />
+            ) : queueQuery.isError ? (
+              <QueueErrorRow
+                colSpan={5}
+                title="Progress evidence"
+                retrying={queueQuery.isFetching}
+                onRetry={() => void queueQuery.refetch()}
+              />
+            ) : rows.length === 0 ? (
+              <ConsoleTableEmpty
+                colSpan={5}
+                icon={FileText}
+                title="No progress evidence waiting"
+                description="Report cards and result slips attached to a progress checkpoint appear here."
+              />
+            ) : (
+              rows.map((row) => {
+                const assessment = ASSESSMENT_LABELS[row.assessmentType] ?? row.assessmentType;
+                const author = AUTHOR_LABELS[row.authorSide];
+                const ref = row.checkpointId.slice(0, 8);
+                const note = notes[row.checkpointId] ?? "";
+                const composingRejection = rejectingId === row.checkpointId;
+                return (
+                  <Fragment key={row.checkpointId}>
+                    <tr className="align-top">
+                      <ConsoleRowHeader className="whitespace-nowrap align-top text-xs">
+                        {row.caseCode ? (
+                          <a
+                            href={`/admin/cases?q=${encodeURIComponent(row.caseCode)}`}
+                            className="font-semibold text-[color:var(--brand-link)] hover:underline"
+                          >
+                            {row.caseCode}
+                          </a>
+                        ) : (
+                          <span className="text-muted-foreground">No case code</span>
+                        )}
+                      </ConsoleRowHeader>
+                      <ConsoleTd className="max-w-[16rem] align-top">
+                        <p className="font-medium text-[color:var(--ink)]">{assessment}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {row.scoreValue} · {row.scaleType}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="xs"
+                          className="mt-1 h-auto px-0"
+                          aria-label={`Open evidence for checkpoint ${ref}`}
+                          onClick={() => void openProof(row)}
                         >
-                          {row.caseCode}
-                        </a>
-                      ) : (
-                        <span className="text-muted-foreground">No case code</span>
-                      )}
-                    </ConsoleRowHeader>
-                    <ConsoleTd className="max-w-[16rem] align-top">
-                      <p className="font-medium text-[color:var(--ink)]">{assessment}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {row.scoreValue} · {row.scaleType}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="xs"
-                        className="mt-1 h-auto px-0"
-                        aria-label={`Open evidence for checkpoint ${ref}`}
-                        onClick={() => void openProof(row)}
+                          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                          Open document
+                        </Button>
+                      </ConsoleTd>
+                      <ConsoleTd className="whitespace-nowrap align-top text-xs text-muted-foreground">
+                        {author}
+                      </ConsoleTd>
+                      <ConsoleTd
+                        align="numeric"
+                        className="whitespace-nowrap align-top text-xs text-muted-foreground"
                       >
-                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                        Open document
-                      </Button>
-                    </ConsoleTd>
-                    <ConsoleTd className="whitespace-nowrap align-top text-xs text-muted-foreground">
-                      {author}
-                    </ConsoleTd>
-                    <ConsoleTd
-                      align="numeric"
-                      className="whitespace-nowrap align-top text-xs text-muted-foreground"
-                    >
-                      {row.ageDays === 0 ? "Today" : `${row.ageDays} d`}
-                    </ConsoleTd>
-                    <ConsoleTd align="right" className="align-top">
-                      <div className="flex justify-end gap-1.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="solid"
-                          color="blue"
-                          disabled={review.isPending}
-                          aria-label={`Approve evidence for checkpoint ${ref}`}
-                          onClick={() =>
-                            review.mutate({ checkpointId: row.checkpointId, decision: "approve" })
-                          }
-                        >
-                          Approve
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={review.isPending}
-                          aria-expanded={composingRejection}
-                          aria-controls={
-                            composingRejection ? `reject-note-${row.checkpointId}` : undefined
-                          }
-                          aria-label={`Reject evidence for checkpoint ${ref}`}
-                          onClick={() =>
-                            setRejectingId((current) =>
-                              current === row.checkpointId ? null : row.checkpointId,
-                            )
-                          }
-                        >
-                          Reject
-                        </Button>
-                      </div>
-                    </ConsoleTd>
-                  </tr>
-                  {composingRejection ? (
-                    <tr id={`reject-note-${row.checkpointId}`}>
-                      <td colSpan={5} className="px-5 pb-5 pt-0">
-                        <form
-                          className="flex max-w-xl flex-col gap-2"
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            review.mutate({
-                              checkpointId: row.checkpointId,
-                              decision: "reject",
-                              note: note.trim() || undefined,
-                            });
-                          }}
-                        >
-                          <p className="text-xs font-semibold text-[color:var(--ink)]">
-                            Reject this evidence
-                          </p>
-                          <Input
-                            value={note}
-                            placeholder="Reason (optional)"
-                            aria-label={`Reviewer note for checkpoint ${ref}`}
-                            className="h-9 text-xs"
-                            maxLength={500}
-                            onChange={(event) =>
-                              setNotes((previous) => ({
-                                ...previous,
-                                [row.checkpointId]: event.target.value,
-                              }))
+                        {row.ageDays === 0 ? "Today" : `${row.ageDays} d`}
+                      </ConsoleTd>
+                      <ConsoleTd align="right" className="align-top">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="solid"
+                            color="blue"
+                            disabled={review.isPending}
+                            aria-label={`Approve evidence for checkpoint ${ref}`}
+                            onClick={() =>
+                              review.mutate({ checkpointId: row.checkpointId, decision: "approve" })
                             }
-                          />
-                          <p className="text-xs text-muted-foreground">
-                            Optional. Saved as the rejection note on the checkpoint.
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="submit"
-                              size="sm"
-                              variant="solid"
-                              color="destructive"
-                              disabled={review.isPending}
-                            >
-                              Reject evidence
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              disabled={review.isPending}
-                              onClick={() => setRejectingId(null)}
-                            >
-                              Cancel
-                            </Button>
-                          </div>
-                        </form>
-                      </td>
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={review.isPending}
+                            aria-expanded={composingRejection}
+                            aria-controls={
+                              composingRejection ? `reject-note-${row.checkpointId}` : undefined
+                            }
+                            aria-label={`Reject evidence for checkpoint ${ref}`}
+                            onClick={() =>
+                              setRejectingId((current) =>
+                                current === row.checkpointId ? null : row.checkpointId,
+                              )
+                            }
+                          >
+                            Reject
+                          </Button>
+                        </div>
+                      </ConsoleTd>
                     </tr>
-                  ) : null}
-                </Fragment>
-              );
-            })
-          )}
-        </ConsoleTableBody>
-      </ConsoleTable>
+                    {composingRejection ? (
+                      <tr id={`reject-note-${row.checkpointId}`}>
+                        <td colSpan={5} className="px-5 pb-5 pt-0">
+                          <form
+                            className="flex max-w-xl flex-col gap-2"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              review.mutate({
+                                checkpointId: row.checkpointId,
+                                decision: "reject",
+                                note: note.trim() || undefined,
+                              });
+                            }}
+                          >
+                            <p className="text-xs font-semibold text-[color:var(--ink)]">
+                              Reject this evidence
+                            </p>
+                            <Input
+                              value={note}
+                              placeholder="Reason (optional)"
+                              aria-label={`Reviewer note for checkpoint ${ref}`}
+                              className="h-9 text-xs"
+                              maxLength={500}
+                              onChange={(event) =>
+                                setNotes((previous) => ({
+                                  ...previous,
+                                  [row.checkpointId]: event.target.value,
+                                }))
+                              }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              Optional. Saved as the rejection note on the checkpoint.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                type="submit"
+                                size="sm"
+                                variant="solid"
+                                color="destructive"
+                                disabled={review.isPending}
+                              >
+                                Reject evidence
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={review.isPending}
+                                onClick={() => setRejectingId(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          </form>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })
+            )}
+          </ConsoleTableBody>
+        </ConsoleTable>
+      </div>
     </div>
   );
 }

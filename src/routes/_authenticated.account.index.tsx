@@ -112,21 +112,25 @@ const shortcutClass =
  * action), so a section loads at its settled height and never reflows.
  */
 function RowsSkeleton({ rows, trailing = true }: { rows: number; trailing?: boolean }) {
+  const { t } = useTranslation();
   return (
-    <ul className="space-y-3">
-      {Array.from({ length: rows }, (_, row) => (
-        <li
-          key={row}
-          className="flex items-center gap-4 rounded-xl border border-border bg-card p-4"
-        >
-          <div className="min-w-0 flex-1">
-            <Skeleton className="h-4 w-2/5" />
-            <Skeleton className="mt-2 h-3 w-3/5" />
-          </div>
-          {trailing ? <Skeleton className="h-8 w-8 rounded-lg" /> : null}
-        </li>
-      ))}
-    </ul>
+    <div role="status" aria-busy="true">
+      <span className="sr-only">{t("common.loading.content")}</span>
+      <ul className="space-y-3">
+        {Array.from({ length: rows }, (_, row) => (
+          <li
+            key={row}
+            className="flex items-center gap-4 rounded-xl border border-border bg-card p-4"
+          >
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="mt-2 h-3 w-3/5" />
+            </div>
+            {trailing ? <Skeleton className="h-8 w-8 rounded-lg" /> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
