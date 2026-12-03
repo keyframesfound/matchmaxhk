@@ -8,8 +8,8 @@ import {
   GRID_DAYS,
   type GridDay,
   type HourlyOpenHours,
-} from "@/features/tutors/availability-grid-model";
-import { HourlyAvailabilityEditor } from "@/features/tutors/availability-hourly-editor";
+} from "../../src/features/tutors/availability-grid-model";
+import { HourlyAvailabilityEditor } from "../../src/features/tutors/availability-hourly-editor";
 
 /**
  * The hourly editor is 18 hours by 7 days: 126 cells. Before roving focus every

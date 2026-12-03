@@ -4,12 +4,12 @@ import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { EditableAvailabilityGrid } from "@/features/tutors/availability-editor-fields";
+import { EditableAvailabilityGrid } from "../../src/features/tutors/availability-editor-fields";
 import {
   GRID_DAYS,
   GRID_SLOTS,
   emptyAvailabilityGrid,
-} from "@/features/tutors/availability-grid-model";
+} from "../../src/features/tutors/availability-grid-model";
 
 /** The 3-slot by 7-day editor used by the Dashboard card and the admin editor. */
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isGridNavKey, nextGridIndex } from "@/lib/grid-focus";
+import { isGridNavKey, nextGridIndex } from "../../src/lib/grid-focus";
 
 // A 3-row x 7-column matrix, the shape both availability grids use.
 const ROWS = 3;

@@ -4,8 +4,8 @@ import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { SlotGrid } from "@/features/cases/slot-grid";
-import type { SlotGridCellState, SlotGridSlot } from "@/features/cases/slot-grid";
+import { SlotGrid } from "../../src/features/cases/slot-grid";
+import type { SlotGridCellState, SlotGridSlot } from "../../src/features/cases/slot-grid";
 
 /**
  * A 7x3 matrix is 21 cells. Without roving focus it is 21 tab stops, which is
