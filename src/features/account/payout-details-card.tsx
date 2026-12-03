@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Landmark, Loader2 } from "lucide-react";
+import { Landmark } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -76,7 +77,15 @@ export function PayoutDetailsCard() {
       </h2>
       <p className="text-xs text-muted-foreground">{t("studio.payout_details_hint")}</p>
 
-      {current.isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+      {current.isLoading ? (
+        <div role="status" aria-busy="true">
+          <span className="sr-only">{t("common.loading.content")}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-8 w-20 rounded-[var(--radius-control)]" />
+          </div>
+        </div>
+      ) : null}
 
       {!editing && saved ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

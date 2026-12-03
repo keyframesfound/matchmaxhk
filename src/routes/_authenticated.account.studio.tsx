@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Copy, Gift, Loader2, Wallet } from "lucide-react";
+import { Copy, Gift, Wallet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getMyCreatorStudio } from "@/features/account/studio.functions";
 import { PayoutDetailsCard } from "@/features/account/payout-details-card";
 import { optionACopyKey } from "@/features/materials/marketplace-policy";
@@ -81,7 +82,29 @@ function StudioPage() {
       <SiteHeader />
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
         <h1 className="text-2xl font-bold">{t("studio.title")}</h1>
-        {isLoading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+        {isLoading ? (
+          <div role="status" aria-busy="true" className="space-y-6">
+            <span className="sr-only">{t("common.loading.content")}</span>
+            <section className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-5">
+              <Skeleton className="h-5 w-40" />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                {[0, 1, 2, 3, 4].map((figure) => (
+                  <Skeleton key={figure} className="h-14 rounded-lg" />
+                ))}
+              </div>
+            </section>
+            <section className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-5">
+              <Skeleton className="h-5 w-32" />
+              {[0, 1, 2].map((sale) => (
+                <Skeleton key={sale} className="h-10 rounded-lg" />
+              ))}
+            </section>
+            <section className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-5">
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-11 w-full rounded-[var(--radius-control)]" />
+            </section>
+          </div>
+        ) : null}
         {isError || !data ? (
           !isLoading ? (
             <p className="text-sm text-destructive">{t("studio.error")}</p>
