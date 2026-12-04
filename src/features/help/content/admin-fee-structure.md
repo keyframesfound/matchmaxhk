@@ -24,16 +24,19 @@ This is the definition used in section 15 of the MatchMax Terms of Service, whic
 
 ## Fee table by situation
 
-| Situation                                                                  | Admin fee (tutor pays)                                |
-| -------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Private (B2C) match, per enrolled student / case                           | 1.5 lessons (100% of Lesson 1 + 50% of Lesson 2)      |
-| Short package of 5 lessons or fewer (declared at booking, before Lesson 1) | 20% of the package value                              |
-| Partner centre intro, 1st student                                          | 1.5 lessons                                           |
-| Same centre within 6 months, 2nd student                                   | 1.0 lesson (billed 0.5 at Lesson 1 + 0.5 at Lesson 2) |
-| Same centre within 6 months, 3rd student                                   | 0.5 lesson (billed 0.5 at Lesson 1 + $0 at Lesson 2)  |
-| Same centre within 6 months, 4th student or later                          | $0 (about 3.0 lessons max per centre introduction)    |
+| Situation                                                                  | Admin fee (tutor pays)                           |
+| -------------------------------------------------------------------------- | ------------------------------------------------ |
+| Private (B2C) match, per enrolled student / case                           | 1.5 lessons (100% of Lesson 1 + 50% of Lesson 2) |
+| Short package of 5 lessons or fewer (declared at booking, before Lesson 1) | 20% of the package value                         |
+| Siblings or another student from the same parent                           | 1.5 lessons each (no step-down)                  |
+| Partner centre, 1st student (inside the 180-day window)                    | 1.5 lessons                                      |
+| Same centre, 2nd student (inside the 180-day window)                       | 0.5 lesson (billed at Lesson 1)                  |
+| Same centre, 3rd student (inside the 180-day window)                       | 0.5 lesson (billed at Lesson 1)                  |
+| Same centre, 4th student or later (inside the 180-day window)              | $0 (still logged as a MatchMax case)             |
 
-A centre's step-down tier only advances when a student completes **both** Lesson 1 and Lesson 2 (or finishes a declared short package) — a student who drops after Lesson 1 does not move the centre to the next tier. Short packages (≤5 lessons) must be declared at booking before Lesson 1; an ongoing case cannot be re-labelled as a short package once Lesson 1 has started, and a short package cannot continue past its declared lessons until it is converted to the ongoing 1.5-lesson rule (only the top-up difference to 1.5 lessons is payable).
+The 180-day window with a partner centre (or admissions agency) starts on your first **paid** Regular Lesson 1 with that centre; a cancellation before Lesson 1 does not start it. "1st student" means your first student with that centre, not your first MatchMax case ever. From day 181 the relationship with that centre is yours, and MatchMax does not re-introduce you to that centre for a $0 fee. Worked example at HK$400 per hour with three continuing students from one centre: HK$600 + HK$200 + HK$200 = HK$1,000.
+
+A centre's tier only advances when a student completes **both** Lesson 1 and Lesson 2 (or finishes a declared short package) — a student who drops after Lesson 1 does not move the centre to the next tier. Short packages (≤5 lessons) must be declared at booking before Lesson 1; an ongoing case cannot be re-labelled as a short package once Lesson 1 has started, and a short package cannot continue past its declared lessons until it is converted to the ongoing 1.5-lesson rule (only the top-up difference to 1.5 lessons is payable).
 
 ## What the fee means in practice
 

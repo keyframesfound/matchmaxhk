@@ -21,7 +21,7 @@ Not sure the family is fully sold? You can offer a free 15–20 minute online fi
 
 ## When the administrative matching fee lands
 
-The fee is 100% of Lesson 1 + 50% of Lesson 2, finished by Lesson 2 — the full breakdown and the centre ladder live in [The 1.5-lesson admin fee and unlocking parent contact](/help/payments-policies/admin-fee-structure). The timing in practice:
+The fee is 100% of Lesson 1 + 50% of Lesson 2, finished by Lesson 2 — the full breakdown and the centre schedule live in [The 1.5-lesson admin fee and unlocking parent contact](/help/payments-policies/admin-fee-structure). The timing in practice:
 
 1. **Lesson 1 completed and reported** — the Lesson 1 portion (100%) is accrued. It is owed even if the case stops before Lesson 2, because the match was delivered.
 2. **Lesson 2 completed** — the remaining 50% accrues and the fee is invoiced in full.
@@ -41,7 +41,7 @@ How it works:
 - **Vague reasons are still protected.** "Not the right fit", "the student changed their mind" or "the timetable changed" all get Drop-Protection. We do not investigate ordinary complaints and there is no feedback form.
 - **Clear tutor fault voids protection.** If the parent or centre names a specific problem on your side — lateness, an unprepared lesson, rude conduct, refusing the agreed subject — the full Lesson 1 portion (1.0 lesson) stands. Serious misconduct can also end your account.
 - **Repeat patterns void protection.** If you already have two or more early stops with quality complaints, protection is void on the latest one and your profile is reviewed.
-- **Centre cases work the same way.** The centre coordinator or the parent can confirm the stop. A verified stop costs at most 0.5 lessons on that case, and it does not change the same-centre ladder for later students.
+- **Centre cases work the same way.** The centre coordinator or the parent can confirm the stop. A verified stop costs at most 0.5 lessons on that case, and it does not move the centre schedule on for later students (the 2nd and 3rd students stay at the 0.5-lesson floor).
 - **Discounted first lessons.** If you funded a discount on Lesson 1, protection applies to the amount actually paid. Regular lessons always count at your full rate.
 - **No-shows and late cancellations are not drops.** If the family misses Lesson 1 or cancels less than 24 hours before, the Lesson 1 portion applies instead — see [The 1.5-lesson admin fee](/help/payments-policies/admin-fee-structure).
 - **The decision is final.** We do not ask you to confirm each stop, and a later disagreement does not reopen the fee. Tell the team anything you think matters before the stop is closed.

@@ -127,7 +127,7 @@ describe("computeEarnings — fee models", () => {
     expect(computeEarnings([proBono, expired], OCTOBER, NOW).totals.adminHkd).toBe(0);
   });
 
-  it("follows the centre ladder: tier 2 is 1.0×R in total", () => {
+  it("#918 follows the centre ladder: tier 2 is 0.5×R, all at Lesson 1", () => {
     const c = makeCase({
       tier: 2,
       lessons: [
@@ -136,7 +136,7 @@ describe("computeEarnings — fee models", () => {
       ],
     });
     const admins = computeEarnings([c], OCTOBER, NOW).cases[0].lessons.map((l) => l.adminHkd);
-    expect(admins).toEqual([600, 0]);
+    expect(admins).toEqual([300, 0]);
   });
 
   it("splits 75/75 when the case opted into the A/B", () => {

@@ -209,11 +209,15 @@ const NO_CONSEQUENCES: FeeConsequences = {
   flagTutorForReview: false,
 };
 
-/** #508 ladder: base admin fee per retained tier (× R). */
+/**
+ * #508 ladder, revised by #918 (CEO lock, 3 Dec 2026): base admin fee per
+ * retained centre tier (× R). 1st student 1.5, 2nd and 3rd 0.5, 4th+ $0
+ * inside the 180-day window. Private / sibling cases never step down; they
+ * always resolve to "primary" (see ownership-window.ts).
+ */
 export function tierBaseMultiplier(tier: SecondaryTier): number {
   if (tier === "primary" || tier === 1) return STANDARD_TOTAL_MULTIPLIER;
-  if (tier === 2) return 1.0;
-  if (tier === 3) return 0.5;
+  if (tier === 2 || tier === 3) return 0.5;
   return 0;
 }
 
@@ -223,9 +227,9 @@ export function lessonOnePortion(splitMode: SplitMode): number {
 }
 
 /**
- * #760 centre step-down split: Tier 2 bills 0.5×R (L1) + 0.5×R (L2) and
- * Tier 3 bills 0.5×R (L1) + HK$0 (L2) — so a Tier-2/3 student dropping
- * after Lesson 1 owes only the 0.5×R L1 portion. Tier 1/primary keeps the
+ * #760 centre step-down split, #918 schedule: Tiers 2 and 3 each bill
+ * 0.5×R at Lesson 1 and HK$0 at Lesson 2, so the 0.5 Drop-Protection floor
+ * and the full tier fee are the same amount. Tier 1/primary keeps the
  * split-mode portion (1.0×R under 100_50); the $0 tier stays $0.
  */
 export function tierL1Portion(tier: SecondaryTier, splitMode: SplitMode): number {

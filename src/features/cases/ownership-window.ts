@@ -13,9 +13,10 @@
  *     and the dispatch filter must not route that tutor to that centre again.
  *   * Retained-Only: only cases that passed Lesson 2 advance the tier; a
  *     verified L1 drop keeps the next student on the same tier.
- *   * Centre ladder: 1st 1.5 / 2nd 1.0 / 3rd 0.5 / 4th+ $0. For a parent, the
- *     first private match is the normal "primary" 1.5 case and the ladder
- *     counts SECONDARY students after it (1st secondary 1.5, 2nd 1.0, ...).
+ *   * Centre ladder (#918, CEO lock 3 Dec 2026): 1st 1.5 / 2nd 0.5 / 3rd 0.5 /
+ *     4th+ $0 inside the window. Students 2-4 are still MatchMax cases.
+ *   * Private (a parent, including siblings or another student from the same
+ *     parent): 1.5 per case, no step-down and no ownership window (TOS §15).
  */
 
 import type { OwnershipState, SecondaryTier } from "@/features/cases/fee-drop";
@@ -67,10 +68,9 @@ export function windowStartFrom(priorCases: readonly PriorCase[]): string | null
  * first case is the primary match and siblings climb from there.
  */
 export function tierFromRetained(kind: CounterpartyKind, retainedCount: number): SecondaryTier {
+  // #918: private cases never step down, siblings included.
+  if (kind === "parent") return "primary";
   const n = Math.max(0, Math.floor(retainedCount));
-  if (kind === "parent") {
-    return n === 0 ? "primary" : (Math.min(4, n) as SecondaryTier);
-  }
   return Math.min(4, n + 1) as SecondaryTier;
 }
 
@@ -85,7 +85,9 @@ export function ownershipSnapshot(input: {
   asOf: Date;
 }): OwnershipSnapshot {
   const startIso = windowStartFrom(input.priorCases);
-  if (startIso === null) {
+  // #918: the 180-day ownership clock is a centre rule only. A private case
+  // is always a 1.5 primary match, so it never opens or closes a window.
+  if (startIso === null || input.kind === "parent") {
     return {
       state: "not_started",
       windowStartAt: null,

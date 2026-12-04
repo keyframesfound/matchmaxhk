@@ -27,7 +27,7 @@ export const Route = createFileRoute("/tos")({
 type Block = { kind: "p"; text: string } | { kind: "ul"; items: string[] };
 
 const INTRO_TEXT = `MatchMax Terms of Service
-Effective date: October 25, 2026
+Effective date: December 4, 2026
 Operator: Hau Yui Chan, trading as MatchMax (“MatchMax”, “we”, “us”)
 Business Registration number: 41690777
 Address: Shop T163, 3/F, The Capital, 61–65 Chatham Road South, Tsim Sha Tsui, Kowloon, Hong Kong
@@ -311,6 +311,10 @@ const SECTIONS: Section[] = [
         kind: "p",
         text: "External authentication, messaging, social-media and payment services operate independently under their own terms and privacy practices. MatchMax does not guarantee their security or availability. Responsibility for external-service failures and impersonation is subject to section 11.",
       },
+      {
+        kind: "p",
+        text: "MatchMax publishes limited notices of open cases to Tutors through its official Business WhatsApp number and its official WhatsApp Channel. The Channel is a one-way notice feed, not a group: followers cannot see each other’s contact details, and following it does not create an account or any right to a parent’s or centre’s contact details. Cases are claimed through the published Business WhatsApp number or a matchmax.hk claim link.",
+      },
     ],
   },
   {
@@ -496,7 +500,7 @@ const SECTIONS: Section[] = [
       },
       {
         kind: "p",
-        text: "For Partner Organisation or tutorial-centre introductions, when the same centre assigns additional students to that Tutor within six months of the original MatchMax introduction, the Tutor’s admin fee for those further students is stepped: 1.5 lessons for the first student, 1.0 lesson for the second, 0.5 lesson for the third, and $0 for the fourth and later students at that centre under that introduction (maximum about 3.0 lessons per centre introduction). Private parent matches remain 1.5 lessons per enrolled student or case; there is no centre-style step-down for siblings in a private household.",
+        text: "For Partner Organisation, tutorial-centre or admissions-agency introductions, a 180-day ownership window applies between the Tutor and that centre. It starts on the first paid Regular Lesson 1 between that Tutor and that centre; a cancellation before Lesson 1 does not start it. Inside the window the Tutor’s admin fee is 1.5 lessons for the first student from that centre, 0.5 lesson for each of the next two students from that same centre, and $0 from the fourth student. Students two to four are still recorded as MatchMax cases during the window, even when the fee is 0.5 lesson or $0. The step only advances when a case passes Lesson 2. After day 180 the relationship belongs to the Tutor: MatchMax will not introduce that Tutor to that centre again for a $0 fee, and a different Tutor’s introduction is a new case at 1.5 lessons. For example, at a HK$400 hourly rate, three continuing students from the same centre carry admin fees of HK$600, HK$200 and HK$200, HK$1,000 in total. Private parent matches, including siblings or another student from the same parent, remain 1.5 lessons per enrolled student or case, with no centre-style step-down. In this section the “first student” means the first student with that centre or that parent, never the Tutor’s first MatchMax case.",
       },
       {
         kind: "p",
@@ -709,7 +713,7 @@ const ZH_SUMMARY: readonly ZhLegalItem[] = [
   },
   {
     heading: "9. 通訊與第三方服務",
-    body: "我們可能就帳戶、個案及交易發出通知。平台使用第三方服務（例如儲存、電郵、付款），該等服務受其自身條款約束。",
+    body: "我們可能就帳戶、個案及交易發出通知。平台使用第三方服務（例如儲存、電郵、付款），該等服務受其自身條款約束。MatchMax 透過官方 Business WhatsApp 號碼及官方 WhatsApp Channel 向導師發出有限的開放個案通知。Channel 是單向通知，不是群組：追蹤者看不到彼此的聯絡資料，追蹤 Channel 亦不會建立帳戶，或取得任何家長或中心聯絡資料的權利。個案須透過公佈的 Business WhatsApp 號碼或 matchmax.hk 認領連結認領。",
   },
   {
     heading: "10. 投訴、限制與終止",
@@ -733,7 +737,7 @@ const ZH_SUMMARY: readonly ZhLegalItem[] = [
   },
   {
     heading: "15. 配對、行政費與我們不保證的事項",
-    body: "行政費是為 MatchMax 的介紹服務而收取，不是導師的轉介佣金，亦不是學費的一部分。我們不保證能找到導師、不保證課堂時數，亦不保證任何學術結果。",
+    body: "行政費是為 MatchMax 的介紹服務而收取，不是導師的轉介佣金，亦不是學費的一部分。私人個案（包括兄弟姊妹或同一家長的其他學生）每位學生或每個個案為 1.5 堂，不設遞減。合作中心或升學機構介紹設 180 日擁有權期，由導師與該中心首次付費的正式第一堂起計（第一堂前取消不會開始計算）：期內該中心第 1 位學生 1.5 堂，其後 2 位各 0.5 堂，第 4 位起 $0；第 2 至 4 位學生期內仍記錄為 MatchMax 個案，只有個案完成第二堂後才會進入下一級。第 181 日起，該關係屬導師所有。「第 1 位學生」指與該中心或該家長的第一位學生，並非導師在 MatchMax 的第一個個案。我們不保證能找到導師、不保證課堂時數，亦不保證任何學術結果。",
   },
   {
     heading: "16. 導師卡片、認證與推薦",
@@ -763,7 +767,7 @@ function TermsOfUsePage() {
     <PublicPage>
       <PageIntro
         description="The ground rules for using MatchMax, what you can expect from us and what we expect from you."
-        meta="Effective 25 October 2026"
+        meta="Effective 4 December 2026"
         title="Terms and Conditions"
       />
 

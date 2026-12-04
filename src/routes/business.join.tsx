@@ -621,9 +621,10 @@ function BusinessJoinPage() {
                   {FEE_TERMS_VERSION}). MatchMax&apos;s matching admin fee is owed by the
                   self-employed tutor — parents and centres never pay MatchMax a matching fee.
                   Private / standard matches: 1.5 lessons (100% of Lesson 1 + 50% of Lesson 2).
-                  Partner-centre intros step down within 6 months at the same centre: 1st student
-                  1.5 lessons, 2nd 1.0, 3rd 0.5, 4th+ $0. Short packages of five lessons or fewer
-                  use 20% of the package, and pro-bono engagements are free. *
+                  Partner-centre intros, inside 180 days from the tutor&apos;s first paid Lesson 1
+                  with the centre: 1st student 1.5 lessons, 2nd 0.5, 3rd 0.5, 4th+ $0 (still logged
+                  as MatchMax cases). Short packages of five lessons or fewer use 20% of the
+                  package, and pro-bono engagements are free. *
                 </span>
               </label>
               <label className="flex gap-3 text-sm text-muted-foreground">

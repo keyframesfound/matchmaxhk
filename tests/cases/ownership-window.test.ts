@@ -45,11 +45,21 @@ describe("tierFromRetained", () => {
     expect(tierFromRetained("centre", 9)).toBe(4);
   });
 
-  it("parent: first case is the primary match, siblings climb after it", () => {
+  it("#918 private: every case is a 1.5 primary match, siblings never step down", () => {
     expect(tierFromRetained("parent", 0)).toBe("primary");
-    expect(tierFromRetained("parent", 1)).toBe(1);
-    expect(tierFromRetained("parent", 2)).toBe(2);
-    expect(tierFromRetained("parent", 5)).toBe(4);
+    expect(tierFromRetained("parent", 1)).toBe("primary");
+    expect(tierFromRetained("parent", 2)).toBe("primary");
+    expect(tierFromRetained("parent", 5)).toBe("primary");
+  });
+
+  it("#918 private: no 180-day ownership window for a parent", () => {
+    const s = ownershipSnapshot({
+      kind: "parent",
+      priorCases: [prior(L1, true)],
+      asOf: l1Plus(200),
+    });
+    expect(s.state).toBe("not_started");
+    expect(s.tier).toBe("primary");
   });
 });
 
@@ -125,10 +135,10 @@ describe("dispatch filter + copy", () => {
       "B2B match: 2nd student · 45 days left in intro window",
     );
     const closed = ownershipSnapshot({
-      kind: "parent",
+      kind: "centre",
       priorCases: [prior(L1, true)],
       asOf: l1Plus(200),
     });
-    expect(ownershipBannerLabel("parent", closed)).toBe("Past intro window: fee $0, tutor-owned");
+    expect(ownershipBannerLabel("centre", closed)).toBe("Past intro window: fee $0, tutor-owned");
   });
 });

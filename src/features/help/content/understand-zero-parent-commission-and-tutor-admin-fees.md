@@ -36,14 +36,15 @@ You still pay the tutor the agreed HK$400 per lesson for tuition. The HK$600 com
 
 ## Admin fee situations at a glance
 
-| Situation | Admin fee (tutor pays) |
-| --- | --- |
-| Private (B2C) match, per enrolled student / case | 1.5 lessons (100% of Lesson 1 + 50% of Lesson 2) |
-| Short package of 5 lessons or fewer | 20% of the package [VERIFY-WITH-CEO] |
-| Partner centre intro, 1st student | 1.5 lessons |
-| Same centre within 6 months, 2nd student | 1.0 lesson |
-| Same centre within 6 months, 3rd student | 0.5 lesson |
-| Same centre within 6 months, 4th student or later | $0 (about 3.0 lessons max per centre introduction) |
+| Situation                                               | Admin fee (tutor pays)                           |
+| ------------------------------------------------------- | ------------------------------------------------ |
+| Private (B2C) match, per enrolled student / case        | 1.5 lessons (100% of Lesson 1 + 50% of Lesson 2) |
+| Short package of 5 lessons or fewer                     | 20% of the package [VERIFY-WITH-CEO]             |
+| Siblings or another student from the same parent        | 1.5 lessons each (no step-down)                  |
+| Partner centre, 1st student (inside the 180-day window) | 1.5 lessons                                      |
+| Same centre, 2nd student                                | 0.5 lesson                                       |
+| Same centre, 3rd student                                | 0.5 lesson                                       |
+| Same centre, 4th student or later                       | $0 (still logged as a MatchMax case)             |
 
 ## What MatchMax does not promise
 
