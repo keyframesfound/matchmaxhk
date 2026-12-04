@@ -78,6 +78,23 @@ export function InstantMatchDeskPanel({ caseId }: { caseId: string }) {
         {data.budgetMaxHkd ? ` · Budget HK$${data.budgetMaxHkd}/hr` : ""}
       </p>
 
+      {data.intake ? (
+        <div className="mt-3 rounded-[var(--radius-control)] border border-border p-2 text-xs">
+          <p className="font-semibold text-[color:var(--ink)]">From WhatsApp (read by AI)</p>
+          <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{data.intake.rawText}</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Check the case fields against the message: the AI can misread.
+          </p>
+          {data.parentWhatsAppHref ? (
+            <Button asChild size="sm" variant="outline" className="mt-2 h-7">
+              <a href={data.parentWhatsAppHref} target="_blank" rel="noreferrer">
+                WhatsApp the parent
+              </a>
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       {data.canUndo ? (
         <Button
           size="sm"

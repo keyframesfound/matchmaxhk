@@ -129,7 +129,9 @@ function getCanonicalRedirect(request: Request): Response | null {
 // so Google consolidates the old bare URLs onto /en instead of keeping both
 // (a 307 told it the bare URL was still the real page). Only the cookie leg
 // varies per visitor, so it alone stays 307 + no-store.
-const LOCALE_GATE_BYPASS_PREFIXES = ["/_", "/lovable"];
+// /api/: machine endpoints (webhooks) must answer GET in place. Meta's
+// WhatsApp webhook verification does not follow a locale redirect.
+const LOCALE_GATE_BYPASS_PREFIXES = ["/_", "/lovable", "/api/"];
 
 function looksLikeFilePath(pathname: string): boolean {
   const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
