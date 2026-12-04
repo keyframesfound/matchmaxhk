@@ -19,6 +19,19 @@ Denise, 4 Dec 2026. Built behind switches that are all **off**. Nothing reads, s
 - The parent's original message stays in `whatsapp_intakes` (staff only). It is never copied into the case description, which tutors can see.
 - Staff see the original message on the case desk next to the AI reading, because the AI can misread.
 
+## Staff forwarding
+
+Staff can also forward a parent's enquiry to the Business number from their own WhatsApp.
+
+1. Add each staff number to `app_settings.whatsapp_staff_numbers`, as digits with the country code, e.g. `["85291234567"]`.
+2. Staff forward the enquiry **with the parent's phone number in the text** (e.g. "Mrs Chan 9123 4567, IB Chem SL, online, $400").
+3. The system replies to the staff member with one of these:
+   - the case code and the 3 invited tutors (with fit scores);
+   - what is missing (resend the full enquiry with it added);
+   - "no parent phone found".
+4. When a tutor accepts, or nobody does, the staff member gets a WhatsApp message too.
+5. Forwarded enquiries skip the weekly cap and the 24-hour follow-up merge.
+
 ## Switches (`app_settings`)
 
 | Key                                     | What it turns on                                                                                                                                       |

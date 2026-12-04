@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  extractParentPhone,
+  staffNumberList,
+  staffReplies,
   buildIntakePrompt,
   caseTitle,
   missingFields,
@@ -154,5 +157,33 @@ describe("copy", () => {
       }),
     ).toBe("IB Chemistry (Senior secondary)");
     expect(parentReplies.invited("MM-C1234", 3, 12)).toContain("MM-C1234");
+  });
+});
+
+describe("staff forwarding", () => {
+  const STAFF = "85261234567";
+  it("normalises the staff number list", () => {
+    expect(staffNumberList(["6123 4567", "+852 9876 5432", "junk", 85212345678])).toEqual([
+      "85261234567",
+      "85298765432",
+      "85212345678",
+    ]);
+    expect(staffNumberList(null)).toEqual([]);
+  });
+
+  it("finds the parent's phone and never the staff member's own", () => {
+    expect(extractParentPhone("家長 Mrs Chan 9123 4567，想搵 IB Chem", STAFF)).toBe("85291234567");
+    expect(extractParentPhone("Parent +852 9123-4567 wants Maths", STAFF)).toBe("85291234567");
+    expect(extractParentPhone("from 6123 4567, parent 5123 4567", STAFF)).toBe("85251234567");
+    expect(extractParentPhone("UK parent +44 7700 900123", STAFF)).toBe("447700900123");
+  });
+
+  it("does not mistake budgets or years for phones", () => {
+    expect(extractParentPhone("budget 400/hr, 2026 DSE, S5", STAFF)).toBeNull();
+  });
+
+  it("tells staff which tutors were invited", () => {
+    expect(staffReplies.opened("MM-C1", ["Candice (MM-T093, 76/100)"], 12)).toContain("MM-T093");
+    expect(staffReplies.opened("MM-C1", [], 12)).toContain("no eligible tutor");
   });
 });

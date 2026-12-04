@@ -247,3 +247,62 @@ export function parseMetaWebhook(body: unknown): ParsedInbound[] {
   }
   return out;
 }
+
+/* ------------------------------------------------------------------ */
+/* Staff forwarding                                                    */
+/* ------------------------------------------------------------------ */
+
+/** app_settings key: staff WhatsApp numbers (digits with country code). */
+export const STAFF_NUMBERS_SETTING = "whatsapp_staff_numbers";
+
+/** Digits only, with 852 added to a bare 8-digit Hong Kong number. */
+export function phoneDigits(raw: string | null | undefined): string | null {
+  const digits = (raw ?? "").replace(/\D/g, "");
+  if (digits.length === 8) return `852${digits}`;
+  return digits.length >= 10 && digits.length <= 15 ? digits : null;
+}
+
+export function staffNumberList(setting: unknown): string[] {
+  if (!Array.isArray(setting)) return [];
+  return setting
+    .map((v) => phoneDigits(typeof v === "string" ? v : String(v)))
+    .filter((v): v is string => !!v);
+}
+
+/**
+ * The parent's phone inside a forwarded enquiry: the first Hong Kong mobile
+ * or landline (8 digits starting 2-9, optional +852 / spaces / dashes), or a
+ * +country number. Never the staff member's own number.
+ */
+export function extractParentPhone(text: string, staffNumber: string): string | null {
+  const candidates = text.match(/\+?\d[\d\s-]{6,18}\d/g) ?? [];
+  for (const raw of candidates) {
+    const hasPlus = raw.trim().startsWith("+");
+    const digits = raw.replace(/\D/g, "");
+    let phone: string | null = null;
+    if (digits.length === 8 && /^[2-9]/.test(digits)) phone = `852${digits}`;
+    else if (digits.length === 11 && digits.startsWith("852") && /^[2-9]/.test(digits.slice(3)))
+      phone = digits;
+    else if (hasPlus && digits.length >= 10 && digits.length <= 15) phone = digits;
+    if (phone && phone !== staffNumber) return phone;
+  }
+  return null;
+}
+
+/** Replies to the staff member who forwarded the enquiry (internal, bilingual). */
+export const staffReplies = {
+  needPhone:
+    "未能開單：訊息內找不到家長電話。請連同家長電話（例如 9123 4567）再轉發一次。\nCould not open a case: no parent phone found. Please forward again with the parent's number.",
+  needMore: (missing: readonly MissingField[]) =>
+    `未能開單，還缺：${missing.map((m) => MISSING_ZH[m]).join("、")}。請補充後把整個查詢再轉發一次。\nMissing: ${missing.map((m) => MISSING_EN[m]).join(", ")}. Please forward the full enquiry again with these added.`,
+  aiFailed:
+    "AI 暫時未能閱讀這個查詢，請在後台人手開單。\nThe AI could not read this enquiry right now. Please open the case by hand on the desk.",
+  opened: (caseCode: string, tutors: readonly string[], hours: number) =>
+    tutors.length > 0
+      ? `已開單 ${caseCode}，並按分數邀請：${tutors.map((t, i) => `${i + 1}. ${t}`).join("；")}。${hours} 小時內有結果會通知你。\nOpened ${caseCode} and invited, by fit score: ${tutors.join(", ")}.`
+      : `已開單 ${caseCode}，但暫時沒有合適導師，請在後台人手配對。\nOpened ${caseCode}, but no eligible tutor was found. Please match by hand.`,
+  matched: (caseCode: string, tutorName: string) =>
+    `${caseCode}：${tutorName} 已答應並自動配對。請聯絡家長確認。\n${caseCode}: ${tutorName} accepted and is matched. Please confirm with the parent.`,
+  handedToStaff: (caseCode: string) =>
+    `${caseCode}：被邀請的導師都未能接手，請人手配對。\n${caseCode}: none of the invited tutors could take it. Please match by hand.`,
+};

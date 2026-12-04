@@ -427,15 +427,27 @@ async function inviteTutors(
  * WhatsApp intake: no parent account to pick, so the top 3 by fit score are
  * invited in score order. Returns how many were invited (0 = hand to staff).
  */
-export async function startAutoInstantMatch(db: Db, caseId: string): Promise<number> {
+export async function startAutoInstantMatch(
+  db: Db,
+  caseId: string,
+): Promise<{ invited: number; tutorNames: string[] }> {
   const c = await loadCase(db, caseId);
-  if (!caseIsOpenForPicks(c)) return 0;
+  if (!caseIsOpenForPicks(c)) return { invited: 0, tutorNames: [] };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { ranked } = await scoreCase(db, supabaseAdmin as unknown as UserClient, c, new Date());
-  const picks = ranked.slice(0, SUGGESTION_COUNT).map((r) => r.id);
-  if (picks.length === 0) return 0;
-  await inviteTutors(db, c, picks, null, "auto-ranked by fit score");
-  return picks.length;
+  const picks = ranked.slice(0, SUGGESTION_COUNT);
+  if (picks.length === 0) return { invited: 0, tutorNames: [] };
+  await inviteTutors(
+    db,
+    c,
+    picks.map((r) => r.id),
+    null,
+    "auto-ranked by fit score",
+  );
+  return {
+    invited: picks.length,
+    tutorNames: picks.map((r) => `${r.display_name} (${r.tutor_code}, ${r.fitScore}/100)`),
+  };
 }
 
 /** Bell + email to each tutor, then the WhatsApp Cloud API when configured. */
@@ -799,6 +811,24 @@ async function notifyWhatsAppParent(
         ? parentReplies.matched(c.case_code, tutorName ?? "")
         : parentReplies.handedToStaff(c.case_code);
       sent = (await sendParentUpdate(c.contact_phone, body)).status === "sent";
+    }
+    // Staff-forwarded enquiry: tell the staff member who sent it.
+    const intakes = await selectRows<{ forwarded_by: string | null }>(
+      db,
+      "whatsapp_intakes",
+      "forwarded_by",
+      [{ col: "case_id", op: "eq", value: c.id }],
+    );
+    const forwardedBy = intakes.find((i) => i.forwarded_by)?.forwarded_by ?? null;
+    if (forwardedBy) {
+      const { staffReplies } = await import("@/features/cases/whatsapp-intake");
+      const { sendWhatsAppText } = await import("@/features/cases/whatsapp-cloud.server");
+      await sendWhatsAppText(
+        forwardedBy,
+        matched
+          ? staffReplies.matched(c.case_code, tutorName ?? "")
+          : staffReplies.handedToStaff(c.case_code),
+      );
     }
     const { appendIntakeLog } = await import("@/features/cases/google-sheet-log.server");
     await appendIntakeLog({
