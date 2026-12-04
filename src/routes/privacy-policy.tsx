@@ -24,7 +24,7 @@ export const Route = createFileRoute("/privacy-policy")({
 });
 
 export const INTRO_TEXT = `MatchMax Privacy Policy
-Effective date: September 15, 2026
+Effective date: December 4, 2026
 Data user: Hau Yui Chan, trading as MatchMax (“MatchMax”, “we”, “us”)
 Business Registration number: 41690777
 Address: Shop T163, 3/F, The Capital, 61–65 Chatham Road South, Tsim Sha Tsui, Kowloon, Hong Kong
@@ -67,6 +67,7 @@ const SECTIONS: { title: string; id?: string; blocks: Block[] }[] = [
           "Verification information: submitted documents, images, extracted information, review records, outcomes and dates.",
           "Service information: learning requirements, location and MTR-station preferences, travel ranges, enquiries, communications handled by or supplied to MatchMax, Introductions, lesson arrangements, attendance and documented reliability incidents.",
           "Business and safety records: Fee Agreements, confirmations, invoices, receipts, redacted transaction evidence, complaints, disputes, safeguarding concerns, suspected fraud and Platform-conduct records.",
+          "Case-claim information: when a Tutor claims an open case, or replies that they are not available, through our official Business WhatsApp number or a matchmax.hk claim link, the WhatsApp number and display name supplied, the case ID, the reply and its time (see section 15).",
           "Technical information: IP addresses, device and browser information, cookies, sessions, security and usage logs.",
         ],
       },
@@ -387,6 +388,32 @@ const SECTIONS: { title: string; id?: string; blocks: Block[] }[] = [
       },
     ],
   },
+  {
+    title: "15. Official WhatsApp Channel, Business WhatsApp and case claims",
+    id: "official-channels",
+    blocks: [
+      {
+        kind: "p",
+        text: "MatchMax runs one official public WhatsApp Channel to notice open cases to independent Tutors, and a published Business WhatsApp number through which Tutors claim them. Over time, cases may also be claimed through claim links on matchmax.hk. This section describes how those channels handle personal data; it is not a marketing promise.",
+      },
+      {
+        kind: "p",
+        text: "The Channel is a one-way notice feed, not a group. Followers do not receive each other’s phone numbers or contact details. Following the Channel does not create a MatchMax account and gives no right to a parent’s, student’s or centre’s contact details.",
+      },
+      {
+        kind: "p",
+        text: "A case notice may include: a case ID, the subject and curriculum, the district or MTR line, schedule windows, and how to claim. A case notice never includes: parent or student names, phone numbers, exact addresses or estates, the exact name of a partner centre before the first student for that centre introduction is confirmed, or internal fee or refund rules.",
+      },
+      {
+        kind: "p",
+        text: "When a Tutor claims a case, or replies that they are not available, we collect the Tutor’s WhatsApp number and display name as supplied by WhatsApp, the case ID, the reply or claim, and its time, and we link them to the Tutor’s MatchMax account where one exists. We use this only to run matching and keep case records, as described in sections 3 and 13. We do not sell it, and we do not use it to train unrelated models.",
+      },
+      {
+        kind: "p",
+        text: "Google Sign-In remains the only way to sign in to a MatchMax account; claiming through WhatsApp or a claim link does not create a separate login. WhatsApp and Meta deliver Channel and Business WhatsApp messages under their own terms and privacy policies. We keep claim records for the periods in section 9.",
+      },
+    ],
+  },
 ];
 
 // Supports **bold** and [label](https://url) inside the legal copy. Google's
@@ -492,6 +519,10 @@ const ZH_SUMMARY: readonly ZhLegalItem[] = [
     heading: "14. Google 登入與 Google 使用者資料",
     body: "以 Google 登入時，我們只會取得你的姓名、電郵、頭像網址及 Google 帳戶識別碼，用途僅限於建立帳戶、驗證身分及在你的個人檔案顯示資料；不會用於廣告、不會出售，亦不會用於訓練人工智能模型。你可隨時於 Google 帳戶的「第三方應用程式存取權」撤銷 MatchMax 的存取權，或於帳戶設定刪除帳戶及相關資料。我們對 Google API 資料的使用及轉移，均遵守 Google API Services User Data Policy（包括 Limited Use 要求）。我們不會使用任何 Google API、Google 模型或 Google 服務生成、編輯或發佈任何影像，亦不會用於 AI 生成的非自願親密影像；MatchMax 唯一使用的 Google 服務是 Google 登入。",
   },
+  {
+    heading: "15. 官方 WhatsApp Channel、Business WhatsApp 及個案認領",
+    body: "MatchMax 設有一個官方公開 WhatsApp Channel，向獨立導師發出開放個案通知，導師可透過公佈的 Business WhatsApp 號碼認領，日後亦可透過 matchmax.hk 認領連結認領。Channel 是單向通知，不是群組：追蹤者不會取得彼此的電話或聯絡資料；追蹤 Channel 不會建立帳戶，亦不會取得任何家長、學生或中心的聯絡資料。個案通知可包括個案編號、科目及課程、地區或港鐵線、時段及認領方法；絕不包括家長或學生姓名、電話、準確地址或屋苑、首位學生確認前的合作中心名稱，或內部收費及退款規則。導師認領或回覆未能接案時，我們會收集 WhatsApp 提供的號碼及顯示名稱、個案編號、回覆內容及時間，只用於配對及個案紀錄，不會出售，亦不會用於訓練無關的模型。Google 登入仍是登入 MatchMax 帳戶的唯一方式。WhatsApp 及 Meta 按其自身條款處理訊息傳送。",
+  },
 ];
 
 const ZH_NOTICE =
@@ -504,7 +535,7 @@ function PrivacyPolicyPage() {
     <PublicPage>
       <PageIntro
         description="Your privacy matters to us. This policy explains how MatchMax collects and handles your personal data."
-        meta="Current as of 15 September 2026"
+        meta="Current as of 4 December 2026"
         title="Privacy Policy"
       />
 

@@ -11,6 +11,7 @@ status: published
 author: MatchMax Team
 updated: 2026-11-27
 ---
+
 # Disputes, Refunds & Community Rules
 
 These answers follow the [Notes Terms](/legal/notes-terms). If anything here differs from the Notes Terms, the Notes Terms apply.

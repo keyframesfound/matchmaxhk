@@ -11,6 +11,7 @@ status: published
 author: MatchMax Team
 updated: 2026-10-29
 ---
+
 # Decoding Students: Motivation, Interventions, and SEN
 
 Tutors do not diagnose ADHD, dyslexia, anxiety, burnout, or any other condition. Profiles below describe observed learning patterns and practical tutoring responses based on established educational psychology frameworks.
@@ -25,13 +26,13 @@ The most pervasive challenge encountered is not a deficit in student intellect, 
 
 ## Student Profiles and Interventions
 
-| Student profile | Likely root cause | MatchMax intervention strategy |
-| :--- | :--- | :--- |
-| **High Achiever aiming for 5\*\* / IB 7** | Needs advanced synthesis and may be bored by standard drill. The *Expertise Reversal Effect* demonstrates that intensive scaffolding actually inhibits learning for advanced students. | **Inverted GRR Model:** Skip basic explanations. Present a complex, un-scaffolded problem to activate prior knowledge, probe edge cases, and demand speed efficiency. |
-| **Task Avoidant / High Anxiety** | Depleted self-efficacy and fear of failure disguised as "laziness" or "I can't do this". | **Micro-Scaffolding:** Break the problem into basic, infinitesimally small components. Secure three consecutive micro-successes to rehabilitate competence beliefs before increasing difficulty. |
-| **ADHD/ADD** | Working memory fatigue or sensory overload. | **Dopamine Structuring:** Use Pomodoro-style timing, such as 25 minutes focus and 5 minutes kinetic break. Minimize visual clutter by covering upcoming questions. |
-| **Dyslexia** | Phonological processing difficulties. | **Visual Restructuring:** Avoid text-heavy slides, use sans-serif fonts, allow verbal answers for concept checks, and use color overlays for reading comprehension. |
-| **Burnout Meltdown** | Severe clinical exhaustion before DSE/IB mocks, including crying or panic attacks. | **Pivot Protocol:** Stop academic instruction, prioritize psychological safety, and gently loop parents in regarding observed exhaustion without breaching private trust. |
+| Student profile                           | Likely root cause                                                                                                                                                                      | MatchMax intervention strategy                                                                                                                                                                   |
+| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **High Achiever aiming for 5\*\* / IB 7** | Needs advanced synthesis and may be bored by standard drill. The _Expertise Reversal Effect_ demonstrates that intensive scaffolding actually inhibits learning for advanced students. | **Inverted GRR Model:** Skip basic explanations. Present a complex, un-scaffolded problem to activate prior knowledge, probe edge cases, and demand speed efficiency.                            |
+| **Task Avoidant / High Anxiety**          | Depleted self-efficacy and fear of failure disguised as "laziness" or "I can't do this".                                                                                               | **Micro-Scaffolding:** Break the problem into basic, infinitesimally small components. Secure three consecutive micro-successes to rehabilitate competence beliefs before increasing difficulty. |
+| **ADHD/ADD**                              | Working memory fatigue or sensory overload.                                                                                                                                            | **Dopamine Structuring:** Use Pomodoro-style timing, such as 25 minutes focus and 5 minutes kinetic break. Minimize visual clutter by covering upcoming questions.                               |
+| **Dyslexia**                              | Phonological processing difficulties.                                                                                                                                                  | **Visual Restructuring:** Avoid text-heavy slides, use sans-serif fonts, allow verbal answers for concept checks, and use color overlays for reading comprehension.                              |
+| **Burnout Meltdown**                      | Severe clinical exhaustion before DSE/IB mocks, including crying or panic attacks.                                                                                                     | **Pivot Protocol:** Stop academic instruction, prioritize psychological safety, and gently loop parents in regarding observed exhaustion without breaching private trust.                        |
 
 ```diagram
 # Diagram 5: Motivation-Competence Matrix
@@ -53,18 +54,18 @@ Y-axis: Low to High Motivation.
 
 Micro-scaffolding reduces avoidance by turning a large task into visible, achievable progress.
 
-*Example Task: Write a 1000-word IB essay*
+_Example Task: Write a 1000-word IB essay_
 
-| Micro-step | Student action | Tutor support |
-| :--- | :--- | :--- |
-| 1 | Choose the exact question | Offer two suitable options if stuck |
-| 2 | Write 1 thesis sentence | Provide sentence stem if needed |
-| 3 | List 3 evidence bullet points | Accept rough phrasing first |
-| 4 | Match each evidence point to one explanation | Use arrows or color coding |
-| 5 | Write one PEEL+ paragraph | Model the first sentence only if needed |
-| 6 | Add linking sentence | Prompt connection to thesis |
-| 7 | Repeat paragraph structure | Fade support |
-| 8 | Review against marking objective | Check with criteria language |
+| Micro-step | Student action                               | Tutor support                           |
+| :--------- | :------------------------------------------- | :-------------------------------------- |
+| 1          | Choose the exact question                    | Offer two suitable options if stuck     |
+| 2          | Write 1 thesis sentence                      | Provide sentence stem if needed         |
+| 3          | List 3 evidence bullet points                | Accept rough phrasing first             |
+| 4          | Match each evidence point to one explanation | Use arrows or color coding              |
+| 5          | Write one PEEL+ paragraph                    | Model the first sentence only if needed |
+| 6          | Add linking sentence                         | Prompt connection to thesis             |
+| 7          | Repeat paragraph structure                   | Fade support                            |
+| 8          | Review against marking objective             | Check with criteria language            |
 
 ```diagram
 # Diagram 6: Micro-Scaffolding Staircase

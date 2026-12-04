@@ -354,7 +354,7 @@
     "type_filter_activity": "Activity / Gig",
     "type_filter_aria": "Case type",
     "fee_note_standard": "The parent pays you directly. You pay MatchMax the standard 1.5-lesson admin fee (20% of the package for short cases).",
-    "fee_note_centre": "The centre pays you directly. You pay MatchMax on the same-centre ladder (1.5 → 1.0 → 0.5 → $0 within 6 months).",
+    "fee_note_centre": "The centre pays you directly. You pay MatchMax on the centre schedule: 1.5 lessons for the first student, 0.5 for each of the next two, $0 from the fourth, within 180 days.",
     "fee_pill_ongoing": "1.5-Lesson",
     "fee_pill_short": "20% Short",
     "fee_pill_pro_bono": "Pro-Bono $0",
@@ -437,7 +437,7 @@
     "screening_substitution": "Substitution / delegation",
     "screening_open_to_counter": "open to counter-proposal",
     "screening_confirm_title": "Before you apply",
-    "screening_confirm_option": "I confirm I am accepting this case as a Cap. 57 independent self-employed operator, not an employee or staff of the centre. The centre pays tuition directly to me; I pay MatchMax the applicable admin fee (1.5 → 1.0 → 0.5 → $0 ladder).",
+    "screening_confirm_option": "I confirm I am accepting this case as a Cap. 57 independent self-employed operator, not an employee or staff of the centre. The centre pays tuition directly to me; I pay MatchMax the applicable admin fee (centre schedule 1.5 / 0.5 / 0.5 / $0).",
     "screening_clarify_option": "I need to correct or clarify something about these working arrangements.",
     "screening_clarify_placeholder": "Describe what needs clarifying, the matching desk will re-screen the request.",
     "screening_clarify_submit": "Send to the matching desk",
@@ -452,7 +452,7 @@
     "identity_activity": "Activity Host / Tutor",
     "centre_masked_name": "Verified Centre Partner",
     "centre_reveal_note": "Full centre name is revealed after you accept this lead. Contact details unlock once the introduction is confirmed.",
-    "screening_cap57_note": "You receive tuition directly from the centre. MatchMax invoices you the platform administrative fee on the retained ladder (1.5 → 1.0 → 0.5 → $0 within 6 months).",
+    "screening_cap57_note": "You receive tuition directly from the centre. MatchMax invoices you the platform administrative fee on the centre schedule (1.5 → 0.5 → 0.5 → $0 within 180 days).",
     "type_filter_reset": "Reset filter",
     "fee_note_activity": "The client pays you directly. You pay MatchMax the standard admin fee for this activity.",
     "centre_confirm_reveal": "Confirm & Reveal Centre"
@@ -1149,7 +1149,7 @@
     "match_tutors_link": "Read the tutor guide",
     "match_tutors_p1": "Create anonymous profile (optional Blue Tick)",
     "match_tutors_p2": "Claim cases on your MTR line or get parent requests",
-    "match_tutors_p3": "Keep 100% of your hourly rate after the admin fee — 1.5 lessons on private cases; partner-centre intros step 1.5 → 1 → 0.5 → free on the 4th+ within 6 months at that centre.",
+    "match_tutors_p3": "Keep 100% of your hourly rate after the admin fee: 1.5 lessons on private cases; partner-centre intros are 1.5, then 0.5, 0.5, and free from the 4th student within 180 days at that centre.",
     "match_tutors_p4": "Set your own rate and calendar, and accept only the cases you want.",
     "match_tutors_title": "For tutors",
     "money_title": "The money, in plain terms",
@@ -1275,7 +1275,7 @@
       "r3": "Educators keep control of their teaching methodology and stay free to serve other clients.",
       "r4": "Vacancy hiring is out of scope, MatchMax never publishes job listings.",
       "fee_title": "Partner fee structure",
-      "fee_body": "Your organisation pays MatchMax HK$0: no listing fee and no matching fee. The independent tutor pays MatchMax the standard 1.5-lesson admin fee for each introduction, on the same-centre ladder (1.5 → 1.0 → 0.5 lessons, then $0 from the 4th student within 6 months). Tuition is paid directly to the tutor; MatchMax never holds it.",
+      "fee_body": "Your organisation pays MatchMax HK$0: no listing fee and no matching fee. The independent tutor pays MatchMax the admin fee for each introduction on the centre schedule: 1.5 lessons for the first student, 0.5 for each of the next two, and $0 from the fourth, within 180 days of the first paid Lesson 1. Students 2 to 4 are still logged as MatchMax cases. Tuition is paid directly to the tutor; MatchMax never holds it.",
       "cta": "Apply as a Partner Centre",
       "who_title": "Who can join as an Organisation Partner?",
       "who_1": "Tuition & Learning Centres (IB, DSE, IGCSE, A-Level, IELTS/SAT and more): small-group courses, bootcamps, and centre 1-on-1.",
@@ -1324,7 +1324,7 @@
     "tab_verification": "Verification",
     "tab_why": "Why us",
     "tutors": {
-      "intro": "List as an independent tutor, claim cases on your commute, keep 100% after the admin fee (1.5 lessons on private; centre intros step down to free on the 4th+).",
+      "intro": "List as an independent tutor, hear about open cases through our official channels, and keep 100% after the admin fee (1.5 lessons on private; centre intros are 1.5, 0.5, 0.5, then free).",
       "steps_title": "How it works",
       "s1_title": "Create your profile",
       "s1_body": "Add your grades and the MTR stations that work for you.",
@@ -1333,9 +1333,9 @@
       "s3_title": "Claim cases or get requested",
       "s3_body": "Claim cases near your stations, or receive parent requests.",
       "s4_title": "Complete Lessons 1 & 2; keep the rest",
-      "s4_body": "MatchMax’s admin fee is normally 1.5 lessons (100% L1 + 50% L2), owed by you as an independent operator. For partner-centre intros, further students at the same centre within 6 months step down: 1.5 → 1.0 → 0.5 → free on the 4th+. Private cases stay 1.5 each. After the fee, every lesson’s hourly pay is yours.",
+      "s4_body": "MatchMax’s admin fee is normally 1.5 lessons (100% L1 + 50% L2), owed by you as an independent operator. For partner-centre intros, inside 180 days from the first paid Lesson 1 with that centre: 1.5 lessons for the first student, 0.5 for each of the next two, free from the fourth. Private cases, including siblings, stay 1.5 each. After the fee, every lesson’s hourly pay is yours.",
       "not_cut_label": "No ongoing percentage",
-      "not_cut_body": "The admin fee per match is everything we take — normally 1.5 lessons. Centre intros use the stepped ladder (1.5 → 1 → 0.5 → free on 4th+) within 6 months at the same centre; private stays 1.5 each.",
+      "not_cut_body": "The admin fee per match is everything we take, normally 1.5 lessons. Centre intros use the centre schedule (1.5, then 0.5, 0.5, free from the 4th) within 180 days at the same centre; private stays 1.5 each, siblings included.",
       "not_clients_label": "Don’t poach your students",
       "not_clients_body": "After the introduction and the fee, the student is yours.",
       "not_schedule_label": "Don’t run your calendar",
@@ -1587,7 +1587,7 @@
       },
       "fee_types": {
         "q": "Is the fee the same for a private student and a partner-centre introduction?",
-        "a": "No. Private / standard matches carry 1.5 lessons of tuition per student or case. Partner-centre introductions step down when the same centre assigns more students to you within 6 months of the original intro: 1st student 1.5 lessons, 2nd 1.0, 3rd 0.5, 4th and later 0."
+        "a": "No. Private / standard matches carry 1.5 lessons of tuition per student or case, siblings included. Partner-centre introductions follow the centre schedule inside a 180-day window that starts on the first paid Lesson 1 with that centre: 1st student 1.5 lessons, 2nd 0.5, 3rd 0.5, 4th and later 0."
       },
       "short_package": {
         "q": "What if the engagement is a short package (5 lessons or fewer)?",
@@ -1659,11 +1659,11 @@
       },
       "notes": {
         "q": "How do purchases of digital study materials work?",
-        "a": "Study materials are sold through MatchMax only. You pay the full amount to the MatchMax official business account via FPS, and staff release the file inside your account; the tutor receives their 80% net share on the 1st of the following month (MatchMax keeps a 20% platform fee). Direct P2P or WhatsApp payment is for lesson tuition only — never for study materials. Because digital files cannot be returned, all sales are final, so please review the free watermarked preview before purchasing."
+        "a": "Study notes are sold through MatchMax only. You pay the listed price by card or e-wallet at checkout, and the file unlocks right after payment. The seller receives the price minus a 2% platform fee and the actual payment fee. Payment is held for 72 hours from payment; inside that window you can raise a dispute on the objective grounds in the Notes Marketplace Terms (D1 to D9). There is no cooling-off refund, and after 72 hours the sale is final. Direct P2P or WhatsApp payment is for lesson tuition only, never for study notes. Please review the free watermarked preview before buying."
       },
       "centre_ladder": {
         "q": "How does the partner-centre fee ladder work in practice?",
-        "a": "When the same centre assigns you more students within 6 months of the original introduction, your admin fee per extra student steps down: 1st student 1.5 lessons, 2nd 1.0, 3rd 0.5, 4th and later 0. Worked example at an agreed HK$400 hourly rate: the 1st intro costs 1.5 lessons (HK$600), the 2nd 1.0 lesson (HK$400), the 3rd 0.5 lesson (HK$200), and the 4th onward cost nothing. Private cases stay at 1.5 lessons each."
+        "a": "With a partner centre, a 180-day window starts on your first paid Lesson 1 with that centre (a cancellation before Lesson 1 does not start it). Inside it: the 1st student from that centre is 1.5 lessons, the 2nd and 3rd are 0.5 lesson each, and the 4th onward are $0. Students 2 to 4 are still logged as MatchMax cases, and the step only advances once a case passes Lesson 2. Worked example at an agreed HK$400 hourly rate with three continuing students: HK$600 + HK$200 + HK$200 = HK$1,000. From day 181 the relationship with that centre is yours. “1st student” means your first student with that centre, not your first MatchMax case. Private cases stay at 1.5 lessons each, siblings included."
       }
     },
     "value_pill_1": "1.5-lesson fee only — no ongoing cut after Lesson 2",
@@ -1953,7 +1953,7 @@
     "back_home": "Back home",
     "browse_tutors": "Browse tutors",
     "centre_spinoff_guide_link": "See the fee guide",
-    "centre_spinoff_note": "If a partner centre later assigns you more students (within 6 months of the intro), they are reportable and MatchMax's admin fee steps down — 1.5, then 1.0, then 0.5 lessons, free from the 4th student.",
+    "centre_spinoff_note": "If a partner centre later assigns you more students within 180 days of your first paid Lesson 1 with them, they are logged as MatchMax cases and the admin fee follows the centre schedule: 1.5 lessons for the first student, 0.5 for each of the next two, free from the 4th.",
     "consent": "By submitting this form, you agree that MatchMax may contact you via email or WhatsApp about tutoring opportunities.",
     "display_name_hint": "Shown on your public tutor card and profile. e.g. Dr Chan, Hauzton, Mr Lee, Miss Wong. Leave blank to show your tutor code.",
     "display_name_label": "Display name",
@@ -2043,7 +2043,7 @@
       "back_to_guide": "Back to the notes guide",
       "escrow_title": "Escrow hold and refunds",
       "escrow_body": "MatchMax is the seller of record: parents pay MatchMax by FPS, and the tutor's share is held back after delivery before it joins the monthly payout run. This escrow hold is the buyer's protection.",
-      "escrow_hold": "After delivery, MatchMax holds the seller's share for 48 hours (72 for new sellers: the first sales or the first 14 days) or until you tap \"Received, no issue\", whichever comes first.",
+      "escrow_hold": "MatchMax holds the payment for 72 hours from payment. Inside that window you can raise a dispute on the objective grounds in the Notes Marketplace Terms; after 72 hours the sale is final.",
       "escrow_refund_source": "Refunds are paid ONLY from the still-held seller funds. MatchMax never pays a notes refund out of its own money.",
       "escrow_no_warranty": "Notes are study aids written by independent tutors. MatchMax does not warrant that any file is accurate or complete, or that it will produce any grade or exam result.",
       "escrow_remedy": "Your remedy is the dispute: if the file is defective or materially different from its description, open a dispute from your order page during the hold window and staff will refund valid cases (full or partial) from the held funds. Once the hold is released there is no refund promise."
@@ -2122,7 +2122,7 @@
     "score_label": "Exact score achieved: {{score}}",
     "examiner_comments_label": "Includes examiner comments",
     "no_refund_notice": "All Sales Final. Payments are securely held in escrow by the MatchMax Official Business Account to guarantee delivery. Because digital files cannot be returned, we do not offer refunds. Please review the 3-page preview before purchasing.",
-    "disclaimer": "Disclaimer: Digital materials are user-generated and sold through MatchMax. Parents pay MatchMax by FPS, payment is held securely until your file is delivered, and the tutor receives the balance after our 20% platform fee. Please review the watermarked preview before purchasing.",
+    "disclaimer": "Disclaimer: Digital materials are user-generated and sold through MatchMax. You pay the listed price at checkout and the file unlocks after payment. Payment is held for 72 hours, and the seller receives the price minus a 2% platform fee and the actual payment fee. Please review the watermarked preview before purchasing.",
     "promotional_note_fallback": "Note: I provide all premium digital materials for free to my active students after the 3rd lesson.",
     "empty_state": "Study materials from this tutor are coming soon.",
     "directory_title": "Marketplace",
@@ -5650,7 +5650,7 @@
     "error": "Could not load your studio right now.",
     "earnings_title": "Earnings & weekly FPS payout",
     "in_hold": "In hold / pending",
-    "in_hold_hint": "Orders still inside the buyer-protection hold (48h after delivery; 72h for new sellers)",
+    "in_hold_hint": "Orders still inside the 72-hour buyer-protection hold",
     "available": "Ready for next payout",
     "available_hint": "Cleared balance for the next monthly payout run",
     "total_paid": "Total paid out",

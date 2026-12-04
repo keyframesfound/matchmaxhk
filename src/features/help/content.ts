@@ -191,7 +191,7 @@ const HELP_CATEGORY_LIST: HelpCategory[] = [
   {
     slug: "centre-partners",
     name: "For centres & B2B partners",
-    blurb: "Centre workspaces, the partner application, and the introduction-fee ladder.",
+    blurb: "Centre workspaces, the partner application, and the centre fee schedule.",
     icon: "handshake",
     audience: "centre",
     order: 1,

@@ -56,10 +56,10 @@ describe("lessonValueFromRate (R = the locked hourly rate, #385 basis)", () => {
 });
 
 describe("tierBaseMultiplier (#508 ladder)", () => {
-  it("steps 1.5 / 1.5 / 1.0 / 0.5 / 0", () => {
+  it("#918 steps 1.5 / 1.5 / 0.5 / 0.5 / 0", () => {
     expect(tierBaseMultiplier("primary")).toBe(1.5);
     expect(tierBaseMultiplier(1)).toBe(1.5);
-    expect(tierBaseMultiplier(2)).toBe(1.0);
+    expect(tierBaseMultiplier(2)).toBe(0.5);
     expect(tierBaseMultiplier(3)).toBe(0.5);
     expect(tierBaseMultiplier(4)).toBe(0);
   });
@@ -188,8 +188,8 @@ describe("resolveCaseFee — #525 full rules", () => {
 });
 
 describe("resolveCaseFee — #508 ladder + floor", () => {
-  it("tier 2 continues at 1.0×R and drops to 0.5×R", () => {
-    expect(fee({ tier: 2, outcome: { kind: "continued" } }).finalCommissionDueHkd).toBe(600);
+  it("#918 tier 2 is 0.5×R whether it continues or drops (the 0.5 floor)", () => {
+    expect(fee({ tier: 2, outcome: { kind: "continued" } }).finalCommissionDueHkd).toBe(300);
     expect(fee({ tier: 2, outcome: stop("verified") }).finalCommissionDueHkd).toBe(300);
   });
 
@@ -421,10 +421,10 @@ describe("#760 Part 2 — 50% earned-tuition cap (stop after Lesson 2)", () => {
     expect(r.consequences).toMatchObject({ strikeTutor: false, shadowbanTutorDays: 0 });
   });
 
-  it("centre Tier 2 base (1.0×R) already equals the cap; Tier 3 stays 0.5×R; Tier 4 stays $0", () => {
+  it("#918 centre Tiers 2 and 3 stay 0.5×R; Tier 4 stays $0", () => {
     expect(
       resolveCaseFee({ lessonValueHkd: 400, tier: 2, outcome: stopL2() }).finalCommissionDueHkd,
-    ).toBe(400);
+    ).toBe(200);
     expect(
       resolveCaseFee({ lessonValueHkd: 400, tier: 3, outcome: stopL2() }).finalCommissionDueHkd,
     ).toBe(200);

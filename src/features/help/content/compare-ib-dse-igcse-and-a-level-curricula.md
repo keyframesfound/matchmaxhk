@@ -34,12 +34,12 @@ GCE A-Levels are the UK route taken in Sixth Form, typically at ages 16 to 18, a
 
 ## Side-by-side comparison
 
-| Curriculum | Assessment style | Typical ages | What tutors focus on |
-| --- | --- | --- | --- |
-| HKDSE | Public written exams plus school-based assessment | 17 to 18 (Secondary 6) | Past-paper technique, marking-scheme language, SBA deadlines |
-| IB (DP) | Internal assessments plus final written exams; inquiry-based | 16 to 19 (PYP from 3, MYP in between) | Internal assessment drafts, essay structure, final exam technique |
-| IGCSE | Subject-based written exams set by boards such as Cambridge and Edexcel | 14 to 16 | Syllabus coverage per board, past papers, command words |
-| A-Level / GCE | AS/A2 modular or linear end-of-course exams | 16 to 18 | Board-specific depth, assessment objectives, structured answers |
+| Curriculum    | Assessment style                                                        | Typical ages                          | What tutors focus on                                              |
+| ------------- | ----------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------- |
+| HKDSE         | Public written exams plus school-based assessment                       | 17 to 18 (Secondary 6)                | Past-paper technique, marking-scheme language, SBA deadlines      |
+| IB (DP)       | Internal assessments plus final written exams; inquiry-based            | 16 to 19 (PYP from 3, MYP in between) | Internal assessment drafts, essay structure, final exam technique |
+| IGCSE         | Subject-based written exams set by boards such as Cambridge and Edexcel | 14 to 16                              | Syllabus coverage per board, past papers, command words           |
+| A-Level / GCE | AS/A2 modular or linear end-of-course exams                             | 16 to 18                              | Board-specific depth, assessment objectives, structured answers   |
 
 ## How curriculum shows up on MatchMax
 

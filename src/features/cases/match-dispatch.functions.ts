@@ -76,7 +76,9 @@ async function earliestPaidL1WithCounterparty(
   party: { kind: CounterpartyKind; col: string; id: string },
 ): Promise<Map<string, string>> {
   const byTutor = new Map<string, string>();
-  if (tutorIds.length === 0) return byTutor;
+  // #918: only centres have the 180-day ownership boundary; a private parent
+  // can always be matched with the same tutor again at the 1.5 fee.
+  if (tutorIds.length === 0 || party.kind !== "centre") return byTutor;
 
   // Prior cases between these tutors and THIS counterparty (same column the
   // #536 fee engine's loadPriorCases reads, so both paths agree on history).

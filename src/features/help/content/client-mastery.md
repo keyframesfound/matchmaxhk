@@ -11,6 +11,7 @@ status: published
 author: MatchMax Team
 updated: 2026-10-29
 ---
+
 # Client Mastery: Winning Over Parents & Building Trust
 
 Strong tutoring depends on the full triad: parent confidence, student trust, and tutor clarity.
@@ -38,8 +39,8 @@ Hello [Parent] and [Student]! I'm [Your Name], and I'm thrilled to be matched wi
 
 **Demand the Pre-Lesson Alignment:**
 
-- **5-Minute Parent Call:** Uncover their *true* needs. Listen to both priorities. Ask: *"What is your ultimate goal here? Are we fixing foundational gaps, pushing for a top-tier grade, or just trying to keep up with schoolwork?"*
-- **15-Minute Student Chat:** Request a brief chat with the student before the first lesson. Ask: *"Which parts of this subject feel tedious or frustrating? Where do school teachers tend to lose the class?"* This establishes a safe harbor and lets you allocate exact exercises beforehand.
+- **5-Minute Parent Call:** Uncover their _true_ needs. Listen to both priorities. Ask: _"What is your ultimate goal here? Are we fixing foundational gaps, pushing for a top-tier grade, or just trying to keep up with schoolwork?"_
+- **15-Minute Student Chat:** Request a brief chat with the student before the first lesson. Ask: _"Which parts of this subject feel tedious or frustrating? Where do school teachers tend to lose the class?"_ This establishes a safe harbor and lets you allocate exact exercises beforehand.
 
 ```diagram
 # Diagram 3: The 48-Hour Onboarding Timeline
@@ -61,10 +62,10 @@ Hi [Parent], I just had a great 15-minute chat with [Student] to build out their
 
 The summary you give after a lesson dictates whether a parent thinks you are worth the money.
 
-*Translating Academic Jargon:* Parents will feel alienated by terms like "SBA" or "IB IA Criterion C". You must act as a translator.
+_Translating Academic Jargon:_ Parents will feel alienated by terms like "SBA" or "IB IA Criterion C". You must act as a translator.
 
-- **Don't say:** *"Her IB IA lacks epistemic justification."*
-- **Do say:** *"For her upcoming major coursework (which counts for 20% of her final grade!), the examiner wants to see her argue how we know things. She has great ideas, so our next step is just organizing them. 🫡"*
+- **Don't say:** _"Her IB IA lacks epistemic justification."_
+- **Do say:** _"For her upcoming major coursework (which counts for 20% of her final grade!), the examiner wants to see her argue how we know things. She has great ideas, so our next step is just organizing them. 🫡"_
 
 Send a brief update addressed to both parent and student within 2 hours using the **Rule of 3**: 1) What was covered in plain language, 2) The exact bottleneck/progress diagnosed, 3) The measurable next step/homework.
 

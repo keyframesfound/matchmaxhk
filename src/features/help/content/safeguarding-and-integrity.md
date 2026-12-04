@@ -11,6 +11,7 @@ status: published
 author: MatchMax Team
 updated: 2026-10-29
 ---
+
 # Protecting Yourself and the Student: Safety, Boundaries, and Integrity
 
 Tutors must protect the student, the tutor, and MatchMax by maintaining boundaries, documenting concerns objectively, and escalating according to verified MatchMax guidance.
@@ -34,11 +35,11 @@ Independent private tutors are excluded from the statutory list of mandated repo
 
 ## Risk Categories and Escalation Actions
 
-| Risk category | Observable indicators | Immediate escalation protocol |
-| :--- | :--- | :--- |
-| **Physical Abuse** | Unexplained patterned bruising (matching canes or belts), symmetrical scalds, cigarette burns, severe regressions in behavior, intense flinching. | Document objectively. Notify MatchMax Admin. Report to SWD (2343 2255) using verified current contact details. |
-| **Severe Neglect** | Severe malnutrition, untreated injuries, or young primary students consistently left home alone. | Ensure immediate safety. Keep instructional spaces open. Notify MatchMax Admin. |
-| **Imminent Danger** | Active physical violence or immediate threat to the child's life. | Call Hong Kong Police at 999 immediately. |
+| Risk category       | Observable indicators                                                                                                                             | Immediate escalation protocol                                                                                  |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
+| **Physical Abuse**  | Unexplained patterned bruising (matching canes or belts), symmetrical scalds, cigarette burns, severe regressions in behavior, intense flinching. | Document objectively. Notify MatchMax Admin. Report to SWD (2343 2255) using verified current contact details. |
+| **Severe Neglect**  | Severe malnutrition, untreated injuries, or young primary students consistently left home alone.                                                  | Ensure immediate safety. Keep instructional spaces open. Notify MatchMax Admin.                                |
+| **Imminent Danger** | Active physical violence or immediate threat to the child's life.                                                                                 | Call Hong Kong Police at 999 immediately.                                                                      |
 
 **Documentation standard:** Record objectively observed facts, dates, times, exact words, and visible conditions. Avoid assumptions, emotional labels, diagnoses, and unverified conclusions. Safety concerns should be reported promptly and confidentially to MatchMax, rather than in the group chat.
 
@@ -60,7 +61,7 @@ Tutors must never draft, rewrite, or directly produce assessed coursework for a 
 - HKDSE SBA
 - TOK or other assessed submissions
 
-Check school and examination-board rules before helping with graded assignments—including feedback and editing. Tutors *may* support students by:
+Check school and examination-board rules before helping with graded assignments—including feedback and editing. Tutors _may_ support students by:
 
 - Helping formulate research questions
 - Discussing structure

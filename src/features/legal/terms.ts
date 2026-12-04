@@ -12,7 +12,7 @@
  * these helpers are the shared vocabulary that fn and its UI agree on.
  */
 
-export const TERMS_VERSION = "2026-10-28";
+export const TERMS_VERSION = "2026-12-04";
 
 /**
  * Issue #253 (F2): the matching-fee agreement on the case-request form has
@@ -21,9 +21,11 @@ export const TERMS_VERSION = "2026-10-28";
  * the admin fee is owed by the self-employed tutor (B2C and B2B/centre) —
  * re-gates case requests recorded at the old fee-2026-10 / fee-2026-10-v2
  * versions. v3 (issue #508): partner-centre spin-off ladder 1.5 / 1 / 0.5
- * (max ≈ 3.0) within 6 months; private stays 1.5 each.
+ * (max ≈ 3.0) within 6 months; private stays 1.5 each. v4 (issue #918, CEO
+ * lock 3 Dec 2026): centre ladder 1.5 / 0.5 / 0.5 / $0 inside a 180-day
+ * window from the first paid Regular Lesson 1; private and siblings 1.5 each.
  */
-export const FEE_TERMS_VERSION = "fee-2026-10-v3";
+export const FEE_TERMS_VERSION = "fee-2026-12-v4";
 
 /**
  * Issue #412: the centre-partnership acceptance on the Partner Org join form

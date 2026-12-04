@@ -40,12 +40,12 @@ Online lessons remove travel entirely, but they add a setup burden. Get it right
 
 Before every online lesson, run through the basics:
 
-| Item | Standard |
-| --- | --- |
-| Microphone | Test it works; a headset beats a laptop mic |
-| Internet | Stable enough for video and screen share |
-| Space | Quiet, with a plain or tidy background |
-| Materials | Worksheets or notes open and ready 10 minutes early |
+| Item       | Standard                                            |
+| ---------- | --------------------------------------------------- |
+| Microphone | Test it works; a headset beats a laptop mic         |
+| Internet   | Stable enough for video and screen share            |
+| Space      | Quiet, with a plain or tidy background              |
+| Materials  | Worksheets or notes open and ready 10 minutes early |
 
 The same materials discipline applies to in-home lessons: arrive with the lesson already planned, not planned on the student's dining table. The [delivery standards](/help/tutor-guide/delivery-standards) page sets out what MatchMax expects from every lesson, online or in person.
 
