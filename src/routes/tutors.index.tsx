@@ -1,3 +1,4 @@
+import { compareRecommended } from "@/features/tutors/recommended-order";
 import {
   experienceFit,
   matchesGradeBand,
@@ -710,11 +711,9 @@ function TutorsDirectory() {
         return (
           getTutorBaseRate(b) - getTutorBaseRate(a) || a.tutor_code.localeCompare(b.tutor_code)
         );
-      return (
-        (b.experience_years ?? 0) - (a.experience_years ?? 0) ||
-        getTutorBaseRate(a) - getTutorBaseRate(b) ||
-        a.tutor_code.localeCompare(b.tutor_code)
-      );
+      // Matching SOP (team meeting, 27 Nov 2026): fast responders, then
+      // Hong Kong time, then experience. Ordering only, never a filter.
+      return compareRecommended(a, b, getTutorBaseRate);
     });
   }, [
     tutors,
