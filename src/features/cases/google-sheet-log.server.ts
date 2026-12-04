@@ -100,13 +100,24 @@ export function intakeLogValues(row: IntakeLogRow, now: Date): string[] {
   ];
 }
 
-export async function appendIntakeLog(row: IntakeLogRow): Promise<void> {
+/** A Sheets API token for the service account, or null when not configured. */
+export async function googleAccessToken(): Promise<string | null> {
   const email = getRuntimeEnv("GOOGLE_SHEETS_CLIENT_EMAIL");
   const privateKey = getRuntimeEnv("GOOGLE_SHEETS_PRIVATE_KEY");
-  const sheetId = getRuntimeEnv("GOOGLE_SHEETS_SPREADSHEET_ID");
-  if (!email || !privateKey || !sheetId) return;
+  if (!email || !privateKey) return null;
   try {
-    const token = await accessToken(email, privateKey);
+    return await accessToken(email, privateKey);
+  } catch (err) {
+    console.warn("[sheets] token failed:", err);
+    return null;
+  }
+}
+
+export async function appendIntakeLog(row: IntakeLogRow): Promise<void> {
+  const sheetId = getRuntimeEnv("GOOGLE_SHEETS_SPREADSHEET_ID");
+  if (!sheetId) return;
+  try {
+    const token = await googleAccessToken();
     if (!token) {
       console.warn("[sheet-log] could not get a Google access token");
       return;

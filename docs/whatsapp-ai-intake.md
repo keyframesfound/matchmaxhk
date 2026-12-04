@@ -84,6 +84,28 @@ Add these in Cloudflare (Workers, `matchmaxhk`, Settings, Variables and Secrets)
 
 The sheet is a log, not the trigger: rows written through the API do not fire Apps Script triggers.
 
+### Tutor phone numbers from the Master Sheet
+
+Most tutors' WhatsApp numbers are only in the team's Google Sheet. The sender uses the site profile phone first, then the sheet, matched by tutor code (MM-T…).
+
+1. Share the tutor Master Sheet with the service account email from step 3, as **Viewer**.
+2. Tell the developer:
+   - the sheet's ID (from its URL)
+   - the tab name
+   - the exact header text of the tutor code column and the WhatsApp number column
+3. The developer stores them in `app_settings.tutor_sheet_config`:
+
+```json
+{
+  "spreadsheetId": "…",
+  "range": "Tutors!A:AZ",
+  "codeHeader": "Tutor Code",
+  "phoneHeader": "WhatsApp"
+}
+```
+
+Only tutors who have a profile on matchmax.hk can be scored and invited; the sheet only supplies their number.
+
 ### 4. Before turning anything on
 
 - Hauzton approves automatic WhatsApp to parents (`instant_match_parent_whatsapp_enabled`).

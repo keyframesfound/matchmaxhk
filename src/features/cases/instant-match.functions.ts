@@ -296,6 +296,42 @@ async function tutorNames(db: Db, ids: string[]) {
   );
 }
 
+/**
+ * Each tutor's WhatsApp number (digits with country code): the site profile
+ * first, then the team's Google Sheet by tutor code (most tutors' numbers
+ * only live there).
+ */
+async function tutorPhoneMap(db: Db, tutorIds: string[]): Promise<Map<string, string | null>> {
+  const { normaliseWhatsAppNumber } = await import("@/features/cases/whatsapp-cloud.server");
+  const names = await tutorNames(db, tutorIds);
+  const userIds = [...names.values()].map((n) => n.userId).filter((v): v is string => !!v);
+  const profilePhone = new Map<string, string | null>();
+  if (userIds.length > 0) {
+    const profiles = await selectRows<{ id: string; phone: string | null }>(
+      db,
+      "profiles",
+      "id, phone",
+      [{ col: "id", op: "in", value: userIds }],
+    );
+    for (const p of profiles) profilePhone.set(p.id, normaliseWhatsAppNumber(p.phone));
+  }
+  const out = new Map<string, string | null>();
+  let sheet: Map<string, string> | null = null;
+  for (const id of tutorIds) {
+    const t = names.get(id);
+    let phone = t?.userId ? (profilePhone.get(t.userId) ?? null) : null;
+    if (!phone && t?.code) {
+      if (!sheet) {
+        const { loadTutorSheetPhones } = await import("@/features/cases/tutor-sheet.server");
+        sheet = await loadTutorSheetPhones(db);
+      }
+      phone = sheet.get(t.code.toUpperCase()) ?? null;
+    }
+    out.set(id, phone);
+  }
+  return out;
+}
+
 export const getInstantMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ caseId: z.string().uuid() }).parse(input))
@@ -460,17 +496,10 @@ async function notifyInvitedTutors(
     db,
     rows.map((r) => r.tutor_id),
   );
-  const userIds = [...names.values()].map((n) => n.userId).filter((v): v is string => Boolean(v));
-  const phones = new Map<string, string | null>();
-  if (userIds.length > 0) {
-    const profiles = await selectRows<{ id: string; phone: string | null }>(
-      db,
-      "profiles",
-      "id, phone",
-      [{ col: "id", op: "in", value: userIds }],
-    );
-    for (const p of profiles) phones.set(p.id, p.phone);
-  }
+  const phones = await tutorPhoneMap(
+    db,
+    rows.map((r) => r.tutor_id),
+  );
   const { emitDirectAction } = await import("@/features/cases/action-required.functions");
   const { sendInviteTemplate } = await import("@/features/cases/whatsapp-cloud.server");
   const { logFunnelEvent } = await import("@/features/cases/funnel-events");
@@ -493,21 +522,23 @@ async function notifyInvitedTutors(
       } catch (err) {
         console.warn("[instant-match] invite notification failed:", err);
       }
-      const wa = await sendInviteTemplate({
-        responseToken: row.response_token,
-        phone: phones.get(tutor.userId),
-        tutorName: tutor.name,
-        caseCode: c.case_code,
-        link: `${SITE}${path}`,
-      });
-      if (wa.status === "sent") {
-        await db
-          .from("case_tutor_invites")
-          .update({ whatsapp_sent_at: new Date().toISOString(), whatsapp_channel: "cloud_api" })
-          .eq("response_token", row.response_token);
-      } else if (wa.status === "failed") {
-        console.warn(`[instant-match] WhatsApp send failed: ${wa.error}`);
-      }
+    }
+    // WhatsApp even for tutors without a site account: the number may come
+    // from the team's Google Sheet.
+    const wa = await sendInviteTemplate({
+      responseToken: row.response_token,
+      phone: phones.get(row.tutor_id),
+      tutorName: tutor?.name ?? "",
+      caseCode: c.case_code,
+      link: `${SITE}${path}`,
+    });
+    if (wa.status === "sent") {
+      await db
+        .from("case_tutor_invites")
+        .update({ whatsapp_sent_at: new Date().toISOString(), whatsapp_channel: "cloud_api" })
+        .eq("response_token", row.response_token);
+    } else if (wa.status === "failed") {
+      console.warn(`[instant-match] WhatsApp send failed: ${wa.error}`);
     }
     await logFunnelEvent(
       db,
@@ -600,21 +631,10 @@ export async function pendingInvitesForPhone(db: Db, phone: string): Promise<Inv
     { col: "status", op: "eq", value: "pending" },
   ]);
   if (pending.length === 0) return [];
-  const owners = await tutorNames(db, [...new Set(pending.map((p) => p.tutor_id))]);
-  const userIds = [...owners.values()].map((o) => o.userId).filter((v): v is string => !!v);
-  if (userIds.length === 0) return [];
-  const profiles = await selectRows<{ id: string; phone: string | null }>(
-    db,
-    "profiles",
-    "id, phone",
-    [{ col: "id", op: "in", value: userIds }],
-  );
-  const matchingUsers = new Set(
-    profiles.filter((p) => normaliseWhatsAppNumber(p.phone) === target).map((p) => p.id),
-  );
+  const phones = await tutorPhoneMap(db, [...new Set(pending.map((p) => p.tutor_id))]);
   const now = new Date();
   return pending
-    .filter((p) => matchingUsers.has(owners.get(p.tutor_id)?.userId ?? ""))
+    .filter((p) => phones.get(p.tutor_id) === target)
     .filter((p) => effectiveStatus(toResolverRow(p), now) === "pending")
     .sort((a, b) => Date.parse(b.invited_at) - Date.parse(a.invited_at));
 }
@@ -946,17 +966,10 @@ export const getInstantMatchDesk = createServerFn({ method: "POST" })
       db,
       invites.map((i) => i.tutor_id),
     );
-    const userIds = [...names.values()].map((n) => n.userId).filter((v): v is string => Boolean(v));
-    const phones = new Map<string, string | null>();
-    if (userIds.length > 0) {
-      const profiles = await selectRows<{ id: string; phone: string | null }>(
-        db,
-        "profiles",
-        "id, phone",
-        [{ col: "id", op: "in", value: userIds }],
-      );
-      for (const p of profiles) phones.set(p.id, p.phone);
-    }
+    const phones = await tutorPhoneMap(
+      db,
+      invites.map((i) => i.tutor_id),
+    );
     const { normaliseWhatsAppNumber } = await import("@/features/cases/whatsapp-cloud.server");
 
     let intake: InstantMatchDesk["intake"] = null;
@@ -982,7 +995,7 @@ export const getInstantMatchDesk = createServerFn({ method: "POST" })
       excluded,
       invites: invites.map((i) => {
         const tutor = names.get(i.tutor_id);
-        const phone = tutor?.userId ? normaliseWhatsAppNumber(phones.get(tutor.userId)) : null;
+        const phone = phones.get(i.tutor_id) ?? null;
         const text = inviteWhatsAppText({
           tutorName: tutor?.name ?? "",
           caseCode: c.case_code,
