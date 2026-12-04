@@ -98,6 +98,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ConsolePanel } from "@/components/ui/console-panel";
+import { InstantMatchDeskPanel } from "@/features/cases/admin/instant-match-desk-panel";
 import { InitialAvatar } from "@/components/ui/initial-avatar";
 import { cn } from "@/lib/utils";
 import { BehaviourReportPanel } from "@/features/trust/behaviour-report-panel";
@@ -1231,6 +1232,8 @@ export function CaseDetailView({
               </>
             )}
           </ConsolePanel>
+
+          <InstantMatchDeskPanel caseId={caseRow.id} />
 
           <section className="rounded-2xl border border-destructive/20 bg-[color:var(--surface)] p-5">
             <h2 className="text-xs font-semibold text-muted-foreground">Danger zone</h2>

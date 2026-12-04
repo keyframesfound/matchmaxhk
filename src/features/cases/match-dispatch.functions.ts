@@ -291,6 +291,193 @@ async function consumeTutorSlotOnMatch(db: Db, tutorId: string): Promise<void> {
 }
 
 /**
+ * The match itself, shared by the staff desk (matchCaseTutor) and the parent
+ * instant-match flow, so both pass the same gates: compliance hold, serial
+ * hopper, #772 trial lock, #782 eligibility, #508 window, slot consumption,
+ * lead notification and funnel logging. Callers do their own auth.
+ */
+export async function performCaseMatch(
+  db: Db,
+  input: {
+    caseId: string;
+    tutorId: string;
+    actorId: string | null;
+    acknowledgeOutOfWindow?: boolean;
+    rankPosition?: number;
+    requestSource?: "staff_shortlist" | "parent_clicked_specific";
+  },
+): Promise<MatchTutorResult> {
+  const cases = await selectRows<
+    CaseParty & {
+      subjects: string[] | null;
+      student_level: string | null;
+      district: string | null;
+      who_for: string | null;
+      sor_status: string | null;
+      mode: string | null;
+    }
+  >(
+    db,
+    "tutoring_cases",
+    "id, case_code, status, matched_tutor_id, organisation_id, parent_id, subjects, student_level, district, who_for, sor_status, mode",
+    [{ col: "id", op: "eq", value: input.caseId }],
+  );
+  const c = cases[0];
+  if (!c) throw new Error("CASE_NOT_FOUND");
+  if (c.status === "compliance_hold") {
+    // Issue #412: a compliance-held request cannot be matched until staff
+    // re-screen and clear the hold.
+    throw new Error("COMPLIANCE_HOLD");
+  }
+
+  // #783 §2.6 (#529 item 9): a serial hopper's next dispatch is an online
+  // trial only. Staff either set the case to online or resolve the flag
+  // (a human decision). MatchMax never takes an L1 deposit instead.
+  if (c.mode !== "online") {
+    const hopperFlags = await selectRows<{ resolved_at: string | null }>(
+      db,
+      "case_risk_flags",
+      "resolved_at",
+      [
+        { col: "case_id", op: "eq", value: c.id },
+        { col: "flag_type", op: "eq", value: "SERIAL_HOPPER_PARENT" },
+      ],
+    );
+    if (hopperFlags.some((f) => f.resolved_at === null)) {
+      throw new Error("SERIAL_HOPPER_ONLINE_ONLY");
+    }
+  }
+
+  // #772 Part 1: while this request's trial is live, the matched tutor owns
+  // the slot — re-assigning to a different tutor is the anti-shopping bypass.
+  if (
+    c.matched_tutor_id &&
+    c.matched_tutor_id !== input.tutorId &&
+    (c.sor_status === "introduced" ||
+      c.sor_status === "lesson_1_scheduled" ||
+      c.sor_status === "lesson_1_done")
+  ) {
+    const { loadTrialLock } = await import("@/features/cases/trial-lock.server");
+    const lock = await loadTrialLock(db, c.id);
+    if (lock.active && lock.active.tutorId !== input.tutorId) {
+      throw new Error("LOCKED_BY_ACTIVE_TRIAL");
+    }
+  }
+
+  const tutors = await selectRows<{ id: string; display_name: string }>(
+    db,
+    "tutors",
+    "id, display_name",
+    [{ col: "id", op: "eq", value: input.tutorId }],
+  );
+  const tutor = tutors[0];
+  if (!tutor) throw new Error("TUTOR_NOT_FOUND");
+
+  // #782 (CEO 2026-11-20): hard block, never "match now, attest later".
+  // Unattested tutors and parties paused by the AC-703-3 strike ladder get
+  // no NEW introductions; existing cases are untouched.
+  if (c.matched_tutor_id !== tutor.id) {
+    const { assertTutorCanBeIntroduced, assertParentCanBeMatched } =
+      await import("@/features/trust/match-eligibility.server");
+    await assertTutorCanBeIntroduced(db, tutor.id);
+    await assertParentCanBeMatched(db, c.parent_id);
+  }
+
+  const party = counterpartyOf(c);
+  let overrideNote: string | null = null;
+  if (party) {
+    const firstL1 = await earliestPaidL1WithCounterparty(db, [tutor.id], party);
+    const flag = windowFlagFor(firstL1.get(tutor.id), new Date());
+    if (flag.outOfWindow && flag.warning) {
+      if (!input.acknowledgeOutOfWindow) return { outcome: "needs_ack", warning: flag.warning };
+      overrideNote = flag.warning;
+    }
+  }
+
+  const { error } = await db
+    .from("tutoring_cases")
+    .update({
+      status: "matched",
+      matched_tutor_id: tutor.id,
+      matched_at: new Date().toISOString(),
+    })
+    .eq("id", c.id);
+  if (error) throw new Error(error.message);
+
+  await insertAudit(
+    db,
+    c.id,
+    input.actorId,
+    "matched",
+    overrideNote ? `[#508 override] ${overrideNote}` : `matched to ${tutor.display_name}`,
+  );
+
+  // Issue #715: only the transition INTO matched consumes a slot — re-picking
+  // the same tutor on an already-matched case must not burn another one.
+  // Fail-open (engagement-summary precedent): capacity is advisory state and
+  // must never block the match itself.
+  if (c.status !== "matched" || c.matched_tutor_id !== tutor.id) {
+    try {
+      await consumeTutorSlotOnMatch(db, tutor.id);
+    } catch (capacityError) {
+      console.error("[match-dispatch] capacity decrement failed:", capacityError);
+    }
+  }
+
+  // Issue #412 F: the engagement summary is ensured at match time. Fail-open
+  // (transitionCase precedent) — it re-ensures idempotently later.
+  try {
+    const { ensureEngagementSummaryRow } = await import("@/features/cases/engagement.functions");
+    await ensureEngagementSummaryRow(c.id);
+  } catch (summaryError) {
+    console.error("[engagement] failed to ensure summary on match:", summaryError);
+  }
+
+  // #542 Trigger 1 / #561 AR-2: the matched tutor receives the case lead
+  // (bell + email) as an Action Required item until they claim or decline.
+  try {
+    const { emitActionEvent } = await import("@/features/cases/action-required.functions");
+    const isParent = c.who_for !== "myself";
+    await emitActionEvent(
+      db,
+      "case.lead_new",
+      {
+        case_id: c.id,
+        case_code: c.case_code,
+        tutor_id: tutor.id,
+        subject: (c.subjects ?? [])[0] ?? "",
+        curriculum: c.student_level ?? "",
+        station: c.district ?? "",
+        badge: isParent ? "Parent Account" : "Independent Student",
+        badge_zh: isParent ? "家長帳戶" : "獨立學生帳戶",
+      },
+      c.id,
+    );
+  } catch (leadError) {
+    console.warn("[match-dispatch] lead notification failed:", leadError);
+  }
+  // #428 Phase 1: staff shortlist pick (algorithm-trust metric carries the
+  // rank position when the tutor came from the ranked desk shortlist).
+  try {
+    const { logFunnelEvent } = await import("@/features/cases/funnel-events");
+    await logFunnelEvent(
+      db,
+      {
+        case_id: c.id,
+        tutor_id: tutor.id,
+        event_type: "recommendation_used",
+        request_source: input.requestSource ?? "staff_shortlist",
+        rank_position: input.rankPosition ?? null,
+      },
+      input.actorId,
+    );
+  } catch (funnelError) {
+    console.warn("[match-dispatch] funnel log failed:", funnelError);
+  }
+  return { outcome: "matched" };
+}
+
+/**
  * Assign a tutor to a case from the desk (#508). Returns `needs_ack` with the
  * hard-warning copy when the tutor's intro window with this counterparty has
  * closed; the panel must surface that copy and re-call with
@@ -313,173 +500,11 @@ export const matchCaseTutor = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = asAdminDb(supabaseAdmin);
     await requireAdmin(db, context.userId);
-
-    const cases = await selectRows<
-      CaseParty & {
-        subjects: string[] | null;
-        student_level: string | null;
-        district: string | null;
-        who_for: string | null;
-        sor_status: string | null;
-        mode: string | null;
-      }
-    >(
-      db,
-      "tutoring_cases",
-      "id, case_code, status, matched_tutor_id, organisation_id, parent_id, subjects, student_level, district, who_for, sor_status, mode",
-      [{ col: "id", op: "eq", value: data.caseId }],
-    );
-    const c = cases[0];
-    if (!c) throw new Error("CASE_NOT_FOUND");
-    if (c.status === "compliance_hold") {
-      // Issue #412: a compliance-held request cannot be matched until staff
-      // re-screen and clear the hold.
-      throw new Error("COMPLIANCE_HOLD");
-    }
-
-    // #783 §2.6 (#529 item 9): a serial hopper's next dispatch is an online
-    // trial only. Staff either set the case to online or resolve the flag
-    // (a human decision). MatchMax never takes an L1 deposit instead.
-    if (c.mode !== "online") {
-      const hopperFlags = await selectRows<{ resolved_at: string | null }>(
-        db,
-        "case_risk_flags",
-        "resolved_at",
-        [
-          { col: "case_id", op: "eq", value: c.id },
-          { col: "flag_type", op: "eq", value: "SERIAL_HOPPER_PARENT" },
-        ],
-      );
-      if (hopperFlags.some((f) => f.resolved_at === null)) {
-        throw new Error("SERIAL_HOPPER_ONLINE_ONLY");
-      }
-    }
-
-    // #772 Part 1: while this request's trial is live, the matched tutor owns
-    // the slot — re-assigning to a different tutor is the anti-shopping bypass.
-    if (
-      c.matched_tutor_id &&
-      c.matched_tutor_id !== data.tutorId &&
-      (c.sor_status === "introduced" ||
-        c.sor_status === "lesson_1_scheduled" ||
-        c.sor_status === "lesson_1_done")
-    ) {
-      const { loadTrialLock } = await import("@/features/cases/trial-lock.server");
-      const lock = await loadTrialLock(db, c.id);
-      if (lock.active && lock.active.tutorId !== data.tutorId) {
-        throw new Error("LOCKED_BY_ACTIVE_TRIAL");
-      }
-    }
-
-    const tutors = await selectRows<{ id: string; display_name: string }>(
-      db,
-      "tutors",
-      "id, display_name",
-      [{ col: "id", op: "eq", value: data.tutorId }],
-    );
-    const tutor = tutors[0];
-    if (!tutor) throw new Error("TUTOR_NOT_FOUND");
-
-    // #782 (CEO 2026-11-20): hard block, never "match now, attest later".
-    // Unattested tutors and parties paused by the AC-703-3 strike ladder get
-    // no NEW introductions; existing cases are untouched.
-    if (c.matched_tutor_id !== tutor.id) {
-      const { assertTutorCanBeIntroduced, assertParentCanBeMatched } =
-        await import("@/features/trust/match-eligibility.server");
-      await assertTutorCanBeIntroduced(db, tutor.id);
-      await assertParentCanBeMatched(db, c.parent_id);
-    }
-
-    const party = counterpartyOf(c);
-    let overrideNote: string | null = null;
-    if (party) {
-      const firstL1 = await earliestPaidL1WithCounterparty(db, [tutor.id], party);
-      const flag = windowFlagFor(firstL1.get(tutor.id), new Date());
-      if (flag.outOfWindow && flag.warning) {
-        if (!data.acknowledgeOutOfWindow) return { outcome: "needs_ack", warning: flag.warning };
-        overrideNote = flag.warning;
-      }
-    }
-
-    const { error } = await db
-      .from("tutoring_cases")
-      .update({
-        status: "matched",
-        matched_tutor_id: tutor.id,
-        matched_at: new Date().toISOString(),
-      })
-      .eq("id", c.id);
-    if (error) throw new Error(error.message);
-
-    await insertAudit(
-      db,
-      c.id,
-      context.userId,
-      "matched",
-      overrideNote ? `[#508 override] ${overrideNote}` : `matched to ${tutor.display_name}`,
-    );
-
-    // Issue #715: only the transition INTO matched consumes a slot — re-picking
-    // the same tutor on an already-matched case must not burn another one.
-    // Fail-open (engagement-summary precedent): capacity is advisory state and
-    // must never block the match itself.
-    if (c.status !== "matched" || c.matched_tutor_id !== tutor.id) {
-      try {
-        await consumeTutorSlotOnMatch(db, tutor.id);
-      } catch (capacityError) {
-        console.error("[match-dispatch] capacity decrement failed:", capacityError);
-      }
-    }
-
-    // Issue #412 F: the engagement summary is ensured at match time. Fail-open
-    // (transitionCase precedent) — it re-ensures idempotently later.
-    try {
-      const { ensureEngagementSummaryRow } = await import("@/features/cases/engagement.functions");
-      await ensureEngagementSummaryRow(c.id);
-    } catch (summaryError) {
-      console.error("[engagement] failed to ensure summary on match:", summaryError);
-    }
-
-    // #542 Trigger 1 / #561 AR-2: the matched tutor receives the case lead
-    // (bell + email) as an Action Required item until they claim or decline.
-    try {
-      const { emitActionEvent } = await import("@/features/cases/action-required.functions");
-      const isParent = c.who_for !== "myself";
-      await emitActionEvent(
-        db,
-        "case.lead_new",
-        {
-          case_id: c.id,
-          case_code: c.case_code,
-          tutor_id: tutor.id,
-          subject: (c.subjects ?? [])[0] ?? "",
-          curriculum: c.student_level ?? "",
-          station: c.district ?? "",
-          badge: isParent ? "Parent Account" : "Independent Student",
-          badge_zh: isParent ? "家長帳戶" : "獨立學生帳戶",
-        },
-        c.id,
-      );
-    } catch (leadError) {
-      console.warn("[match-dispatch] lead notification failed:", leadError);
-    }
-    // #428 Phase 1: staff shortlist pick (algorithm-trust metric carries the
-    // rank position when the tutor came from the ranked desk shortlist).
-    try {
-      const { logFunnelEvent } = await import("@/features/cases/funnel-events");
-      await logFunnelEvent(
-        db,
-        {
-          case_id: c.id,
-          tutor_id: tutor.id,
-          event_type: "recommendation_used",
-          request_source: "staff_shortlist",
-          rank_position: data.rankPosition ?? null,
-        },
-        context.userId,
-      );
-    } catch (funnelError) {
-      console.warn("[match-dispatch] funnel log failed:", funnelError);
-    }
-    return { outcome: "matched" };
+    return performCaseMatch(db, {
+      caseId: data.caseId,
+      tutorId: data.tutorId,
+      actorId: context.userId,
+      acknowledgeOutOfWindow: data.acknowledgeOutOfWindow,
+      rankPosition: data.rankPosition,
+    });
   });

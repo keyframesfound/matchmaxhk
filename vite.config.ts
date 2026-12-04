@@ -117,7 +117,8 @@ export default defineConfig({
         // (`isWeeklyDigestSlot`), so it no-ops on the other 167 hours.
         // #717 tutor suggestions also self-gate (Tue / Thu 11:00 HKT) and stay
         // off until app_settings.tutor_suggestion_emails_enabled is true.
-        "0 * * * *": ["materials-release", "weekly-digest", "tutor-suggestions"],
+        // Instant match: expire 12h-old invites, then match or hand to staff.
+        "0 * * * *": ["materials-release", "weekly-digest", "tutor-suggestions", "instant-match"],
         // #561: daily Action Required reminder sweep, 09:00 HKT.
         "0 1 * * *": "action-reminders",
       },

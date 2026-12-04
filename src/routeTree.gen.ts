@@ -88,6 +88,7 @@ import { Route as AuthenticatedBusinessIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedBusinessCoursesRouteImport } from './routes/_authenticated.business.courses'
 import { Route as AuthenticatedBusinessSettingsRouteImport } from './routes/_authenticated.business.settings'
 import { Route as AuthenticatedBusinessTeamRouteImport } from './routes/_authenticated.business.team'
+import { Route as AuthenticatedInstantInviteTokenRouteImport } from './routes/_authenticated.instant-invite.$token'
 import { Route as AuthenticatedTutorRequestsIndexRouteImport } from './routes/_authenticated.tutor-requests.index'
 import { Route as AuthenticatedTutorRequestsCaseCodeRouteImport } from './routes/_authenticated.tutor-requests.$caseCode'
 import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
@@ -531,6 +532,12 @@ const AuthenticatedBusinessTeamRoute =
     path: '/business/team',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedInstantInviteTokenRoute =
+  AuthenticatedInstantInviteTokenRouteImport.update({
+    id: '/instant-invite/$token',
+    path: '/instant-invite/$token',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTutorRequestsIndexRoute =
   AuthenticatedTutorRequestsIndexRouteImport.update({
     id: '/tutor-requests/',
@@ -738,6 +745,7 @@ export interface FileRoutesByFullPath {
   '/business/courses': typeof AuthenticatedBusinessCoursesRoute
   '/business/settings': typeof AuthenticatedBusinessSettingsRoute
   '/business/team': typeof AuthenticatedBusinessTeamRoute
+  '/instant-invite/$token': typeof AuthenticatedInstantInviteTokenRoute
   '/tutor-requests/$caseCode': typeof AuthenticatedTutorRequestsCaseCodeRoute
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
@@ -838,6 +846,7 @@ export interface FileRoutesByTo {
   '/business/courses': typeof AuthenticatedBusinessCoursesRoute
   '/business/settings': typeof AuthenticatedBusinessSettingsRoute
   '/business/team': typeof AuthenticatedBusinessTeamRoute
+  '/instant-invite/$token': typeof AuthenticatedInstantInviteTokenRoute
   '/tutor-requests/$caseCode': typeof AuthenticatedTutorRequestsCaseCodeRoute
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
@@ -943,6 +952,7 @@ export interface FileRoutesById {
   '/_authenticated/business/courses': typeof AuthenticatedBusinessCoursesRoute
   '/_authenticated/business/settings': typeof AuthenticatedBusinessSettingsRoute
   '/_authenticated/business/team': typeof AuthenticatedBusinessTeamRoute
+  '/_authenticated/instant-invite/$token': typeof AuthenticatedInstantInviteTokenRoute
   '/_authenticated/tutor-requests/$caseCode': typeof AuthenticatedTutorRequestsCaseCodeRoute
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
@@ -1048,6 +1058,7 @@ export interface FileRouteTypes {
     | '/business/courses'
     | '/business/settings'
     | '/business/team'
+    | '/instant-invite/$token'
     | '/tutor-requests/$caseCode'
     | '/api/email/unsubscribe'
     | '/api/stripe/webhook'
@@ -1148,6 +1159,7 @@ export interface FileRouteTypes {
     | '/business/courses'
     | '/business/settings'
     | '/business/team'
+    | '/instant-invite/$token'
     | '/tutor-requests/$caseCode'
     | '/api/email/unsubscribe'
     | '/api/stripe/webhook'
@@ -1252,6 +1264,7 @@ export interface FileRouteTypes {
     | '/_authenticated/business/courses'
     | '/_authenticated/business/settings'
     | '/_authenticated/business/team'
+    | '/_authenticated/instant-invite/$token'
     | '/_authenticated/tutor-requests/$caseCode'
     | '/api/email/unsubscribe'
     | '/api/stripe/webhook'
@@ -1891,6 +1904,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBusinessTeamRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/instant-invite/$token': {
+      id: '/_authenticated/instant-invite/$token'
+      path: '/instant-invite/$token'
+      fullPath: '/instant-invite/$token'
+      preLoaderRoute: typeof AuthenticatedInstantInviteTokenRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/tutor-requests/': {
       id: '/_authenticated/tutor-requests/'
       path: '/tutor-requests'
@@ -2163,6 +2183,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedBusinessCoursesRoute: typeof AuthenticatedBusinessCoursesRoute
   AuthenticatedBusinessSettingsRoute: typeof AuthenticatedBusinessSettingsRoute
   AuthenticatedBusinessTeamRoute: typeof AuthenticatedBusinessTeamRoute
+  AuthenticatedInstantInviteTokenRoute: typeof AuthenticatedInstantInviteTokenRoute
   AuthenticatedTutorRequestsCaseCodeRoute: typeof AuthenticatedTutorRequestsCaseCodeRoute
   AuthenticatedBusinessIndexRoute: typeof AuthenticatedBusinessIndexRoute
   AuthenticatedTutorRequestsIndexRoute: typeof AuthenticatedTutorRequestsIndexRoute
@@ -2183,6 +2204,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedBusinessCoursesRoute: AuthenticatedBusinessCoursesRoute,
   AuthenticatedBusinessSettingsRoute: AuthenticatedBusinessSettingsRoute,
   AuthenticatedBusinessTeamRoute: AuthenticatedBusinessTeamRoute,
+  AuthenticatedInstantInviteTokenRoute: AuthenticatedInstantInviteTokenRoute,
   AuthenticatedTutorRequestsCaseCodeRoute:
     AuthenticatedTutorRequestsCaseCodeRoute,
   AuthenticatedBusinessIndexRoute: AuthenticatedBusinessIndexRoute,

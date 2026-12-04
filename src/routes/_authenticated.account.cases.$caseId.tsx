@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { CaseSupportTicketCard } from "@/features/cases/CaseSupportTicketCard";
 import { EngagementSummaryCard } from "@/features/cases/engagement-summary-card";
 import { MatchStatusCard } from "@/features/cases/parent/match-status-card";
+import { InstantMatchPicker } from "@/features/cases/parent/instant-match-picker";
 import { TrialLockCard } from "@/features/cases/trial-lock-card";
 import { MatchedTutorSafetyCard } from "@/features/cases/parent/matched-tutor-card";
 import { ShareFirstVisitCard } from "@/features/safety/share-first-visit-card";
@@ -174,6 +175,9 @@ function ParentCaseDetailPage() {
               matchedTutorId={data.matched_tutor_id}
               sorStatus={data.sor_status}
             />
+
+            {/* Instant match: pick and rank tutors, then follow their replies. */}
+            <InstantMatchPicker caseId={caseId} />
 
             {/* #772 Part 1: one active trial per subject request. Shows the
                 anti-shopping banner, the active trial status and the 3rd
