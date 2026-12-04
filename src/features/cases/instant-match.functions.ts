@@ -104,6 +104,8 @@ type CaseRow = {
   instant_match_state: string | null;
   instant_matched_at: string | null;
   matched_tutor_id: string | null;
+  contact_phone: string | null;
+  source: string | null;
 };
 
 type InviteDbRow = {
@@ -121,7 +123,7 @@ type InviteDbRow = {
 };
 
 const CASE_COLS =
-  "id, case_code, parent_id, status, subjects, student_level, district, mode, budget_max_hkd, instant_match_state, instant_matched_at, matched_tutor_id";
+  "id, case_code, parent_id, status, subjects, student_level, district, mode, budget_max_hkd, instant_match_state, instant_matched_at, matched_tutor_id, contact_phone, source";
 const INVITE_COLS =
   "id, case_id, tutor_id, priority, status, response_token, invited_at, responds_by, responded_at, whatsapp_sent_at, whatsapp_channel";
 
@@ -370,42 +372,71 @@ export const submitTutorPicks = createServerFn({ method: "POST" })
     const verdict = validatePicks(data.tutorIds, pickable);
     if (verdict !== "ok") throw new Error(`PICKS_${verdict}`);
 
-    // Claim the case first so a double submit cannot send two rounds.
-    const { error: claimError, count } = await db
-      .from("tutoring_cases")
-      .update({ instant_match_state: "awaiting_tutors" }, { count: "exact" })
-      .eq("id", c.id)
-      .or("instant_match_state.is.null");
-    if (claimError) throw new Error(claimError.message);
-    if (count === 0) throw new Error("CASE_NOT_OPEN");
-
-    const respondsBy = replyDeadline(now);
-    const rows = data.tutorIds.map((tutorId, index) => ({
-      case_id: c.id,
-      tutor_id: tutorId,
-      priority: index + 1,
-      status: "pending",
-      response_token: crypto.randomUUID(),
-      invited_at: now.toISOString(),
-      responds_by: respondsBy,
-      created_by: context.userId,
-    }));
-    const { error: insertError } = await db.from("case_tutor_invites").insert(rows);
-    if (insertError) {
-      await db.from("tutoring_cases").update({ instant_match_state: null }).eq("id", c.id);
-      throw new Error(insertError.message);
-    }
-    await insertAudit(
-      db,
-      c.id,
-      context.userId,
-      c.status,
-      `[instant match] parent ranked ${data.tutorIds.length} tutor(s); replies due ${respondsBy}`,
-    );
-
-    await notifyInvitedTutors(db, c, rows);
-    return { ok: true, invited: rows.length };
+    await inviteTutors(db, c, data.tutorIds, context.userId, "parent ranked");
+    return { ok: true, invited: data.tutorIds.length };
   });
+
+/**
+ * Claim the case, write the ranked invites (highest priority first) and
+ * notify the tutors. Shared by the parent's pick and the WhatsApp intake.
+ */
+async function inviteTutors(
+  db: Db,
+  c: CaseRow,
+  tutorIds: readonly string[],
+  actorId: string | null,
+  label: string,
+): Promise<void> {
+  const now = new Date();
+  // Claim the case first so a double submit cannot send two rounds.
+  const { error: claimError, count } = await db
+    .from("tutoring_cases")
+    .update({ instant_match_state: "awaiting_tutors" }, { count: "exact" })
+    .eq("id", c.id)
+    .or("instant_match_state.is.null");
+  if (claimError) throw new Error(claimError.message);
+  if (count === 0) throw new Error("CASE_NOT_OPEN");
+
+  const respondsBy = replyDeadline(now);
+  const rows = tutorIds.map((tutorId, index) => ({
+    case_id: c.id,
+    tutor_id: tutorId,
+    priority: index + 1,
+    status: "pending",
+    response_token: crypto.randomUUID(),
+    invited_at: now.toISOString(),
+    responds_by: respondsBy,
+    created_by: actorId,
+  }));
+  const { error: insertError } = await db.from("case_tutor_invites").insert(rows);
+  if (insertError) {
+    await db.from("tutoring_cases").update({ instant_match_state: null }).eq("id", c.id);
+    throw new Error(insertError.message);
+  }
+  await insertAudit(
+    db,
+    c.id,
+    actorId,
+    c.status,
+    `[instant match] ${label} ${tutorIds.length} tutor(s); replies due ${respondsBy}`,
+  );
+  await notifyInvitedTutors(db, c, rows);
+}
+
+/**
+ * WhatsApp intake: no parent account to pick, so the top 3 by fit score are
+ * invited in score order. Returns how many were invited (0 = hand to staff).
+ */
+export async function startAutoInstantMatch(db: Db, caseId: string): Promise<number> {
+  const c = await loadCase(db, caseId);
+  if (!caseIsOpenForPicks(c)) return 0;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { ranked } = await scoreCase(db, supabaseAdmin as unknown as UserClient, c, new Date());
+  const picks = ranked.slice(0, SUGGESTION_COUNT).map((r) => r.id);
+  if (picks.length === 0) return 0;
+  await inviteTutors(db, c, picks, null, "auto-ranked by fit score");
+  return picks.length;
+}
 
 /** Bell + email to each tutor, then the WhatsApp Cloud API when configured. */
 async function notifyInvitedTutors(
@@ -451,6 +482,7 @@ async function notifyInvitedTutors(
         console.warn("[instant-match] invite notification failed:", err);
       }
       const wa = await sendInviteTemplate({
+        responseToken: row.response_token,
         phone: phones.get(tutor.userId),
         tutorName: tutor.name,
         caseCode: c.case_code,
@@ -537,37 +569,82 @@ export const respondToInstantInvite = createServerFn({ method: "POST" })
   .handler(async ({ context, data }): Promise<{ status: InviteStatus; matched: boolean }> => {
     const db = await adminDb();
     const invite = await loadOwnInvite(db, data.token, context.userId);
-    const now = new Date();
-    if (effectiveStatus(toResolverRow(invite), now) !== "pending") throw new Error("INVITE_CLOSED");
-    const c = await loadCase(db, invite.case_id);
-    if (c.instant_match_state !== "awaiting_tutors") throw new Error("INVITE_CLOSED");
-
-    const status: InviteStatus = data.interested ? "interested" : "declined";
-    const { error, count } = await db
-      .from("case_tutor_invites")
-      .update({ status, responded_at: now.toISOString() }, { count: "exact" })
-      .eq("id", invite.id)
-      .eq("status", "pending");
-    if (error) throw new Error(error.message);
-    if (count === 0) throw new Error("INVITE_CLOSED");
-
-    const { logFunnelEvent } = await import("@/features/cases/funnel-events");
-    await logFunnelEvent(
-      db,
-      {
-        case_id: c.id,
-        tutor_id: invite.tutor_id,
-        event_type: data.interested ? "tutor_replied_yes" : "tutor_replied_no",
-        request_source: "parent_clicked_specific",
-        rank_position: invite.priority,
-        metadata: { source: "instant_match" },
-      },
-      context.userId,
-    );
-
-    const outcome = await resolveCase(db, c.id, now);
-    return { status, matched: outcome === "matched" && data.interested };
+    return applyInviteReply(db, invite, data.interested, context.userId);
   });
+
+export async function findInviteByToken(db: Db, token: string): Promise<InviteDbRow | null> {
+  const rows = await selectRows<InviteDbRow>(db, "case_tutor_invites", INVITE_COLS, [
+    { col: "response_token", op: "eq", value: token },
+  ]);
+  return rows[0] ?? null;
+}
+
+/** Pending invites, newest first, for the tutors behind one WhatsApp number. */
+export async function pendingInvitesForPhone(db: Db, phone: string): Promise<InviteDbRow[]> {
+  const { normaliseWhatsAppNumber } = await import("@/features/cases/whatsapp-cloud.server");
+  const target = normaliseWhatsAppNumber(phone);
+  if (!target) return [];
+  const pending = await selectRows<InviteDbRow>(db, "case_tutor_invites", INVITE_COLS, [
+    { col: "status", op: "eq", value: "pending" },
+  ]);
+  if (pending.length === 0) return [];
+  const owners = await tutorNames(db, [...new Set(pending.map((p) => p.tutor_id))]);
+  const userIds = [...owners.values()].map((o) => o.userId).filter((v): v is string => !!v);
+  if (userIds.length === 0) return [];
+  const profiles = await selectRows<{ id: string; phone: string | null }>(
+    db,
+    "profiles",
+    "id, phone",
+    [{ col: "id", op: "in", value: userIds }],
+  );
+  const matchingUsers = new Set(
+    profiles.filter((p) => normaliseWhatsAppNumber(p.phone) === target).map((p) => p.id),
+  );
+  const now = new Date();
+  return pending
+    .filter((p) => matchingUsers.has(owners.get(p.tutor_id)?.userId ?? ""))
+    .filter((p) => effectiveStatus(toResolverRow(p), now) === "pending")
+    .sort((a, b) => Date.parse(b.invited_at) - Date.parse(a.invited_at));
+}
+
+/** Record a yes / no (site button or WhatsApp) and re-run the resolver. */
+export async function applyInviteReply(
+  db: Db,
+  invite: InviteDbRow,
+  interested: boolean,
+  actorId: string | null,
+): Promise<{ status: InviteStatus; matched: boolean }> {
+  const now = new Date();
+  if (effectiveStatus(toResolverRow(invite), now) !== "pending") throw new Error("INVITE_CLOSED");
+  const c = await loadCase(db, invite.case_id);
+  if (c.instant_match_state !== "awaiting_tutors") throw new Error("INVITE_CLOSED");
+
+  const status: InviteStatus = interested ? "interested" : "declined";
+  const { error, count } = await db
+    .from("case_tutor_invites")
+    .update({ status, responded_at: now.toISOString() }, { count: "exact" })
+    .eq("id", invite.id)
+    .eq("status", "pending");
+  if (error) throw new Error(error.message);
+  if (count === 0) throw new Error("INVITE_CLOSED");
+
+  const { logFunnelEvent } = await import("@/features/cases/funnel-events");
+  await logFunnelEvent(
+    db,
+    {
+      case_id: c.id,
+      tutor_id: invite.tutor_id,
+      event_type: interested ? "tutor_replied_yes" : "tutor_replied_no",
+      request_source: "parent_clicked_specific",
+      rank_position: invite.priority,
+      metadata: { source: "instant_match" },
+    },
+    actorId,
+  );
+
+  const outcome = await resolveCase(db, c.id, now);
+  return { status, matched: outcome === "matched" && interested };
+}
 
 /* ------------------------------------------------------------------ */
 /* Resolver (reply, sweep)                                             */
@@ -682,6 +759,10 @@ async function notifyParent(
   eventType: "case.instant_matched" | "case.instant_handoff",
   tutorName: string | null,
 ): Promise<void> {
+  if (c.source === "whatsapp_ai") {
+    await notifyWhatsAppParent(db, c, eventType, tutorName);
+    return;
+  }
   if (!c.parent_id) return;
   try {
     const { emitDirectAction } = await import("@/features/cases/action-required.functions");
@@ -693,6 +774,47 @@ async function notifyParent(
     });
   } catch (err) {
     console.warn("[instant-match] parent notification failed:", err);
+  }
+}
+
+/**
+ * WhatsApp-intake parents have no account: the update goes back on
+ * WhatsApp when the parent switch is on, and always to the sheet and ops
+ * so staff can confirm by hand when it is off.
+ */
+async function notifyWhatsAppParent(
+  db: Db,
+  c: CaseRow,
+  eventType: "case.instant_matched" | "case.instant_handoff",
+  tutorName: string | null,
+): Promise<void> {
+  try {
+    const { PARENT_WHATSAPP_SETTING, parentReplies } =
+      await import("@/features/cases/whatsapp-intake");
+    const matched = eventType === "case.instant_matched";
+    let sent = false;
+    if ((await readSetting(db, PARENT_WHATSAPP_SETTING)) === true) {
+      const { sendParentUpdate } = await import("@/features/cases/whatsapp-cloud.server");
+      const body = matched
+        ? parentReplies.matched(c.case_code, tutorName ?? "")
+        : parentReplies.handedToStaff(c.case_code);
+      sent = (await sendParentUpdate(c.contact_phone, body)).status === "sent";
+    }
+    const { appendIntakeLog } = await import("@/features/cases/google-sheet-log.server");
+    await appendIntakeLog({
+      event: matched ? "matched" : "handed_to_staff",
+      caseCode: c.case_code,
+      phone: c.contact_phone,
+      detail: `${matched ? `tutor ${tutorName ?? ""}` : "no picked tutor accepted"}; parent ${sent ? "told on WhatsApp" : "to be told by staff"}`,
+    });
+    const { notifyOps } = await import("@/lib/ops-webhook.server");
+    await notifyOps(matched ? "instant_match.matched" : "instant_match.handed_to_staff", {
+      case_code: c.case_code,
+      tutor: tutorName,
+      parent_told_on_whatsapp: sent,
+    });
+  } catch (err) {
+    console.warn("[instant-match] WhatsApp parent update failed:", err);
   }
 }
 
@@ -756,6 +878,10 @@ export type InstantMatchDesk = {
   candidates: DeskCandidate[];
   excluded: { tutorCode: string; reason: ExcludeReason | "ineligible" }[];
   invites: DeskInvite[];
+  /** WhatsApp AI intake: the parent's own words and what the AI read. */
+  intake: { rawText: string } | null;
+  /** wa.me link to the WhatsApp-intake parent, for staff confirmation. */
+  parentWhatsAppHref: string | null;
 };
 
 export const getInstantMatchDesk = createServerFn({ method: "POST" })
@@ -803,7 +929,19 @@ export const getInstantMatchDesk = createServerFn({ method: "POST" })
     }
     const { normaliseWhatsAppNumber } = await import("@/features/cases/whatsapp-cloud.server");
 
+    let intake: InstantMatchDesk["intake"] = null;
+    if (c.source === "whatsapp_ai") {
+      const rows = await selectRows<{ raw_text: string }>(db, "whatsapp_intakes", "raw_text", [
+        { col: "case_id", op: "eq", value: c.id },
+      ]);
+      if (rows[0]) intake = { rawText: rows[0].raw_text };
+    }
+    const parentPhone =
+      c.source === "whatsapp_ai" ? normaliseWhatsAppNumber(c.contact_phone) : null;
+
     return {
+      intake,
+      parentWhatsAppHref: parentPhone ? `https://wa.me/${parentPhone}` : null,
       enabled: await instantMatchEnabled(db),
       state: c.instant_match_state,
       matchedAt: c.instant_matched_at,

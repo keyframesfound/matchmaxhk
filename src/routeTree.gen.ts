@@ -94,6 +94,7 @@ import { Route as AuthenticatedTutorRequestsCaseCodeRouteImport } from './routes
 import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
 import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 import { Route as ApiTrustWaIngestRouteImport } from './routes/api/trust/wa-ingest'
+import { Route as ApiWhatsappWebhookRouteImport } from './routes/api/whatsapp/webhook'
 import { Route as HelpCategoryIndexRouteImport } from './routes/help.$category.index'
 import { Route as HelpCategorySlugRouteImport } from './routes/help.$category.$slug'
 import { Route as InviteCaseTokenRouteImport } from './routes/invite.case.$token'
@@ -565,6 +566,11 @@ const ApiTrustWaIngestRoute = ApiTrustWaIngestRouteImport.update({
   path: '/api/trust/wa-ingest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWhatsappWebhookRoute = ApiWhatsappWebhookRouteImport.update({
+  id: '/api/whatsapp/webhook',
+  path: '/api/whatsapp/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HelpCategoryIndexRoute = HelpCategoryIndexRouteImport.update({
   id: '/help/$category/',
   path: '/help/$category/',
@@ -750,6 +756,7 @@ export interface FileRoutesByFullPath {
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/trust/wa-ingest': typeof ApiTrustWaIngestRoute
+  '/api/whatsapp/webhook': typeof ApiWhatsappWebhookRoute
   '/help/$category/$slug': typeof HelpCategorySlugRoute
   '/invite/case/$token': typeof InviteCaseTokenRoute
   '/account/': typeof AuthenticatedAccountIndexRoute
@@ -851,6 +858,7 @@ export interface FileRoutesByTo {
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/trust/wa-ingest': typeof ApiTrustWaIngestRoute
+  '/api/whatsapp/webhook': typeof ApiWhatsappWebhookRoute
   '/help/$category/$slug': typeof HelpCategorySlugRoute
   '/invite/case/$token': typeof InviteCaseTokenRoute
   '/account': typeof AuthenticatedAccountIndexRoute
@@ -957,6 +965,7 @@ export interface FileRoutesById {
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/api/trust/wa-ingest': typeof ApiTrustWaIngestRoute
+  '/api/whatsapp/webhook': typeof ApiWhatsappWebhookRoute
   '/help/$category/$slug': typeof HelpCategorySlugRoute
   '/invite/case/$token': typeof InviteCaseTokenRoute
   '/_authenticated/account/': typeof AuthenticatedAccountIndexRoute
@@ -1063,6 +1072,7 @@ export interface FileRouteTypes {
     | '/api/email/unsubscribe'
     | '/api/stripe/webhook'
     | '/api/trust/wa-ingest'
+    | '/api/whatsapp/webhook'
     | '/help/$category/$slug'
     | '/invite/case/$token'
     | '/account/'
@@ -1164,6 +1174,7 @@ export interface FileRouteTypes {
     | '/api/email/unsubscribe'
     | '/api/stripe/webhook'
     | '/api/trust/wa-ingest'
+    | '/api/whatsapp/webhook'
     | '/help/$category/$slug'
     | '/invite/case/$token'
     | '/account'
@@ -1269,6 +1280,7 @@ export interface FileRouteTypes {
     | '/api/email/unsubscribe'
     | '/api/stripe/webhook'
     | '/api/trust/wa-ingest'
+    | '/api/whatsapp/webhook'
     | '/help/$category/$slug'
     | '/invite/case/$token'
     | '/_authenticated/account/'
@@ -1341,6 +1353,7 @@ export interface RootRouteChildren {
   ApiEmailUnsubscribeRoute: typeof ApiEmailUnsubscribeRoute
   ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   ApiTrustWaIngestRoute: typeof ApiTrustWaIngestRoute
+  ApiWhatsappWebhookRoute: typeof ApiWhatsappWebhookRoute
   HelpCategorySlugRoute: typeof HelpCategorySlugRoute
   InviteCaseTokenRoute: typeof InviteCaseTokenRoute
   HelpCategoryIndexRoute: typeof HelpCategoryIndexRoute
@@ -1946,6 +1959,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTrustWaIngestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/whatsapp/webhook': {
+      id: '/api/whatsapp/webhook'
+      path: '/api/whatsapp/webhook'
+      fullPath: '/api/whatsapp/webhook'
+      preLoaderRoute: typeof ApiWhatsappWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/help/$category/': {
       id: '/help/$category/'
       path: '/help/$category'
@@ -2269,6 +2289,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEmailUnsubscribeRoute: ApiEmailUnsubscribeRoute,
   ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   ApiTrustWaIngestRoute: ApiTrustWaIngestRoute,
+  ApiWhatsappWebhookRoute: ApiWhatsappWebhookRoute,
   HelpCategorySlugRoute: HelpCategorySlugRoute,
   InviteCaseTokenRoute: InviteCaseTokenRoute,
   HelpCategoryIndexRoute: HelpCategoryIndexRoute,
