@@ -19,6 +19,19 @@ Denise, 4 Dec 2026. Built behind switches that are all **off**. Nothing reads, s
 - The parent's original message stays in `whatsapp_intakes` (staff only). It is never copied into the case description, which tutors can see.
 - Staff see the original message on the case desk next to the AI reading, because the AI can misread.
 
+## Staff forwarding
+
+Staff can also forward a parent's enquiry to the Business number from their own WhatsApp.
+
+1. Add each staff number to `app_settings.whatsapp_staff_numbers`, as digits with the country code, e.g. `["85291234567"]`.
+2. Staff forward the enquiry **with the parent's phone number in the text** (e.g. "Mrs Chan 9123 4567, IB Chem SL, online, $400").
+3. The system replies to the staff member with one of these:
+   - the case code and the 3 invited tutors (with fit scores);
+   - what is missing (resend the full enquiry with it added);
+   - "no parent phone found".
+4. When a tutor accepts, or nobody does, the staff member gets a WhatsApp message too.
+5. Forwarded enquiries skip the weekly cap and the 24-hour follow-up merge.
+
 ## Switches (`app_settings`)
 
 | Key                                     | What it turns on                                                                                                                                       |
@@ -70,6 +83,28 @@ Add these in Cloudflare (Workers, `matchmaxhk`, Settings, Variables and Secrets)
    - optionally `GOOGLE_SHEETS_TAB`
 
 The sheet is a log, not the trigger: rows written through the API do not fire Apps Script triggers.
+
+### Tutor phone numbers from the Master Sheet
+
+Most tutors' WhatsApp numbers are only in the team's Google Sheet. The sender uses the site profile phone first, then the sheet, matched by tutor code (MM-T…).
+
+1. Share the tutor Master Sheet with the service account email from step 3, as **Viewer**.
+2. Tell the developer:
+   - the sheet's ID (from its URL)
+   - the tab name
+   - the exact header text of the tutor code column and the WhatsApp number column
+3. The developer stores them in `app_settings.tutor_sheet_config`:
+
+```json
+{
+  "spreadsheetId": "…",
+  "range": "Tutors!A:AZ",
+  "codeHeader": "Tutor Code",
+  "phoneHeader": "WhatsApp"
+}
+```
+
+Only tutors who have a profile on matchmax.hk can be scored and invited; the sheet only supplies their number.
 
 ### 4. Before turning anything on
 

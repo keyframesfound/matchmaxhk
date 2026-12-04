@@ -29,6 +29,11 @@ import {
   parseYesNoText,
   parentReplies,
   sanitiseExtraction,
+  STAFF_NUMBERS_SETTING,
+  extractParentPhone,
+  phoneDigits,
+  staffNumberList,
+  staffReplies,
   tutorReplies,
   type IntakeFields,
 } from "@/features/cases/whatsapp-intake";
@@ -85,7 +90,10 @@ export async function handleInboundWhatsApp(db: Db, msg: InboundMessage): Promis
   try {
     if ((await readSetting(db, INTAKE_SETTING)) !== true) return;
     if (await handleTutorReply(db, msg)) return;
-    if (msg.text) await handleParentText(db, msg);
+    if (!msg.text) return;
+    const staff = staffNumberList(await readSetting(db, STAFF_NUMBERS_SETTING));
+    const from = phoneDigits(msg.from);
+    await handleParentText(db, msg, from && staff.includes(from) ? from : null);
   } catch (err) {
     console.error("[wa-intake] failed:", err);
   }
@@ -176,7 +184,17 @@ async function extractWithAi(
   return null;
 }
 
-async function handleParentText(db: Db, msg: InboundMessage): Promise<void> {
+/**
+ * `staffNumber` set = a staff member forwarded a parent's enquiry: the
+ * parent's phone comes from the text, replies go to the staff member, and
+ * the weekly cap and follow-up merging do not apply (staff resend the full
+ * enquiry instead).
+ */
+async function handleParentText(
+  db: Db,
+  msg: InboundMessage,
+  staffNumber: string | null,
+): Promise<void> {
   const parentSwitch = (await readSetting(db, PARENT_WHATSAPP_SETTING)) === true;
   const now = Date.now();
   const recent = await selectRows<IntakeRow>(
@@ -195,16 +213,19 @@ async function handleParentText(db: Db, msg: InboundMessage): Promise<void> {
   if (dup) return;
 
   const weekAgo = now - 7 * 24 * HOUR_MS;
-  const casesThisWeek = recent.filter(
-    (r) => r.status === "case_created" && Date.parse(r.created_at) >= weekAgo,
-  ).length;
-  const followUp = recent
-    .filter(
-      (r) =>
-        r.status === "needs_more" &&
-        now - Date.parse(r.created_at) <= FOLLOW_UP_WINDOW_HOURS * HOUR_MS,
-    )
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  const casesThisWeek = staffNumber
+    ? 0
+    : recent.filter((r) => r.status === "case_created" && Date.parse(r.created_at) >= weekAgo)
+        .length;
+  const followUp = staffNumber
+    ? undefined
+    : recent
+        .filter(
+          (r) =>
+            r.status === "needs_more" &&
+            now - Date.parse(r.created_at) <= FOLLOW_UP_WINDOW_HOURS * HOUR_MS,
+        )
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
 
   const text = (followUp ? `${followUp.raw_text}\n${msg.text}` : (msg.text ?? "")).slice(
     0,
@@ -234,6 +255,7 @@ async function handleParentText(db: Db, msg: InboundMessage): Promise<void> {
         wa_phone: msg.from,
         wa_name: msg.name,
         raw_text: text,
+        forwarded_by: staffNumber,
         status: casesThisWeek >= MAX_CASES_PER_PHONE_PER_WEEK ? "rate_limited" : "received",
       })
       .select("id")
@@ -252,6 +274,16 @@ async function handleParentText(db: Db, msg: InboundMessage): Promise<void> {
     return;
   }
 
+  const parentPhone = staffNumber ? extractParentPhone(text, staffNumber) : msg.from;
+  if (!parentPhone) {
+    await db
+      .from("whatsapp_intakes")
+      .update({ status: "needs_staff", updated_at: new Date().toISOString() })
+      .eq("id", intakeId);
+    await sendText(msg.from, staffReplies.needPhone);
+    return;
+  }
+
   const { subjects, stations } = await vocabularies(db);
   const fields = sanitiseExtraction(
     await extractWithAi(text, subjects, stations),
@@ -263,6 +295,7 @@ async function handleParentText(db: Db, msg: InboundMessage): Promise<void> {
       .from("whatsapp_intakes")
       .update({ status: "needs_staff", updated_at: new Date().toISOString() })
       .eq("id", intakeId);
+    if (staffNumber) await sendText(msg.from, staffReplies.aiFailed);
     await ops("whatsapp_intake.needs_staff", { phone: msg.from, reason: "ai_unavailable" });
     await log({ event: "needs_staff", phone: msg.from, detail: "AI could not read the message" });
     return;
@@ -279,18 +312,19 @@ async function handleParentText(db: Db, msg: InboundMessage): Promise<void> {
         updated_at: new Date().toISOString(),
       })
       .eq("id", intakeId);
-    if (parentSwitch) await sendText(msg.from, parentReplies.needMore(missing));
+    if (staffNumber) await sendText(msg.from, staffReplies.needMore(missing));
+    else if (parentSwitch) await sendText(msg.from, parentReplies.needMore(missing));
     else await ops("whatsapp_intake.needs_staff", { phone: msg.from, missing });
     await log({
       event: "needs_more",
       phone: msg.from,
       ...logFields(fields),
-      detail: `missing: ${missing.join(", ")}${parentSwitch ? " (asked parent)" : " (staff to ask)"}`,
+      detail: `missing: ${missing.join(", ")}${staffNumber ? " (asked forwarding staff)" : parentSwitch ? " (asked parent)" : " (staff to ask)"}`,
     });
     return;
   }
 
-  await openCase(db, intakeId, msg, fields, parentSwitch);
+  await openCase(db, intakeId, msg, fields, parentSwitch, parentPhone, staffNumber);
 }
 
 function logFields(f: IntakeFields) {
@@ -309,6 +343,8 @@ async function openCase(
   msg: InboundMessage,
   fields: IntakeFields,
   parentSwitch: boolean,
+  parentPhone: string,
+  staffNumber: string | null,
 ): Promise<void> {
   const { data: created, error } = await db
     .from<{ id: string; case_code: string; status: string }>("tutoring_cases")
@@ -324,8 +360,10 @@ async function openCase(
       mode: fields.mode,
       budget_max_hkd: fields.budgetMaxHkd,
       budget_max: fields.budgetMaxHkd,
-      contact_name: msg.name?.slice(0, 80) || "WhatsApp parent",
-      contact_phone: msg.from,
+      contact_name: staffNumber
+        ? "WhatsApp parent (forwarded by staff)"
+        : msg.name?.slice(0, 80) || "WhatsApp parent",
+      contact_phone: parentPhone,
       source: "whatsapp_ai",
       parent_id: null,
     })
@@ -360,14 +398,15 @@ async function openCase(
   await runIntakeTrustChecks({
     caseId: created.id,
     parentId: null,
-    contactPhone: msg.from,
+    contactPhone: parentPhone,
     screenHits: [],
   });
 
   let invited = 0;
+  let tutorNames: string[] = [];
   try {
     const { startAutoInstantMatch } = await import("@/features/cases/instant-match.functions");
-    invited = await startAutoInstantMatch(db, created.id);
+    ({ invited, tutorNames } = await startAutoInstantMatch(db, created.id));
   } catch (err) {
     console.error("[wa-intake] auto match failed:", err);
   }
@@ -379,7 +418,12 @@ async function openCase(
       .eq("id", created.id)
       .or("instant_match_state.is.null");
   }
-  if (parentSwitch) {
+  if (staffNumber) {
+    await sendText(
+      msg.from,
+      staffReplies.opened(created.case_code, tutorNames, REPLY_WINDOW_HOURS),
+    );
+  } else if (parentSwitch) {
     await sendText(
       msg.from,
       invited > 0
@@ -395,11 +439,12 @@ async function openCase(
   await log({
     event: invited > 0 ? "case_opened_tutors_invited" : "case_opened_to_staff",
     caseCode: created.case_code,
-    phone: msg.from,
+    phone: parentPhone,
     ...logFields(fields),
     detail:
-      invited > 0
+      (staffNumber ? `forwarded by ${staffNumber}; ` : "") +
+      (invited > 0
         ? `${invited} tutor(s) invited by fit score`
-        : "no eligible tutor; staff to match",
+        : "no eligible tutor; staff to match"),
   });
 }
