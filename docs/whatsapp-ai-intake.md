@@ -104,7 +104,17 @@ Most tutors' WhatsApp numbers are only in the team's Google Sheet. The sender us
 }
 ```
 
-Only tutors who have a profile on matchmax.hk can be scored and invited; the sheet only supplies their number.
+### All Master Sheet tutors in automatic matching
+
+A staff-only copy of the Master Sheet's Tutors tab (tutor code, name, phone number, and Open / Full / Inactive) lives in `public.tutor_sheet_contacts`. It was first imported on 4 Dec 2026.
+
+- **Phone numbers:** the sender tries the profile phone first, then this copy, then the live sheet (when configured).
+- **Website picker** (a parent viewing their own case): published tutors only, as before.
+- **Staff desk and automatic WhatsApp flow:**
+  - published tutors, plus unpublished tutors the sheet marks **Open**;
+  - never tutors the sheet marks **Full** or **Inactive**.
+- **To refresh:** ask the developer to re-import the Tutors tab. The copy does not update itself until the live sheet read above is configured.
+- Tutors that are in the sheet but have no row in `public.tutors` cannot be scored yet: they have no structured subjects.
 
 ### 4. Before turning anything on
 
