@@ -6,7 +6,7 @@
  * Never throws; an empty map means "no sheet numbers".
  */
 
-import { readSetting, type Db } from "@/features/cases/desk-db";
+import { readSetting, selectRowsOrEmpty, type Db } from "@/features/cases/desk-db";
 import { googleAccessToken } from "@/features/cases/google-sheet-log.server";
 import {
   TUTOR_SHEET_SETTING,
@@ -14,7 +14,29 @@ import {
   phonesFromSheetValues,
 } from "@/features/cases/tutor-sheet";
 
+/**
+ * Tutor code → WhatsApp digits. The staff-imported copy of the Master Sheet
+ * (public.tutor_sheet_contacts) is the base; a live sheet read, when the
+ * service account is configured, overrides it with fresher numbers.
+ */
 export async function loadTutorSheetPhones(db: Db): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  try {
+    const rows = await selectRowsOrEmpty<{ tutor_code: string; phone: string | null }>(
+      db,
+      "tutor_sheet_contacts",
+      "tutor_code, phone",
+      [],
+    );
+    for (const r of rows) if (r.phone) out.set(r.tutor_code.toUpperCase(), r.phone);
+  } catch (err) {
+    console.warn("[tutor-sheet] imported copy read failed:", err);
+  }
+  for (const [code, phone] of await loadLiveSheetPhones(db)) out.set(code, phone);
+  return out;
+}
+
+async function loadLiveSheetPhones(db: Db): Promise<Map<string, string>> {
   try {
     const config = parseTutorSheetConfig(await readSetting(db, TUTOR_SHEET_SETTING));
     if (!config) return new Map();
