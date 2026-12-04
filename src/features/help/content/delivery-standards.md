@@ -11,7 +11,6 @@ status: published
 author: MatchMax Team
 updated: 2026-10-29
 ---
-
 # Setting Up for Success: Delivery Standards, Logistics, and Admin
 
 ## The MatchMax Service Standard
@@ -22,29 +21,29 @@ Elite tutoring begins before academic content. Strong tutors signal trust throug
 
 ## Tutor Mindset: Weak Delivery vs. MatchMax Standard
 
-| Weak delivery                      | MatchMax standard                                     |
-| :--------------------------------- | :---------------------------------------------------- |
-| Arrives exactly on time or late    | Arrives 5-7 minutes early                             |
-| Starts with textbook immediately   | Starts with rapport and a goal check                  |
-| Explains for long stretches        | Uses short explanations and active student work       |
-| Gives vague praise                 | Reports specific progress and bottlenecks             |
+| Weak delivery | MatchMax standard |
+| :--- | :--- |
+| Arrives exactly on time or late | Arrives 5-7 minutes early |
+| Starts with textbook immediately | Starts with rapport and a goal check |
+| Explains for long stretches | Uses short explanations and active student work |
+| Gives vague praise | Reports specific progress and bottlenecks |
 | Works in private or unclear spaces | Uses open, visible, appropriate learning environments |
-| Completes work for the student     | Teaches process, structure, and independent thinking  |
+| Completes work for the student | Teaches process, structure, and independent thinking |
 
 ## Delivery-Mode Standards
 
-| Delivery mode          | Required standard                                                                          | Reason                                                                                                                                                                                                        |
-| :--------------------- | :----------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Face-to-face / in-home | Arrive 5-7 minutes early                                                                   | Absorbs minor delays and signals reliability                                                                                                                                                                  |
-| Face-to-face / in-home | Dress smart casual                                                                         | Creates a professional first impression                                                                                                                                                                       |
-| Face-to-face / in-home | Conduct lessons in visible, communal spaces such as a dining table or open study area      | Supports boundaries, comfort, and safeguarding                                                                                                                                                                |
-| Face-to-face / in-home | Sit at a 90-degree angle to the student                                                    | Feels collaborative without being intrusive. Sitting 90 degrees removes the confrontational feeling of sitting directly opposite them, while avoiding the boundary intrusion of sitting shoulder-to-shoulder. |
-| Online / Zoom / Meet   | Avoid talking over a static PDF for more than 3 minutes                                    | Maintains student attention                                                                                                                                                                                   |
-| Online / Zoom / Meet   | Keep the screen active with highlighting, typing, drawing, questioning, or worked examples | Shows thinking clearly and resets focus. Students disengage rapidly online.                                                                                                                                   |
-| Online / Zoom / Meet   | Use reliable internet, ideally hardwired                                                   | Reduces lesson disruption                                                                                                                                                                                     |
-| Online / Zoom / Meet   | Use dual monitors where available                                                          | Separates student view, lesson content, notes, and resources                                                                                                                                                  |
-| Online / Zoom / Meet   | Use a drawing tablet when helpful                                                          | Makes live annotation faster and clearer                                                                                                                                                                      |
-| Online / Zoom / Meet   | Use good lighting and clear audio                                                          | Builds trust and reduces fatigue                                                                                                                                                                              |
+| Delivery mode | Required standard | Reason |
+| :--- | :--- | :--- |
+| Face-to-face / in-home | Arrive 5-7 minutes early | Absorbs minor delays and signals reliability |
+| Face-to-face / in-home | Dress smart casual | Creates a professional first impression |
+| Face-to-face / in-home | Conduct lessons in visible, communal spaces such as a dining table or open study area | Supports boundaries, comfort, and safeguarding |
+| Face-to-face / in-home | Sit at a 90-degree angle to the student | Feels collaborative without being intrusive. Sitting 90 degrees removes the confrontational feeling of sitting directly opposite them, while avoiding the boundary intrusion of sitting shoulder-to-shoulder. |
+| Online / Zoom / Meet | Avoid talking over a static PDF for more than 3 minutes | Maintains student attention |
+| Online / Zoom / Meet | Keep the screen active with highlighting, typing, drawing, questioning, or worked examples | Shows thinking clearly and resets focus. Students disengage rapidly online. |
+| Online / Zoom / Meet | Use reliable internet, ideally hardwired | Reduces lesson disruption |
+| Online / Zoom / Meet | Use dual monitors where available | Separates student view, lesson content, notes, and resources |
+| Online / Zoom / Meet | Use a drawing tablet when helpful | Makes live annotation faster and clearer |
+| Online / Zoom / Meet | Use good lighting and clear audio | Builds trust and reduces fatigue |
 
 ```diagram
 # Diagram 1: Optimal Seating Arrangements

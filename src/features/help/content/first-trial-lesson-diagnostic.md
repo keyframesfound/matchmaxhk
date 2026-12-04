@@ -52,13 +52,13 @@ At the end of the lesson, offer a regular weekly slot that fits your schedule an
 
 ## A 60-minute structure you can adapt
 
-| Minutes  | Focus                                                    |
-| -------- | -------------------------------------------------------- |
-| 0 to 5   | Welcome, set expectations, start rapport                 |
-| 5 to 20  | Diagnostic: low-stakes quiz or past-paper questions      |
-| 20 to 40 | Teach one targeted concept drawn from what you observed  |
+| Minutes | Focus |
+| --- | --- |
+| 0 to 5 | Welcome, set expectations, start rapport |
+| 5 to 20 | Diagnostic: low-stakes quiz or past-paper questions |
+| 20 to 40 | Teach one targeted concept drawn from what you observed |
 | 40 to 55 | Guided practice on that concept with the student leading |
-| Last 5   | Set homework, confirm the next lesson time               |
+| Last 5 | Set homework, confirm the next lesson time |
 
 The structure is a frame, not a script. If the diagnostic reveals something urgent, let the teaching section run long and trim the practice.
 
