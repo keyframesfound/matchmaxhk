@@ -59,13 +59,19 @@ function missingList(payload: Record<string, unknown>, locale: "en" | "zh-HK"): 
 export function roleHintForEmail(eventType: string): RoleHint {
   if (
     eventType === "case.lead_new" ||
+    eventType === "case.instant_invite" ||
     eventType === "intro.shared_tutor" ||
     eventType === "verification.approved" ||
     eventType === "verification.rejected" ||
     eventType === "material.rejected"
   )
     return "tutor";
-  if (eventType.startsWith("intro.shared_parent") || eventType.startsWith("lesson."))
+  if (
+    eventType.startsWith("intro.shared_parent") ||
+    eventType.startsWith("lesson.") ||
+    eventType === "case.instant_matched" ||
+    eventType === "case.instant_handoff"
+  )
     return "parent";
   return "unknown";
 }
@@ -120,6 +126,59 @@ export function actionEmailCopy(
             heading: `${prefix}Case ${code} has been taken`,
             body: "Another tutor was matched to the case you applied for. Have a look at the other open cases.",
             ctaLabel: "Browse open cases",
+            ctaUrl,
+          };
+    }
+    // Instant match (Denise, 4 Dec 2026). No parent contact details here.
+    case "case.instant_invite": {
+      const code = str(payload, "case_code");
+      const subject = str(payload, "subject");
+      const level = str(payload, "level");
+      const hours = str(payload, "reply_hours") || "12";
+      return zh
+        ? {
+            heading: `${prefix}有家長揀選了你：個案 ${code}`,
+            body: `一位家長在 MatchMax 揀選了你教 ${level} ${subject}。你有興趣嗎？請於 ${hours} 小時內回覆。`,
+            ctaLabel: "回覆邀請",
+            ctaUrl,
+          }
+        : {
+            heading: `${prefix}A parent picked you for case ${code}`,
+            body: `A parent on MatchMax picked you for ${subject}${level ? ` (${level})` : ""}. Are you interested? Please reply within ${hours} hours.`,
+            ctaLabel: "Reply to the invitation",
+            ctaUrl,
+          };
+    }
+    case "case.instant_matched": {
+      const code = str(payload, "case_code");
+      const tutor = str(payload, "tutor_name");
+      return zh
+        ? {
+            heading: `${prefix}個案 ${code} 已配對導師`,
+            body: `${tutor} 已接受你的個案。打開個案頁查看下一步。`,
+            ctaLabel: "查看個案",
+            ctaUrl,
+          }
+        : {
+            heading: `${prefix}Case ${code} is matched`,
+            body: `${tutor} accepted your case. Open the case page to see the next steps.`,
+            ctaLabel: "View case",
+            ctaUrl,
+          };
+    }
+    case "case.instant_handoff": {
+      const code = str(payload, "case_code");
+      return zh
+        ? {
+            heading: `${prefix}我們的團隊會為個案 ${code} 物色導師`,
+            body: "你揀選的導師暫時未能接手。我們的團隊會親自為你物色合適的導師，並盡快聯絡你。",
+            ctaLabel: "查看個案",
+            ctaUrl,
+          }
+        : {
+            heading: `${prefix}Our team is finding a tutor for case ${code}`,
+            body: "The tutors you picked could not take the case this time. Our team will find a good fit for you and get in touch soon.",
+            ctaLabel: "View case",
             ctaUrl,
           };
     }

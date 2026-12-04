@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { submitCaseRequest } from "@/lib/cases.functions";
+import { InstantMatchPicker } from "@/features/cases/parent/instant-match-picker";
 import { ScheduleLegend } from "@/features/cases/case-manager/schedule-legend";
 import { findClashes, type ClashLine } from "@/features/cases/schedule-fit";
 import {
@@ -427,7 +428,7 @@ export function CaseRequestForm({
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
-  const [result, setResult] = useState<{ caseCode: string } | null>(null);
+  const [result, setResult] = useState<{ caseCode: string; caseId?: string } | null>(null);
   // #659: the parent's Case Manager schedule greys cells and drives the soft
   // clash reminder; overriding a cell only changes this draft.
   const { schedule: fitSchedule } = useFitSchedule("parent");
@@ -1313,6 +1314,13 @@ export function CaseRequestForm({
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
             {t("pending_submit.success_tutor_line", { tutor: tutorCode })}
           </p>
+        ) : null}
+        {/* Instant match: the 3 best-fit tutors, ranked by the parent (off
+            until app_settings.instant_match_enabled). */}
+        {result.caseId ? (
+          <div className="mx-auto mt-6 max-w-xl">
+            <InstantMatchPicker caseId={result.caseId} />
+          </div>
         ) : null}
         {/* #466: match-status card at the RECEIVED stage */}
         <div className="mx-auto mt-6 max-w-md">

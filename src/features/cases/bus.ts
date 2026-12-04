@@ -37,6 +37,10 @@ export const BUS_EVENT_TYPES = [
   "case.lead_new",
   "case.match_alert",
   "case.already_taken",
+  // Instant match (Denise, 4 Dec 2026): payload-addressed, bell + email.
+  "case.instant_invite",
+  "case.instant_matched",
+  "case.instant_handoff",
   "intro.shared_parent",
   "intro.shared_tutor",
   "verification.approved",
@@ -106,6 +110,10 @@ export const BELL_EVENT_TYPES: readonly string[] = [
   "case.lead_new",
   "case.match_alert",
   "case.already_taken",
+  // Instant match (Denise, 4 Dec 2026): payload-addressed, bell + email.
+  "case.instant_invite",
+  "case.instant_matched",
+  "case.instant_handoff",
   "intro.shared_parent",
   "intro.shared_tutor",
   "verification.approved",
@@ -183,6 +191,10 @@ const RECIPIENT_ROLE_EVENTS: readonly string[] = [
   "search.match_new",
   // #726: engagement alerts go to the listing owner.
   "engagement.saved",
+  // Instant match (Denise, 4 Dec 2026): payload-addressed, bell + email.
+  "case.instant_invite",
+  "case.instant_matched",
+  "case.instant_handoff",
 ];
 
 /**
@@ -219,6 +231,7 @@ export function prefsKeyForEmail(
 ): "case_updates" | "tutor_leads" | "case_match_alerts" | "moderation" {
   if (eventType === "case.match_alert") return "case_match_alerts";
   if (eventType === "case.already_taken") return "tutor_leads";
+  if (eventType === "case.instant_invite") return "tutor_leads";
   if (eventType === "case.lead_new" || eventType === "intro.shared_tutor") return "tutor_leads";
   if (eventType === "verification.approved" || eventType === "verification.rejected")
     return "tutor_leads";
@@ -374,6 +387,19 @@ export const DELIVERY_PLAN: Readonly<
   "attendance.updated": [{ channel: "in_app", role: "recipient" }],
   // #725 V1: saved-search matches are in-app only (no email / WhatsApp).
   "search.match_new": [{ channel: "in_app", role: "recipient" }],
+  // Instant match: the picked tutor is asked, the parent hears the outcome.
+  "case.instant_invite": [
+    { channel: "in_app", role: "recipient" },
+    { channel: "email", role: "recipient" },
+  ],
+  "case.instant_matched": [
+    { channel: "in_app", role: "recipient" },
+    { channel: "email", role: "recipient" },
+  ],
+  "case.instant_handoff": [
+    { channel: "in_app", role: "recipient" },
+    { channel: "email", role: "recipient" },
+  ],
   // #726 V1: in-app only (no email / push for likes and saves).
   "engagement.saved": [{ channel: "in_app", role: "recipient" }],
   // ---- #617 Tutor Connect graph -------------------------------------------
@@ -471,6 +497,13 @@ export function bellLinkFor(
         : "/tutor-requests";
     case "case.already_taken":
       return "/tutor-requests";
+    case "case.instant_invite":
+      return typeof payload.link === "string" && payload.link.startsWith("/")
+        ? payload.link
+        : "/notifications";
+    case "case.instant_matched":
+    case "case.instant_handoff":
+      return caseId ? `/account/cases/${caseId}` : "/account/cases";
     case "search.match_new":
       return typeof payload.link === "string" && payload.link.startsWith("/")
         ? payload.link

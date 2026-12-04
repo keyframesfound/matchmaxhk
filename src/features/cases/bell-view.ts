@@ -203,6 +203,12 @@ export function bellLabelKey(item: BellLabelInput): string {
       return item.payload?.action === "liked" ? "sor.bell_liked_note" : "sor.bell_saved_generic";
     case "case.already_taken":
       return "sor.bell_case_taken";
+    case "case.instant_invite":
+      return "sor.bell_instant_invite";
+    case "case.instant_matched":
+      return "sor.bell_instant_matched";
+    case "case.instant_handoff":
+      return "sor.bell_instant_handoff";
     case "case.match_waves_exhausted":
       return "sor.bell_waves_exhausted";
     case "case.demand_side_updated":
@@ -260,6 +266,7 @@ export function bellIcon(eventType: string): LucideIcon {
     eventType.startsWith("action.") ||
     eventType.startsWith("verification.") ||
     eventType === "case.lead_new" ||
+    eventType === "case.instant_invite" ||
     eventType.startsWith("intro.shared") ||
     eventType === "material.rejected" ||
     eventType === "content.rejected" ||

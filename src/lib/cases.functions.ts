@@ -1017,7 +1017,7 @@ export const submitCaseRequest = createServerFn({ method: "POST" })
       // Webhook dispatch is best-effort by contract.
     }
 
-    return { caseCode: row.case_code as string };
+    return { caseCode: row.case_code as string, caseId: row.id as string };
   });
 
 async function assertAdmin(supabase: unknown, userId: string) {
