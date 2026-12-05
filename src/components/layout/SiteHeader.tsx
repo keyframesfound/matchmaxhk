@@ -151,7 +151,7 @@ export function SiteHeader({
   const { theme, setTheme } = useTheme();
   const isAdmin = hasAnyRole(["admin", "super_admin"]);
   // #459 §B: dual-role users get a Learning/Teaching mode switcher once
-  // Teaching is activated; Learning-only users keep the Become a Tutor link.
+  // Teaching is activated; Learning-only users keep the Join MatchMax link.
   const isTutor = Boolean(user && hasRole("tutor"));
   const [switchingMode, setSwitchingMode] = useState(false);
 
@@ -244,7 +244,7 @@ export function SiteHeader({
               {/* #594 CEO lock (2026-11-03/04): Airbnb-style flat tabs L→R
                   Find · Case · Marketplace · Manage · Saved (Manage = the
                   Case Manager hub, still /calendar). Guide lives in
-                  the menu; Become a Tutor is the right-cluster CTA. */}
+                  the menu; Join MatchMax is the right-cluster CTA. */}
               <DesktopTab
                 to="/tutors"
                 active={isActive("/tutors") && !onMarketplace}
@@ -281,7 +281,7 @@ export function SiteHeader({
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             {/* #894 AC8: the global /search icon is gone site-wide; /search
                 stays reachable by direct URL only. */}
-            {/* #459 §B: once Teaching is activated the Become a Tutor link
+            {/* #459 §B: once Teaching is activated the Join MatchMax link
                 becomes the Learning/Teaching mode switcher. */}
             {isTutor ? (
               <div
