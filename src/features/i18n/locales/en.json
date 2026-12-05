@@ -2017,8 +2017,30 @@
     "next_step_2_title": "Full verification / Blue Tick (optional)",
     "next_step_2_body": "Later, you can add identity and credential checks for the Blue Tick tier. Your card is already usable and matchable without it.",
     "next_step_3_title": "Keep your profile fresh",
-    "whatsapp_title": "Say hi on WhatsApp (recommended)",
-    "whatsapp_message": "Your card is already live. Opening the thread lets the MatchMax concierge team reach you quickly when a parent matches — the pre-filled message carries your application reference."
+    "wa_connect": {
+      "title": "Connect on WhatsApp (required)",
+      "lead": "Case alerts and matching go through our Business WhatsApp and our official WhatsApp Channel (MatchMax Tutor Cases | 導師個案). Channels are often muted by default. Turn notifications on or you will miss new cases.",
+      "message_title": "Message us on Business WhatsApp",
+      "message_cta": "Open Business WhatsApp",
+      "message_help": "Sends a short hello with your application reference so our team can reach you.",
+      "follow_title": "Follow the official Channel",
+      "follow_cta": "Open MatchMax Channel",
+      "follow_help": "One-way case notices only (MatchMax Tutor Cases | 導師個案). Other tutors cannot see your number.",
+      "unmute_title": "Unmute and turn on notifications",
+      "unmute_help": "Tap Follow, then tap the crossed-out bell 🔔 (top right) to turn on notifications.",
+      "checks_legend": "Confirm each step",
+      "check_message": "I sent the message to MatchMax Business WhatsApp",
+      "check_follow": "I followed the official Channel MatchMax Tutor Cases | 導師個案",
+      "check_unmute": "I unmuted the Channel and turned on notifications",
+      "confirm": "I've done these",
+      "self_confirm": "You confirm these steps yourself. WhatsApp does not tell us whether you followed or unmuted the Channel.",
+      "connected_title": "Connected",
+      "connected_body": "Thanks. New case notices will reach you on WhatsApp.",
+      "go_account": "Go to Account",
+      "hotline_failed": "We couldn't load our WhatsApp number.",
+      "retry": "Try again",
+      "preview": "Your message will say: “{{text}}”"
+    }
   },
   "legal": {
     "notes_terms": {

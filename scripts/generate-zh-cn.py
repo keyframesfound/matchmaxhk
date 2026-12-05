@@ -38,6 +38,29 @@ OUT = ROOT / "src/features/i18n/locales/zh-CN.json"
 
 # Dotted key -> Simplified value, for places the pipeline reads wrong.
 OVERRIDES: dict[str, str] = {
+    # #926 locked natural Simplified copy (no Cantonese particles).
+    "join.wa_connect.title": "连接 WhatsApp（必须）",
+    "join.wa_connect.lead": "个案通知和匹配会通过我们的 Business WhatsApp 以及官方 WhatsApp Channel（MatchMax Tutor Cases | 导师个案）。Channel 通常默认静音 — 不开通知就会错过新个案。",
+    "join.wa_connect.message_title": "发送消息到 Business WhatsApp",
+    "join.wa_connect.message_cta": "打开 Business WhatsApp",
+    "join.wa_connect.message_help": "会发送一段附有申请编号的简短问候，方便我们的团队联系你。",
+    "join.wa_connect.follow_title": "关注官方 Channel",
+    "join.wa_connect.follow_cta": "打开 MatchMax Channel",
+    "join.wa_connect.follow_help": "仅单向发送个案通知（MatchMax Tutor Cases | 导师个案），其他导师看不到你的电话号码。",
+    "join.wa_connect.unmute_title": "取消静音／开启通知",
+    "join.wa_connect.unmute_help": "先点「关注」，再点右上角划线铃铛 🔔 开启通知；WhatsApp 默认会静音 Channel。",
+    "join.wa_connect.checks_legend": "逐项确认",
+    "join.wa_connect.check_message": "我已向 MatchMax Business WhatsApp 发送消息",
+    "join.wa_connect.check_follow": "我已关注官方 Channel MatchMax Tutor Cases | 导师个案",
+    "join.wa_connect.check_unmute": "我已取消静音并开启 Channel 通知",
+    "join.wa_connect.confirm": "我做完了",
+    "join.wa_connect.self_confirm": "以上步骤由你自行确认，WhatsApp 不会告诉我们你是否已关注或取消静音。",
+    "join.wa_connect.connected_title": "已连接",
+    "join.wa_connect.connected_body": "谢谢！新个案通知会通过 WhatsApp 发送给你。",
+    "join.wa_connect.go_account": "前往账户",
+    "join.wa_connect.hotline_failed": "无法加载我们的 WhatsApp 号码。",
+    "join.wa_connect.retry": "重试",
+    "join.wa_connect.preview": "你的消息内容：“{{text}}”",
     # #927 locked Simplified wording: 提交, not the HK-style 填交.
     "guide.refer.s2_body": "朋友须开启你的链接，并经此提交导师申请表（只需约 5 分钟）。",
     # "same subject / same curriculum" labels. 同 here is Mandarin "same",

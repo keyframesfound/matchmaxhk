@@ -23,7 +23,6 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { WhatsAppIcon } from "@/components/layout/WhatsAppFloatButton";
 import { Button } from "@/components/ui/button";
 import { GoogleGIcon } from "@/components/brand/GoogleGIcon";
 import { useAuth } from "@/features/auth/useAuth";
@@ -66,11 +65,11 @@ import {
 } from "@/lib/pending-submit";
 import { stashPendingFile, takePendingFile } from "@/lib/pending-files";
 import { useGateOverlayPending } from "@/features/auth/gate-overlay";
-import { useWhatsAppNumber } from "@/lib/use-whatsapp-number";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { ApplicationStatusPanel } from "@/features/tutor-application/application-status-card";
 import { submitTutorApplication } from "@/lib/tutor-application.functions";
+import { WhatsAppConnectBlock } from "@/features/tutor-application/whatsapp-connect-block";
 import { loadJoinResumeDraft, saveJoinResumeDraft } from "@/lib/join-resume.functions";
 import { isInAppBrowser } from "@/features/tutor-application/in-app-browser";
 // #718 + #768: the availability block reuses the SAME hourly editor as
@@ -1475,9 +1474,6 @@ export function ApplicationForm({ completePending = false }: { completePending?:
   const stepTitles = professional ? PROFESSIONAL_STEPS : ACADEMIC_STEPS;
   const primary = qualifications[0];
   const verticalLabels = useVerticalLabels();
-  // Hotline digits for the Step 2 activation link; fetched once the
-  // application is submitted.
-  const whatsappDigits = useWhatsAppNumber(done);
   // Issue #189: "Legal Full Name - Preferred Name" when a preferred name is
   // given, plus the application reference so the team can pull up the row.
   const whatsappGreeting = (() => {
@@ -1489,9 +1485,6 @@ export function ApplicationForm({ completePending = false }: { completePending?:
     const ref = applicationRef ? ` My application reference is ${applicationRef}.` : "";
     return `Hi MatchMax! I have just completed my tutor application. My name is ${who}.${ref}`;
   })();
-  const whatsappActivateHref = whatsappDigits
-    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(whatsappGreeting)}`
-    : "";
 
   // Lowest filled base rate, used as the per-curriculum pricing placeholder.
   const filledBaseRates = [base.onlineRate, base.inpersonRate]
@@ -2655,6 +2648,13 @@ export function ApplicationForm({ completePending = false }: { completePending?:
             application row (SUBMITTED → UNDER_REVIEW → APPROVED | REJECTED;
             NEEDS_INFO lists exact items only when the live data has them). */}
         <ApplicationStatusPanel />
+        {/* #926: required WhatsApp connect (Business hello, official Channel,
+            notifications on), right after the success and status blocks. */}
+        <WhatsAppConnectBlock
+          applicationRef={applicationRef}
+          greeting={whatsappGreeting}
+          liveTutorCode={liveTutorCode}
+        />
         {/* Issue #718: post-submit next steps — verification only, never a
             claim that the intake form itself was incomplete. */}
         <div className="rounded-[var(--radius-panel)] border border-border bg-[color:var(--surface)] p-8 sm:p-12">
@@ -2681,46 +2681,6 @@ export function ApplicationForm({ completePending = false }: { completePending?:
               </li>
             ))}
           </ol>
-        </div>
-        <div className="rounded-[var(--radius-panel)] border border-border bg-[color:var(--surface)] p-8 text-center sm:p-12">
-          <WhatsAppIcon
-            className="mx-auto h-12 w-12 text-[color:var(--brand-whatsapp)]"
-            aria-hidden="true"
-          />
-          <h2 className="mt-4 text-2xl font-bold text-[color:var(--ink)] sm:text-3xl">
-            {t("join.whatsapp_title")}
-          </h2>
-          <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            {t("join.whatsapp_message")}
-          </p>
-          {whatsappActivateHref ? (
-            <Button
-              asChild
-              variant="solid"
-              size="lg"
-              className="mt-6 h-12 rounded-sm bg-[color:var(--brand-whatsapp)] px-8 font-bold text-white hover:bg-[color:var(--brand-whatsapp-hover)]"
-            >
-              <a href={whatsappActivateHref} target="_blank" rel="noreferrer">
-                <WhatsAppIcon className="mr-2 h-5 w-5" aria-hidden="true" />
-                Open WhatsApp
-              </a>
-            </Button>
-          ) : (
-            <Button
-              variant="solid"
-              size="lg"
-              disabled
-              className="mt-6 h-12 rounded-sm bg-[color:var(--brand-whatsapp)] px-8 font-bold text-white hover:bg-[color:var(--brand-whatsapp-hover)]"
-            >
-              <WhatsAppIcon className="mr-2 h-5 w-5" aria-hidden="true" />
-              Open WhatsApp
-            </Button>
-          )}
-          {applicantName ? (
-            <p className="mx-auto mt-5 max-w-md rounded-sm border border-border bg-[color:var(--surface-subtle)] px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-              Your message will say: “{whatsappGreeting}”
-            </p>
-          ) : null}
         </div>
       </div>
     );

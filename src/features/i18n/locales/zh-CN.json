@@ -2017,8 +2017,30 @@
     "next_step_2_title": "完整验证 / 蓝剔（可选）",
     "next_step_2_body": "之后可以再提交身份和资历核实，升级做蓝剔。未有蓝剔，张卡一样可以正常配对。",
     "next_step_3_title": "保持档案最新",
-    "whatsapp_title": "在 WhatsApp 打个招呼（建议）",
-    "whatsapp_message": "你的导师卡已经上架！开了对话，有家长配对时 MatchMax 团队就可以即刻找到你；预填消息会附上你的申请编号。"
+    "wa_connect": {
+      "title": "连接 WhatsApp（必须）",
+      "lead": "个案通知和匹配会通过我们的 Business WhatsApp 以及官方 WhatsApp Channel（MatchMax Tutor Cases | 导师个案）。Channel 通常默认静音 — 不开通知就会错过新个案。",
+      "message_title": "发送消息到 Business WhatsApp",
+      "message_cta": "打开 Business WhatsApp",
+      "message_help": "会发送一段附有申请编号的简短问候，方便我们的团队联系你。",
+      "follow_title": "关注官方 Channel",
+      "follow_cta": "打开 MatchMax Channel",
+      "follow_help": "仅单向发送个案通知（MatchMax Tutor Cases | 导师个案），其他导师看不到你的电话号码。",
+      "unmute_title": "取消静音／开启通知",
+      "unmute_help": "先点「关注」，再点右上角划线铃铛 🔔 开启通知；WhatsApp 默认会静音 Channel。",
+      "checks_legend": "逐项确认",
+      "check_message": "我已向 MatchMax Business WhatsApp 发送消息",
+      "check_follow": "我已关注官方 Channel MatchMax Tutor Cases | 导师个案",
+      "check_unmute": "我已取消静音并开启 Channel 通知",
+      "confirm": "我做完了",
+      "self_confirm": "以上步骤由你自行确认，WhatsApp 不会告诉我们你是否已关注或取消静音。",
+      "connected_title": "已连接",
+      "connected_body": "谢谢！新个案通知会通过 WhatsApp 发送给你。",
+      "go_account": "前往账户",
+      "hotline_failed": "无法加载我们的 WhatsApp 号码。",
+      "retry": "重试",
+      "preview": "你的消息内容：“{{text}}”"
+    }
   },
   "legal": {
     "notes_terms": {
