@@ -38,6 +38,8 @@ OUT = ROOT / "src/features/i18n/locales/zh-CN.json"
 
 # Dotted key -> Simplified value, for places the pipeline reads wrong.
 OVERRIDES: dict[str, str] = {
+    # #927 locked Simplified wording: 提交, not the HK-style 填交.
+    "guide.refer.s2_body": "朋友须开启你的链接，并经此提交导师申请表（只需约 5 分钟）。",
     # "same subject / same curriculum" labels. 同 here is Mandarin "same",
     # not the Cantonese conjunction, so it must not become 和.
     "notes.price_guide.tier_subject": "同科目",

@@ -139,14 +139,20 @@ function GuideTutorsPage() {
               {t("guide.tutors.cta_cases")} <ArrowRight />
             </Link>
           </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="h-auto w-full rounded-xl px-6 py-3.5"
-          >
-            <Link to="/join">{t("guide.tutors.cta_apply")}</Link>
-          </Button>
+          <div className="flex flex-col gap-1.5">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="h-auto w-full rounded-xl px-6 py-3.5"
+            >
+              <Link to="/join">{t("guide.tutors.cta_apply")}</Link>
+            </Button>
+            {/* #927: the tutor form's duration, under the apply button. */}
+            <p className="text-center text-sm text-muted-foreground">
+              {t("join_flow.signup_duration")}
+            </p>
+          </div>
           <p className="text-sm text-[color:var(--ink)]/60 sm:col-span-2">
             <Link
               to="/help"

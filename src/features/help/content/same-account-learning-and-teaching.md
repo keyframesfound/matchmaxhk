@@ -14,7 +14,7 @@ updated: 2026-10-31
 
 Yes. No second email needed.
 
-Every MatchMax account starts in **Learning Mode**. Click **Become a Tutor** in your account header to activate **Teaching Mode** alongside your existing profile. You can switch between the two from the header toggle at any time, without losing data or verified hours.
+Every MatchMax account starts in **Learning Mode**. Click **Join MatchMax** in the header to activate **Teaching Mode** alongside your existing profile. The tutor form only takes about 5 minutes. You can switch between the two from the header toggle at any time, without losing data or verified hours.
 
 What carries over when you activate Teaching Mode:
 

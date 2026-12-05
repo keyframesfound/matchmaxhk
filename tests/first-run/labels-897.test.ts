@@ -27,7 +27,9 @@ describe("#897 first-run direction", () => {
       expect(get(zh, key), key).toBe("申請導師");
     }
     expect(en.directory.empty_whatsapp).toBe("WhatsApp us");
-    expect(en.nav.become_tutor).toBe("For tutors");
+    // #927 restored the #723 label.
+    expect(en.nav.become_tutor).toBe("Join MatchMax");
+    expect(zh.nav.become_tutor).toBe("加入 MatchMax");
   });
 
   it("guests reach the public request form, and /join has a parent escape", () => {

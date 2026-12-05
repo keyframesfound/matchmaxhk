@@ -30,9 +30,15 @@ export function JoinChooser() {
           <h2 className="mt-3 text-base font-bold text-[color:var(--ink)]">
             {t(`join_flow.option_${key}`)}
           </h2>
-          <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">
-            {t(`join_flow.option_${key}_desc`)}
-          </p>
+          <div className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">
+            <p>{t(`join_flow.option_${key}_desc`)}</p>
+            {/* #927: the tutor form's duration, on the tutor card only. */}
+            {key === "tutor" ? (
+              <p className="mt-1 font-medium text-[color:var(--ink)]">
+                {t("join_flow.signup_duration")}
+              </p>
+            ) : null}
+          </div>
           <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[color:var(--ink)]">
             {t(`join_flow.option_${key}_cta`)}
             <ArrowRight className="h-4 w-4" aria-hidden />
